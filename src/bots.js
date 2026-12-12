@@ -1,14 +1,22 @@
-// Human-like AI Bots for 테트리스 × (벽돌깨기 | 비행슈팅)
+// Human-like AI Bots for 뿌셔뿌셔 vs 쌓아쌓아
 // - TetrisBot: Evaluates tetrisGrid placements (including D2 2-block Domino)
+// - TypingBot: Evaluates best Korean word placements for Typing vs Shooter mode
 // - BreakoutBot: Predictive paddle tracker + item/gem hunter + Fusion user
 // - ShooterBot: Raiden fighter AI (dodges turret bullets, targets lowest bricks, collects weapon crystals, fires Mega Bomb)
+// - AnipangBot: Match-3 AI
 
-import { COLS, ROWS, PADDLE_Y, getPieceCells } from './engine.js';
+import { COLS, ROWS, PADDLE_Y, TYPING_PLAY_ROWS, getPieceCells } from './engine.js';
 
 const TETRIS_DIFF = {
   easy: { interval: 1.15, noise: 0.48, hardDrop: 0.22, useHold: false },
   normal: { interval: 0.24, noise: 0.10, hardDrop: 0.82, useHold: false },
   hard: { interval: 0.135, noise: 0.0, hardDrop: 1.0, useHold: true },
+};
+
+const TYPING_DIFF = {
+  easy: { think: 1.75, charTime: 0.62, noise: 0.55 },
+  normal: { think: 0.42, charTime: 0.22, noise: 0.14 },
+  hard: { think: 0.24, charTime: 0.14, noise: 0.03 },
 };
 
 const BREAKOUT_DIFF = {
@@ -19,8 +27,8 @@ const BREAKOUT_DIFF = {
 
 const SHOOTER_DIFF = {
   easy: { maxSpeed: 3.0, fireScale: 0.36, dodge: false, chaseDrops: false, bombHeight: 13, retarget: 0.75 },
-  normal: { maxSpeed: 10.5, fireScale: 0.86, dodge: true, chaseDrops: true, bombHeight: 10, retarget: 0.16 },
-  hard: { maxSpeed: 16.0, fireScale: 1.05, dodge: true, chaseDrops: true, bombHeight: 8, retarget: 0.06 },
+  normal: { maxSpeed: 12.0, fireScale: 1.0, dodge: true, chaseDrops: true, bombHeight: 10, retarget: 0.14 },
+  hard: { maxSpeed: 17.5, fireScale: 1.18, dodge: true, chaseDrops: true, bombHeight: 8, retarget: 0.06 },
 };
 
 export class TetrisBot {
@@ -29,7 +37,7 @@ export class TetrisBot {
   reset() { this.lastPieceRef = null; this.plan = null; this.timer = 0.25; }
 
   update(engine, dt) {
-    if (engine.status !== 'playing' || !engine.activePiece) return;
+    if (engine.status !== 'playing' || engine.builderSide !== 'tetris' || !engine.activePiece) return;
     if (engine.activePiece !== this.lastPieceRef) {
       this.lastPieceRef = engine.activePiece;
       this.plan = this._computePlan(engine);
@@ -180,7 +188,7 @@ export class ShooterBot {
   reset() { this.targetX = COLS / 2; this.targetY = 19.4; this.retargetTimer = 0; this.bombCooldown = 2.0; }
 
   update(engine, dt) {
-    if (engine.status !== 'playing' || engine.matchup !== 'shooter') return;
+    if (engine.status !== 'playing' || engine.attackerSide !== 'shooter') return;
     engine.fireRateScale = this.cfg.fireScale;
 
     this.bombCooldown = Math.max(0, this.bombCooldown - dt);
@@ -246,9 +254,9 @@ export class ShooterBot {
 }
 
 const ANIPANG_DIFF = {
-  easy: { interval: 3.1, smartRate: 0.20, feverHeight: 13 },
-  normal: { interval: 1.22, smartRate: 0.65, feverHeight: 9 },
-  hard: { interval: 0.72, smartRate: 0.95, feverHeight: 6 },
+  easy: { interval: 2.9, smartRate: 0.22, feverHeight: 13 },
+  normal: { interval: 0.60, smartRate: 0.78, feverHeight: 8 },
+  hard: { interval: 0.36, smartRate: 0.96, feverHeight: 6 },
 };
 
 export class AnipangBot {
@@ -289,3 +297,97 @@ export class AnipangBot {
   }
 }
 
+export class TypingBot {
+  constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
+  setDifficulty(diff) { this.cfg = TYPING_DIFF[diff] || TYPING_DIFF.normal; }
+  reset() {
+    this.lastRowsRef = null;
+    this.target = null;
+    this.typedChars = 0;
+    this.timer = 0.5;
+  }
+
+  update(engine, dt) {
+    if (engine.status !== 'playing' || engine.builderSide !== 'typing') return;
+    if (engine.typingWordRows.length === 0) return;
+
+    if (this.lastRowsRef !== engine.typingWordRows || !this.target) {
+      this.lastRowsRef = engine.typingWordRows;
+      this.target = this._chooseWord(engine);
+      this.typedChars = 0;
+      this.timer = this.cfg.think * (0.85 + Math.random() * 0.3);
+      engine.typingDraft = '';
+    }
+
+    this.timer -= dt;
+    if (this.timer > 0) return;
+
+    if (this.typedChars < this.target.text.length) {
+      this.typedChars++;
+      engine.typingDraft = this.target.text.slice(0, this.typedChars);
+      this.timer = this.cfg.charTime * (0.8 + Math.random() * 0.4);
+      return;
+    }
+
+    const wordText = this.target.text;
+    this.target = null;
+    engine.submitTypingWord(wordText);
+  }
+
+  _chooseWord(engine) {
+    const words = engine.getTypingWordsFlat();
+    if (words.length === 0) return null;
+
+    const scored = [];
+    for (const w of words) {
+      const targets = engine.getTypingDropTargets(w);
+      const occ = Array.from({ length: ROWS }, (_, r) =>
+        Array.from({ length: COLS }, (_, c) => (engine.tetrisGrid[r][c] ? 1 : 0))
+      );
+      let topOutRisk = 0;
+      let targetSum = 0;
+      for (const t of targets) {
+        targetSum += t.r;
+        if (t.r >= TYPING_PLAY_ROWS) topOutRisk += 10;
+        if (t.r < ROWS) occ[t.r][t.c] = 1;
+      }
+
+      let lines = 0;
+      for (let r = 0; r < ROWS; r++) {
+        let full = true;
+        for (let c = 0; c < COLS; c++) { if (!occ[r][c]) { full = false; break; } }
+        if (full) lines++;
+      }
+
+      const colH = Array(COLS).fill(0);
+      let maxH = 0;
+      for (let c = 0; c < COLS; c++) {
+        let top = -1;
+        for (let r = ROWS - 1; r >= 0; r--) { if (occ[r][c]) { top = r; break; } }
+        colH[c] = top + 1;
+        if (colH[c] > maxH) maxH = colH[c];
+      }
+      let bump = 0;
+      for (let c = 1; c < COLS; c++) bump += Math.abs(colH[c] - colH[c - 1]);
+
+      const avgR = targetSum / Math.max(1, targets.length);
+      const score =
+        lines * 28.0 +
+        (TYPING_PLAY_ROWS - avgR) * 0.65 +
+        w.len * 1.1 -
+        maxH * 1.35 -
+        bump * 0.42 -
+        (maxH >= 14 ? (maxH - 13) * 8.0 : 0) -
+        topOutRisk * 25.0;
+
+      scored.push({ word: w, score });
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    let idx = 0;
+    if (this.cfg.noise > 0 && Math.random() < this.cfg.noise) {
+      idx = Math.min(scored.length - 1, 1 + Math.floor(Math.random() * 4));
+    }
+    return scored[idx].word;
+  }
+}

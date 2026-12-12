@@ -71,7 +71,7 @@ export class AudioSynth {
   handleEvent(ev, playerSide) {
     if (this.muted || !this.ctx) return;
     const isBoth = playerSide === 'both';
-    const isTetrisPlayer = isBoth || playerSide === 'tetris';
+    const isTetrisPlayer = isBoth || playerSide === 'tetris' || playerSide === 'typing';
     const tetVol = isBoth ? 0.9 : (isTetrisPlayer ? 1.0 : 0.45);
     const pitVol = isBoth ? 0.9 : (isTetrisPlayer ? 0.5 : 1.0);
 
@@ -87,6 +87,15 @@ export class AudioSynth {
         break;
       case 'tetris_lock':
         this._tone(320, 240, 0.06, 'sine', 0.05 * tetVol);
+        break;
+      case 'typing_drop': {
+        const len = Math.max(2, Math.min(4, ev.len || 3));
+        this._tone(460 + len * 60, 620 + len * 70, 0.075, 'triangle', 0.075 * tetVol);
+        this._tone(300, 180, 0.08, 'sine', 0.05 * tetVol, 0.04);
+        break;
+      }
+      case 'typing_miss':
+        if (isTetrisPlayer) this._tone(220, 150, 0.09, 'sawtooth', 0.055);
         break;
       case 'tetris_hold':
         if (isTetrisPlayer) {

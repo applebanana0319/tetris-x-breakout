@@ -1,6 +1,7 @@
-// Multi-Theme Canvas Renderer for 테트리스 vs (벽돌깨기 | 비행슈팅 | 애니팡)
+// Multi-Theme Canvas Renderer for 뿌셔뿌셔 vs 쌓아쌓아 — (테트리스 | 타자게임) vs (벽돌깨기 | 비행슈팅 | 애니팡)
 // Themes:
 // - 'puyo'   : Bright Puyo Puyo Tetris (with top rift enemy silhouette + frontline status bar)
+// - 'typing' : Emerald-slate studio Typing board (top 5 rows word boxes + bottom 17 rows falling char blocks)
 // - 'pit'    : Dark fantasy BALL x PIT Breakout (6 power-ups, 5 debuffs, 10 fusions)
 // - 'shooter': Classic 90s Raiden vertical shoot-'em-up (scrolling carrier deck, fighter jet, color-cycling R/B/P crystals, turrets, Mega Bomb)
 // - 'anipang': Cozy pastel Anipang Match-3 (descending candy bricks + 8x5 cute animal puzzle tray + Fever star barrage)
@@ -12,6 +13,8 @@ import {
   WIN_HEIGHT,
   PADDLE_Y,
   PADDLE_H,
+  TYPING_WORD_ROWS,
+  TYPING_PLAY_ROWS,
   ANIPANG_BOARD,
   ANIPANG_ANIMALS,
   PIECE_NAMES,
@@ -30,6 +33,15 @@ export const PUYO_COLORS = [
   { main: '#3a86ff', light: '#bfdbfe', dark: '#1d4ed8' }, // J
   { main: '#ff7f11', light: '#fed7aa', dark: '#c2410c' }, // L
   { main: '#f15bb5', light: '#fbcfe8', dark: '#9d174d' }, // D2 (2-block!)
+];
+
+const TYPING_TILE_COLORS = [
+  { bg: '#103b31', border: '#34d399', fill: '#10b981', rim: '#6ee7b7', text: '#ecfdf5' },
+  { bg: '#13314c', border: '#38bdf8', fill: '#0ea5e9', rim: '#7dd3fc', text: '#f0f9ff' },
+  { bg: '#3f2c12', border: '#fbbf24', fill: '#d97706', rim: '#fde68a', text: '#fffbeb' },
+  { bg: '#3d1c36', border: '#f472b6', fill: '#db2777', rim: '#fbcfe8', text: '#fdf2f8' },
+  { bg: '#2b214d', border: '#a78bfa', fill: '#7c3aed', rim: '#ddd6fe', text: '#f5f3ff' },
+  { bg: '#422216', border: '#fb923c', fill: '#ea580c', rim: '#fed7aa', text: '#fff7ed' },
 ];
 
 const PIT_BRICK_COLORS = [
@@ -95,6 +107,8 @@ export class DualRenderer {
 
   renderBoard(ctx, engine, mode, width, height) {
     const isPuyo = mode === 'puyo';
+    const isTyping = mode === 'typing';
+    const isBuilder = isPuyo || isTyping;
     const isShooter = mode === 'shooter';
     const isAnipang = mode === 'anipang';
     const cw = width / COLS;
@@ -102,23 +116,25 @@ export class DualRenderer {
 
     ctx.save();
 
-    const shake = isPuyo ? engine.shakeTetris : engine.shakePit;
+    const shake = isBuilder ? engine.shakeTetris : engine.shakePit;
     if (shake > 0.01) {
       const mag = shake * (width * 0.022);
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
     const toScreenX = (x) => x * cw;
-    const toScreenY = (y) => (isPuyo ? height - y * ch : y * ch);
+    const toScreenY = (y) => (isBuilder ? height - y * ch : y * ch);
     const cellRect = (c, r) => ({
       x: c * cw,
-      y: isPuyo ? height - (r + 1) * ch : r * ch,
+      y: isBuilder ? height - (r + 1) * ch : r * ch,
       w: cw,
       h: ch,
     });
 
     if (isPuyo) {
       this._renderPuyoBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
+    } else if (isTyping) {
+      this._renderTypingBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
     } else if (isShooter) {
       this._renderRaidenBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
     } else if (isAnipang) {
@@ -128,7 +144,7 @@ export class DualRenderer {
     }
 
     // Popups always render above fog/effects
-    const popupView = isPuyo ? 'puyo' : 'pit';
+    const popupView = isBuilder ? 'puyo' : 'pit';
     for (const pop of engine.popups) {
       if (pop.view !== 'both' && pop.view !== popupView) continue;
       const age = pop.maxLife - pop.life;
@@ -159,9 +175,9 @@ export class DualRenderer {
     this._drawPuyoBackground(ctx, engine, width, height, cw, ch);
 
     // Top rift enemy silhouette (Breakout Paddle / Raiden Fighter Jet / Anipang Animal Trio!)
-    if (engine.matchup === 'shooter') {
+    if (engine.attackerSide === 'shooter') {
       this._drawFighterJet(ctx, toScreenX(engine.fighter.x), ch * 1.55, cw * 0.72, engine.fighter.tilt, engine.time, 0, true);
-    } else if (engine.matchup === 'anipang') {
+    } else if (engine.attackerSide === 'anipang') {
       for (let i = 0; i < 3; i++) {
         const ax = width * (0.28 + i * 0.22);
         const ay = ch * 1.65 + Math.sin(engine.time * 5 + i * 1.6) * 2.5;
@@ -223,6 +239,255 @@ export class DualRenderer {
         if (cy < 0 || cy >= ROWS) continue;
         this._drawPuyoJelly(ctx, cellRect(cx, cy), p.colorId, false, 1, 1, 0, engine.time, false, true);
       }
+    }
+
+    for (const pt of engine.particles) {
+      if (pt.view !== 'both' && pt.view !== 'puyo') continue;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(toScreenX(pt.x), toScreenY(pt.y), pt.size * cw, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (engine.tetrisDanger && engine.status === 'playing') {
+      const pulse = 0.14 + 0.12 * Math.sin(engine.time * 10);
+      ctx.save();
+      ctx.strokeStyle = `rgba(239, 68, 68, ${pulse + 0.35})`;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, width - 8, height - 8);
+      ctx.restore();
+    }
+  }
+
+  // ==================== 1B. TYPING GAME BOARD (builderSide === 'typing') ====================
+  _renderTypingBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect) {
+    const wordZoneH = TYPING_WORD_ROWS * ch;
+
+    // 1) 배경 (딥 에메랄드-슬레이트 + 상단 단어 보드 분리)
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, '#0c1c22');
+    bgGrad.addColorStop(0.24, '#11252c');
+    bgGrad.addColorStop(0.25, '#0b151e');
+    bgGrad.addColorStop(1, '#101d28');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // 10열 수직 정렬 가이드 (상단 단어 열 ↔ 하단 착지 열 1:1 정렬 시각화)
+    ctx.save();
+    for (let c = 0; c < COLS; c++) {
+      ctx.fillStyle = c % 2 === 0 ? 'rgba(52, 211, 153, 0.035)' : 'rgba(15, 23, 42, 0.18)';
+      ctx.fillRect(c * cw, wordZoneH, cw, height - wordZoneH);
+      if (c > 0) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(c * cw, 0);
+        ctx.lineTo(c * cw, height);
+        ctx.stroke();
+      }
+    }
+    // 하단 스택 가로 격자 (17줄)
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+    ctx.lineWidth = 1;
+    for (let r = 1; r < TYPING_PLAY_ROWS; r++) {
+      const ly = height - r * ch;
+      ctx.beginPath();
+      ctx.moveTo(0, ly);
+      ctx.lineTo(width, ly);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2) 실시간 입력어(typingDraft) 매칭 및 낙하 가이드 고스트
+    const draft = (engine.typingDraft || '').trim();
+    const flatWords = engine.getTypingWordsFlat();
+    const exactWord = draft ? flatWords.find((w) => w.text === draft) : null;
+    const prefixWords = draft ? flatWords.filter((w) => w.text.startsWith(draft)) : [];
+    const guideWord = exactWord || (prefixWords.length === 1 ? prefixWords[0] : null);
+
+    if (guideWord) {
+      const gx = guideWord.cStart * cw;
+      const gw = guideWord.len * cw;
+      const startY = guideWord.rowIdx * ch;
+      ctx.save();
+      const beamGrad = ctx.createLinearGradient(0, startY, 0, height);
+      beamGrad.addColorStop(0, exactWord ? 'rgba(250, 204, 21, 0.22)' : 'rgba(56, 189, 248, 0.18)');
+      beamGrad.addColorStop(1, 'rgba(52, 211, 153, 0.05)');
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(gx, startY + ch, gw, height - startY - ch);
+
+      const targets = engine.getTypingDropTargets(guideWord);
+      for (const t of targets) {
+        if (t.r >= ROWS) continue;
+        const rect = cellRect(t.c, t.r);
+        ctx.save();
+        drawRoundedRect(ctx, rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4, 6);
+        ctx.fillStyle = exactWord ? 'rgba(250, 204, 21, 0.22)' : 'rgba(56, 189, 248, 0.18)';
+        ctx.fill();
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = exactWord ? '#facc15' : '#38bdf8';
+        ctx.stroke();
+        ctx.font = `900 ${Math.max(11, Math.round(cw * 0.48))}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.fillText(t.ch, rect.x + rect.w / 2, rect.y + rect.h / 2 + 0.5);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 3) 하단 낙하 완료 블록 렌더링 (아래 공백을 메우며 쌓이는 한글 블록!)
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = engine.tetrisGrid[r][c];
+        if (!cell) continue;
+        const rect = cellRect(c, r);
+        const dropOffY = (cell.fallAnim || 0) * ch;
+        const drawY = rect.y - dropOffY;
+        const pad = 1.4;
+        const pal = TYPING_TILE_COLORS[cell.colorId % TYPING_TILE_COLORS.length];
+        const sq = cell.squash || 0;
+        const sw = (rect.w - pad * 2) * (1 + sq * 0.10);
+        const sh = (rect.h - pad * 2) * (1 - sq * 0.12);
+        const sx = rect.x + pad - (sw - (rect.w - pad * 2)) / 2;
+        const sy = drawY + pad - (sh - (rect.h - pad * 2)) / 2;
+
+        ctx.save();
+        drawRoundedRect(ctx, sx, sy, sw, sh, 6);
+        ctx.fillStyle = pal.fill;
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+        drawRoundedRect(ctx, sx + 2, sy + 1.5, sw - 4, Math.max(3, sh * 0.26), 4);
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = pal.rim;
+        ctx.stroke();
+
+        if (cell.char) {
+          ctx.font = `900 ${Math.max(12, Math.round(cw * 0.50))}px system-ui, -apple-system, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+          ctx.strokeText(cell.char, rect.x + rect.w / 2, drawY + rect.h / 2 + 0.5);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(cell.char, rect.x + rect.w / 2, drawY + rect.h / 2 + 0.5);
+        }
+        ctx.restore();
+      }
+    }
+
+    // 줄 완성 플래시
+    for (const fl of engine.lineClearFlashes) {
+      const y = height - (fl.r + 1) * ch;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fl.alpha * 0.85);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.fillRect(0, y, width, ch);
+      ctx.restore();
+    }
+
+    // 4) 상단 5줄 / 하단 17줄 경계선 & 패배 상한 안내
+    ctx.save();
+    ctx.fillStyle = engine.tetrisDanger
+      ? `rgba(239, 68, 68, ${0.18 + 0.1 * Math.sin(engine.time * 10)})`
+      : 'rgba(16, 185, 129, 0.08)';
+    ctx.fillRect(0, wordZoneH, width, ch * 0.65);
+
+    ctx.strokeStyle = engine.tetrisDanger ? '#ef4444' : '#34d399';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, wordZoneH);
+    ctx.lineTo(width, wordZoneH);
+    ctx.stroke();
+
+    ctx.font = `800 ${Math.max(9.5, Math.round(cw * 0.34))}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = engine.tetrisDanger ? '#fecaca' : '#6ee7b7';
+    ctx.fillText('▲ 5줄 단어 (입력 시 전체 리셋) · ▼ 17줄 초과 시 패배', width / 2, wordZoneH + ch * 0.34);
+    ctx.restore();
+
+    // 5) 상단 5줄 단어 목록 (2~4어절, 시각적 테두리 그룹핑)
+    if (engine.typingResetFlash > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(52, 211, 153, ${engine.typingResetFlash * 0.35})`;
+      ctx.fillRect(0, 0, width, wordZoneH);
+      ctx.restore();
+    }
+
+    for (const row of engine.typingWordRows) {
+      for (const w of row) {
+        const pal = TYPING_TILE_COLORS[w.colorId % TYPING_TILE_COLORS.length];
+        const wx = w.cStart * cw + 1.6;
+        const wy = w.rowIdx * ch + 2.0;
+        const ww = w.len * cw - 3.2;
+        const wh = ch - 4.0;
+
+        const isExact = exactWord === w;
+        const isPrefix = !isExact && draft.length > 0 && w.text.startsWith(draft);
+        const dimmed = draft.length > 0 && prefixWords.length > 0 && !isExact && !isPrefix;
+
+        ctx.save();
+        if (dimmed) ctx.globalAlpha = 0.42;
+
+        if (isExact || isPrefix) {
+          ctx.shadowColor = isExact ? '#facc15' : '#38bdf8';
+          ctx.shadowBlur = isExact ? 10 : 6;
+        }
+        drawRoundedRect(ctx, wx, wy, ww, wh, 6);
+        ctx.fillStyle = isExact ? '#1c3b2e' : pal.bg;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.lineWidth = isExact ? 2.8 : (isPrefix ? 2.4 : 1.9);
+        ctx.strokeStyle = isExact ? '#facc15' : (isPrefix ? '#38bdf8' : pal.border);
+        ctx.stroke();
+
+        // 단어 안의 개별 블록 경계(몇 칸짜리인지 직관적으로 인지)
+        ctx.save();
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i < w.len; i++) {
+          const sx = (w.cStart + i) * cw;
+          ctx.beginPath();
+          ctx.moveTo(sx, wy + 4);
+          ctx.lineTo(sx, wy + wh - 4);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 글자마다 정확히 해당 열 중심에 출력
+        const fs = Math.max(12, Math.round(cw * 0.52));
+        ctx.font = `900 ${fs}px system-ui, -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < w.len; i++) {
+          const cx = (w.cStart + i + 0.5) * cw;
+          const cy = wy + wh / 2 + 0.5;
+          const matchedChar = (isExact || (isPrefix && i < draft.length));
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+          ctx.strokeText(w.text[i], cx, cy);
+          ctx.fillStyle = isExact ? '#fef08a' : (matchedChar ? '#7dd3fc' : pal.text);
+          ctx.fillText(w.text[i], cx, cy);
+        }
+        ctx.restore();
+      }
+    }
+
+    if (engine.typingMissFlash > 0) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(248, 113, 113, ${engine.typingMissFlash * 2.2})`;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(2.5, 2.5, width - 5, wordZoneH - 5);
+      ctx.restore();
     }
 
     for (const pt of engine.particles) {
@@ -581,7 +846,9 @@ export class DualRenderer {
       ctx.fillRect(x + w / 2 - 1.5, y + h * 0.42, 3, h * 0.24);
     }
 
-    const fs = Math.max(9.5, Math.round(w * 0.42));
+    const fs = cell.hp >= 10
+      ? Math.max(8.5, Math.round(w * 0.34))
+      : Math.max(9.5, Math.round(w * 0.42));
     ctx.font = `900 ${fs}px ui-monospace, SFMono-Regular, monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = cell.hitFlash > 0.25 ? '#111827' : (hasGuard ? '#fef08a' : '#f1f5f9');
@@ -1210,9 +1477,9 @@ export class DualRenderer {
     ctx.font = `900 ${Math.max(12, Math.round(cw * 0.52))}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillStyle = `rgba(203, 213, 225, ${0.88 * fade})`;
-    const label = engine.matchup === 'shooter'
+    const label = engine.attackerSide === 'shooter'
       ? '🌑 레이더 교란'
-      : (engine.matchup === 'anipang' ? '🌑 먹물 장막' : '🌑 암흑 장막');
+      : (engine.attackerSide === 'anipang' ? '🌑 먹물 장막' : '🌑 암흑 장막');
     ctx.fillText(`${label} (${engine.effects.blind.toFixed(1)}s)`, width / 2, height * 0.36);
     ctx.restore();
   }

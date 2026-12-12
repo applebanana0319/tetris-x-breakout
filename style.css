@@ -337,6 +337,99 @@ html, body {
 
 .fever-btn.ready:hover { filter: brightness(1.08); }
 
+/* Typing Game Emerald Studio Theme */
+.board-cabinet.theme-typing {
+  background: linear-gradient(180deg, #0f292e 0%, #09171e 100%);
+  border: 3px solid #10b981;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(52, 211, 153, 0.35);
+  color: #ecfdf5;
+}
+
+.theme-typing .goal-strip {
+  background: rgba(16, 185, 129, 0.16);
+  color: #a7f3d0;
+}
+
+.theme-typing .role-badge.you { background: #10b981; color: #052e16; font-weight: 900; }
+.theme-typing .role-badge.bot { background: #102a2e; color: #a7f3d0; border: 1px solid #047857; }
+
+.theme-typing .canvas-wrap {
+  border: 2px solid #34d399;
+  box-shadow: inset 0 0 16px rgba(16, 185, 129, 0.18);
+}
+
+.theme-typing .key-chip {
+  background: #0f2f2b;
+  color: #a7f3d0;
+  border: 1px solid #10b981;
+}
+
+.typing-card {
+  background: linear-gradient(155deg, #102d2a 0%, #0b1922 100%);
+  color: #ecfdf5;
+  border-color: #059669;
+}
+
+.typing-card.selected {
+  border-color: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.42), 0 10px 24px rgba(16, 185, 129, 0.28);
+}
+
+.typing-card .fc-tag { background: #10b981; color: #052e16; font-weight: 900; }
+
+.typing-input-wrap {
+  width: 100%;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.typing-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 2px solid #34d399;
+  background: #081519;
+  color: #f8fafc;
+  font-size: 14px;
+  font-weight: 800;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.typing-input:focus {
+  border-color: #facc15;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.25);
+}
+
+.typing-input.miss {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.35);
+}
+
+.typing-input::placeholder {
+  color: #64748b;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.typing-submit-btn {
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: none;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #052e16;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.typing-submit-btn:hover { filter: brightness(1.08); }
+
 .mode-row {
   display: flex;
   flex-wrap: wrap;
@@ -830,7 +923,7 @@ canvas#rightCanvas {
 
 .modal-box {
   width: 100%;
-  max-width: 660px;
+  max-width: 720px;
   background: #171b24;
   border: 1px solid #333c4d;
   border-radius: 20px;

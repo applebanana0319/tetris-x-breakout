@@ -21,6 +21,10 @@
         <div class="canvas-wrap">
           <canvas id="leftCanvas" width="300" height="660"></canvas>
         </div>
+        <div id="typingInputWrap" class="typing-input-wrap" style="display: none;">
+          <input id="typingInput" class="typing-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="단어 입력 후 Enter / Space" />
+          <button id="typingSubmitBtn" class="typing-submit-btn" type="button">입력</button>
+        </div>
         <div id="leftControlsHint" class="cabinet-footer"></div>
       </div>
 
@@ -33,7 +37,7 @@
             <span class="brand-puyo">쌓아쌓아</span>
           </h1>
           <div id="matchupSubTitle" style="font-size:11px;font-weight:800;color:#cbd5e1;margin-top:2px;">
-            테트리스 vs <span id="brandOpponent" class="brand-pit">벽돌깨기</span>
+            <span id="brandBuilder" class="brand-puyo">테트리스</span> vs <span id="brandOpponent" class="brand-pit">벽돌깨기</span>
           </div>
           <div class="timer-row">
             <span id="timerDisplay">00:00</span>
@@ -52,7 +56,7 @@
           </div>
           <div class="tug-labels">
             <span id="tugLeftLabel">🔥 0개 (벽돌깨기 승)</span>
-            <span>🟢 15줄 (테트리스 승)</span>
+            <span id="tugRightLabel">🟢 15줄 (테트리스 승)</span>
           </div>
           <div class="stat-grid">
             <div class="stat-box">
@@ -95,6 +99,32 @@
           <div class="gimmick-hint">
             • 줄 완성 → 적 보드에 벽돌 추가 + 디버프!<br />
             • 철벽(2타)/빙결·감속/암흑/약화 · 2칸 블록 지원
+          </div>
+        </div>
+
+        <!-- TYPING TACTICAL CARD -->
+        <div id="typingTacticalCard" class="hud-card" style="display: none;">
+          <div class="section-label">
+            <span>타자게임 전술</span>
+            <span id="typingLinesText">0줄 완성</span>
+          </div>
+          <div class="stat-grid" style="margin-top:0;margin-bottom:8px;">
+            <div class="stat-box">
+              <div id="typingWordsVal" class="stat-val" style="color:#34d399;">0개</div>
+              <div class="stat-lbl">입력 단어</div>
+            </div>
+            <div class="stat-box">
+              <div id="typingCpmVal" class="stat-val" style="color:#38bdf8;">0타/분</div>
+              <div class="stat-lbl">평균 타속</div>
+            </div>
+          </div>
+          <div class="chain-meter" style="margin-top:0;">
+            <span>연쇄 CHAIN</span>
+            <span id="typingChainDisplay" class="chain-val" style="color:#34d399;">0 CHAIN</span>
+          </div>
+          <div class="gimmick-hint">
+            • 상단 5줄 단어를 입력하면 같은 위치로 낙하해 빈칸 채움!<br />
+            • 1~4줄 완성 → 상대 벽돌 투하 · 매 입력마다 5줄 전체 리셋!
           </div>
         </div>
 
@@ -163,7 +193,7 @@
             동물을 맞춰 피버 충전
           </button>
           <div class="gimmick-hint">
-            • 드래그/클릭 3매치 → 별탄 발사로 벽돌 격파!<br />
+            • 하단 8×5 동물 3매치 → 별탄 연쇄로 다회타격 벽돌 격파!<br />
             • 4매치: ✨줄무늬 팡 · 5/L/T매치: 🌈무지개 팡!
           </div>
         </div>
@@ -207,11 +237,11 @@
         <span class="brand-puyo">쌓아쌓아</span>
       </h2>
       <div style="font-size:13px;font-weight:800;color:#cbd5e1;margin-bottom:10px;">
-        테트리스 vs <span id="modalOpponentTitle" class="brand-pit">벽돌깨기</span>
+        <span id="modalBuilderTitle" class="brand-puyo">테트리스</span> vs <span id="modalOpponentTitle" class="brand-pit">벽돌깨기</span>
       </div>
 
       <div class="win-summary-bar">
-        <span>🟢 <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기</span>
+        <span id="winSummaryBuilder">🟢 <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기</span>
         <span>⚔ <b>뿌셔뿌셔(파괴 진영) 승</b>: 내려오는 벽돌을 <b>0개</b>로 전멸시키기</span>
       </div>
 
@@ -220,6 +250,7 @@
           <button id="tabMatchBreakout" class="mode-tab selected" type="button">🔥 테트리스 vs 벽돌깨기</button>
           <button id="tabMatchShooter" class="mode-tab" type="button">✈️ 테트리스 vs 비행슈팅</button>
           <button id="tabMatchAnipang" class="mode-tab" type="button">🐾 테트리스 vs 애니팡</button>
+          <button id="tabMatchTypingShooter" class="mode-tab" type="button">⌨️ 타자게임 vs 비행슈팅</button>
         </div>
         <div class="mode-tabs" role="tablist" aria-label="플레이 모드">
           <button id="tabMode1P" class="mode-tab selected" type="button">👤 1인용 (vs 봇)</button>
@@ -231,11 +262,11 @@
         <div class="faction-grid">
           <button id="pickTetris" class="faction-card puyo-card selected" type="button">
             <div class="fc-head">
-              <span>🟢 테트리스</span>
-              <span class="fc-tag">쌓기 · 전선 압박</span>
+              <span id="builderCardTitle">🟢 테트리스</span>
+              <span id="builderCardTag" class="fc-tag">쌓기 · 전선 압박</span>
             </div>
-            <p class="fc-desc">블록(<b>2칸 블록 포함</b>)으로 줄을 완성할 때마다 <b>상대 보드에 벽돌 줄이 추가</b>됩니다!</p>
-            <ul class="fc-perks">
+            <p id="builderCardDesc" class="fc-desc">블록(<b>2칸 블록 포함</b>)으로 줄을 완성할 때마다 <b>상대 보드에 벽돌 줄이 추가</b>됩니다!</p>
+            <ul id="builderCardPerks" class="fc-perks">
               <li><b>5종 시간제한 디버프</b>: 철벽(2타)·감속·암흑·축소</li>
               <li>4줄 완성 시 강화 철갑 줄 + 강력한 특수 공격</li>
               <li>연속 완성(CHAIN) 시 적 보드 구멍 자동 수복</li>
@@ -265,7 +296,7 @@
       </div>
 
       <div id="twoPOptions" class="two-p-banner" style="display: none;">
-        <div><b>🟢 1P 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드</div>
+        <div id="twoPBuilderHint"><b>🟢 1P 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드</div>
         <div id="twoPAttackerHint" style="margin-top: 6px;"></div>
       </div>
 
