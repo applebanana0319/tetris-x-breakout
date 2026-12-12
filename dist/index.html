@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>테트리스 vs 벽돌깨기 · 비행슈팅</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161b26'/><circle cx='11' cy='16' r='7' fill='%2338bdf8'/><circle cx='21' cy='16' r='7' fill='%23ef4444'/></svg>" />
-  <meta name="description" content="테트리스 vs 벽돌깨기 / 테트리스 vs 비행슈팅(라이덴) — 1인용 및 2인용 실시간 공방전 웹 게임" />
+  <title>뿌셔뿌셔 vs 쌓아쌓아</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161b26'/><circle cx='11' cy='16' r='7' fill='%2338bdf8'/><circle cx='21' cy='16' r='7' fill='%23ec4899'/></svg>" />
+  <meta name="description" content="뿌셔뿌셔 vs 쌓아쌓아 — 테트리스 vs 벽돌깨기 · 비행슈팅(라이덴) · 애니팡 1인용/2인용 실시간 공방전 웹 게임" />
   <style>
 :root {
   --bg-stage: #111318;
@@ -266,6 +266,86 @@ html, body {
 
 .shooter-card .fc-tag { background: #dc2626; color: #fff; }
 
+/* Anipang Cozy Pastel Theme */
+.board-cabinet.theme-anipang {
+  background: linear-gradient(180deg, #fff5f8 0%, #fef3c7 100%);
+  border: 3px solid #f472b6;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.92);
+  color: #4a1942;
+}
+
+.theme-anipang .goal-strip {
+  background: rgba(244, 114, 182, 0.18);
+  color: #9d174d;
+}
+
+.theme-anipang .role-badge.you { background: #ec4899; color: #ffffff; }
+.theme-anipang .role-badge.bot { background: #fce7f3; color: #831843; border: 1px solid #f9a8d4; }
+
+.theme-anipang .canvas-wrap {
+  border: 2px solid #f472b6;
+  box-shadow: inset 0 0 12px rgba(244, 114, 182, 0.22);
+}
+
+.theme-anipang .key-chip {
+  background: #fce7f3;
+  color: #9d174d;
+  border: 1px solid #f9a8d4;
+}
+
+.anipang-card {
+  background: linear-gradient(155deg, #fff1f5 0%, #fef9c3 100%);
+  color: #4a1942;
+  border-color: #f9a8d4;
+}
+
+.anipang-card.selected {
+  border-color: #ec4899;
+  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.42), 0 10px 24px rgba(219, 39, 119, 0.24);
+}
+
+.anipang-card .fc-tag { background: #ec4899; color: #fff; }
+
+.fever-track {
+  height: 11px;
+  border-radius: 999px;
+  background: #1a1220;
+  border: 1px solid #831843;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.fever-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ff7aa2, #ffd166, #4ade80);
+  transition: width 0.18s ease;
+}
+
+.fever-btn {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 2px solid #4c1d3d;
+  background: #231626;
+  color: #d8b4fe;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: not-allowed;
+  transition: all 0.18s ease;
+}
+
+.fever-btn.ready {
+  cursor: pointer;
+  background: linear-gradient(135deg, #ec4899, #f59e0b);
+  border-color: #fef08a;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(236, 72, 153, 0.58);
+  animation: pulseFast 0.8s infinite alternate;
+}
+
+.fever-btn.ready:hover { filter: brightness(1.08); }
+
 .mode-row {
   display: flex;
   flex-wrap: wrap;
@@ -324,23 +404,26 @@ canvas#rightCanvas {
 
 .mode-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   background: #10141c;
   border: 1px solid #334155;
   border-radius: 12px;
   padding: 4px;
   gap: 4px;
-  margin-bottom: 14px;
+  margin-bottom: 6px;
 }
 
 .mode-tab {
-  padding: 8px 18px;
+  padding: 7px 12px;
   border-radius: 9px;
   border: none;
   background: transparent;
   color: #94a3b8;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 
@@ -982,10 +1065,13 @@ canvas#rightCanvas {
       <aside class="center-hud" aria-label="전황 HUD">
         <div class="hud-card brand-card">
           <h1 class="brand-title">
-            <span class="brand-puyo">테트리스</span>
+            <span class="brand-pit">뿌셔뿌셔</span>
             <span class="brand-x">vs</span>
-            <span id="brandOpponent" class="brand-pit">벽돌깨기</span>
+            <span class="brand-puyo">쌓아쌓아</span>
           </h1>
+          <div id="matchupSubTitle" style="font-size:11px;font-weight:800;color:#cbd5e1;margin-top:2px;">
+            테트리스 vs <span id="brandOpponent" class="brand-pit">벽돌깨기</span>
+          </div>
           <div class="timer-row">
             <span id="timerDisplay">00:00</span>
             <span id="sdBadge" class="sd-badge">가속 x1.3</span>
@@ -1045,7 +1131,7 @@ canvas#rightCanvas {
           </div>
           <div class="gimmick-hint">
             • 줄 완성 → 적 보드에 벽돌 추가 + 디버프!<br />
-            • 철벽(2타)/감속/암흑/축소 · 2칸 블록 지원
+            • 철벽(2타)/빙결·감속/암흑/약화 · 2칸 블록 지원
           </div>
         </div>
 
@@ -1097,6 +1183,28 @@ canvas#rightCanvas {
           </div>
         </div>
 
+        <!-- ANIPANG TACTICAL CARD -->
+        <div id="anipangTacticalCard" class="hud-card" style="display: none;">
+          <div class="section-label">
+            <span>애니팡 피버 &amp; 콤보</span>
+            <span id="anipangFeverText">FEVER 0%</span>
+          </div>
+          <div class="fever-track">
+            <div id="anipangFeverFill" class="fever-fill"></div>
+          </div>
+          <div class="chain-meter" style="margin-top:0;margin-bottom:8px;">
+            <span>연쇄 COMBO</span>
+            <span id="anipangComboVal" class="chain-val" style="color:#ff7aa2;">0 COMBO</span>
+          </div>
+          <button id="feverBtn" class="fever-btn" type="button" disabled>
+            동물을 맞춰 피버 충전
+          </button>
+          <div class="gimmick-hint">
+            • 드래그/클릭 3매치 → 별탄 발사로 벽돌 격파!<br />
+            • 4매치: ✨줄무늬 팡 · 5/L/T매치: 🌈무지개 팡!
+          </div>
+        </div>
+
         <!-- GLOBAL ACTIONS -->
         <div class="hud-card">
           <div class="action-row">
@@ -1131,20 +1239,24 @@ canvas#rightCanvas {
   <div id="titleOverlay" class="overlay">
     <div class="modal-box">
       <h2 class="modal-title">
-        <span class="brand-puyo">테트리스</span>
+        <span class="brand-pit">뿌셔뿌셔</span>
         <span class="brand-x">vs</span>
-        <span id="modalOpponentTitle" class="brand-pit">벽돌깨기</span>
+        <span class="brand-puyo">쌓아쌓아</span>
       </h2>
+      <div style="font-size:13px;font-weight:800;color:#cbd5e1;margin-bottom:10px;">
+        테트리스 vs <span id="modalOpponentTitle" class="brand-pit">벽돌깨기</span>
+      </div>
 
       <div class="win-summary-bar">
-        <span>🟢 <b>테트리스 승리</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기</span>
-        <span>⚔ <b>파괴 진영 승리</b>: 내려오는 벽돌을 <b>0개</b>로 전멸시키기</span>
+        <span>🟢 <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기</span>
+        <span>⚔ <b>뿌셔뿌셔(파괴 진영) 승</b>: 내려오는 벽돌을 <b>0개</b>로 전멸시키기</span>
       </div>
 
       <div class="mode-row">
         <div class="mode-tabs" role="tablist" aria-label="대결 종목">
           <button id="tabMatchBreakout" class="mode-tab selected" type="button">🔥 테트리스 vs 벽돌깨기</button>
           <button id="tabMatchShooter" class="mode-tab" type="button">✈️ 테트리스 vs 비행슈팅</button>
+          <button id="tabMatchAnipang" class="mode-tab" type="button">🐾 테트리스 vs 애니팡</button>
         </div>
         <div class="mode-tabs" role="tablist" aria-label="플레이 모드">
           <button id="tabMode1P" class="mode-tab selected" type="button">👤 1인용 (vs 봇)</button>
@@ -1245,13 +1357,14 @@ canvas#rightCanvas {
   'use strict';
 
   // ===== src/engine.js =====
-// Core Shared Game Engine for 테트리스 × (벽돌깨기 | 비행슈팅) — 1P & 2P Local Versus
+// Core Shared Game Engine for 테트리스 vs (벽돌깨기 | 비행슈팅 | 애니팡) — 1P & 2P Local Versus
 // Matchups:
 // - matchup === 'breakout': Tetris (Puyo) vs Breakout (BALL x PIT)
 // - matchup === 'shooter' : Tetris (Puyo) vs Fighter Shooter (Raiden style)
+// - matchup === 'anipang' : Tetris (Puyo) vs Anipang (Match-3 Animal Puzzle)
 // Shared Win Conditions:
 // - pitGrid Complete bricks reach row >= DEADLINE_ROW (14, i.e., 15 rows high) => TETRIS WINS
-// - pitGrid Complete brick count === 0 (or Tetris Top-Out) => BREAKOUT / SHOOTER WINS
+// - pitGrid Complete brick count === 0 (or Tetris Top-Out) => BREAKOUT / SHOOTER / ANIPANG WINS
 
 const COLS = 10;
 const ROWS = 22;
@@ -1262,6 +1375,24 @@ const PADDLE_Y = 20.3;
 const PADDLE_H = 0.48;
 const BASE_PADDLE_W = 2.45;
 const BALL_RADIUS = 0.27;
+
+// Anipang Match-3 Board geometry (perfect 1.2x1.2 square tiles below Deadline!)
+const ANIPANG_BOARD = {
+  x: 0.2,
+  y: 15.55,
+  w: 9.6,
+  h: 6.0,
+  cols: 8,
+  rows: 5,
+};
+
+const ANIPANG_ANIMALS = [
+  { id: 'bunny', name: '토끼', icon: '🐰', color: '#ff7aa2', dark: '#db2777', bg: '#ffe4ef' },
+  { id: 'chick', name: '병아리', icon: '🐥', color: '#ffd166', dark: '#d97706', bg: '#fef9c3' },
+  { id: 'bear', name: '곰돌이', icon: '🐻', color: '#d98a4e', dark: '#92400e', bg: '#ffedd5' },
+  { id: 'frog', name: '개구리', icon: '🐸', color: '#4ade80', dark: '#15803d', bg: '#dcfce7' },
+  { id: 'cat', name: '고양이', icon: '🐱', color: '#60a5fa', dark: '#1d4ed8', bg: '#dbeafe' },
+];
 
 const PIECE_NAMES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'D2'];
 
@@ -1377,14 +1508,14 @@ const RAIDEN_WEAPON_INFO = {
   plasma: { name: '플라즈마 빔', short: 'P', icon: '🟣', color: '#c084fc', glow: '#f3e8ff' },
 };
 
-// Tetris Debuff Skills (5 types — works intuitively on BOTH Breakout & Shooter!)
+// Tetris Debuff Skills (5 types — works intuitively on Breakout, Shooter & Anipang!)
 const DEBUFF_TYPES = ['armor', 'ballSlow', 'paddleSlow', 'blind', 'shrink'];
 const DEBUFF_INFO = {
-  armor: { name: '철벽 2타 방어', shooterName: '철벽 2타 방어', icon: '🧱', color: '#eab308', dur: 8.0 },
-  ballSlow: { name: '볼 감속', shooterName: '연사 저하', icon: '🐢', color: '#60a5fa', dur: 7.0 },
-  paddleSlow: { name: '막대 감속', shooterName: '기체 감속', icon: '🕸', color: '#a855f7', dur: 6.5 },
-  blind: { name: '암흑 장막', shooterName: '레이더 교란', icon: '🌑', color: '#94a3b8', dur: 4.8 },
-  shrink: { name: '막대 축소', shooterName: '화력 약화', icon: '🔻', color: '#ef4444', dur: 7.5 },
+  armor: { name: '철벽 2타 방어', shooterName: '철벽 2타 방어', anipangName: '철벽 2타 방어', icon: '🧱', color: '#eab308', dur: 8.0 },
+  ballSlow: { name: '볼 감속', shooterName: '연사 저하', anipangName: '빙결 블록', icon: '🧊', color: '#60a5fa', dur: 7.0 },
+  paddleSlow: { name: '막대 감속', shooterName: '기체 감속', anipangName: '스왑 지연', icon: '🕸', color: '#a855f7', dur: 6.5 },
+  blind: { name: '암흑 장막', shooterName: '레이더 교란', anipangName: '먹물 장막', icon: '🌑', color: '#94a3b8', dur: 4.8 },
+  shrink: { name: '막대 축소', shooterName: '화력 약화', anipangName: '화력 약화', icon: '🔻', color: '#ef4444', dur: 7.5 },
 };
 
 const FUSION_RECIPES = {
@@ -1437,11 +1568,14 @@ class GameEngine {
     for (let r = 0; r < INITIAL_COMPLETE_ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const isTurret = this.matchup === 'shooter' && r === INITIAL_COMPLETE_ROWS - 1 && (c === 2 || c === 7);
+        const initHp = this.matchup === 'shooter'
+          ? (isTurret ? 3 : 2)
+          : (this.matchup === 'anipang' ? 2 : 1);
         this.pitGrid[r][c] = {
           state: 'complete',
           colorId: (r * 2 + Math.floor(c / 2)) % 8,
-          hp: this.matchup === 'shooter' ? (isTurret ? 3 : 2) : 1,
-          maxHp: this.matchup === 'shooter' ? (isTurret ? 3 : 2) : 1,
+          hp: initHp,
+          maxHp: initHp,
           armorHit: 0,
           hitFlash: 0,
           squash: 0,
@@ -1499,6 +1633,24 @@ class GameEngine {
     this.bombsUsed = 0;
     this.fireRateScale = 1.0; // bots on Easy reduce fire rate
 
+    // Anipang Match-3 state (8x5 animal puzzle board below Deadline)
+    this.anipangGrid = [];
+    this.anipangSelected = null; // { r, c }
+    this.anipangCursor = { r: 2, c: 3 };
+    this.anipangSwapCd = 0;
+    this.anipangSwapAnim = null; // { r1, c1, r2, c2, t, dur, invalid }
+    this.anipangResolveTimer = 0;
+    this.anipangCombo = 0;
+    this.anipangMaxCombo = 0;
+    this.anipangComboTimer = 0;
+    this.anipangFever = 0;       // 0..100
+    this.anipangFeversUsed = 0;
+    this.anipangMatchesTotal = 0;
+    this.anipangShots = [];      // glowing animal stars flying upward into Complete bricks!
+    this.anipangBeams = [];      // line-pang rainbow beams
+    this.anipangFlash = 0;       // fever burst flash
+    this.anipangHint = null;     // optional subtle visual hint when idle
+
     // Active timed buffs & debuffs
     this.effects = {
       wide: 0,
@@ -1542,11 +1694,15 @@ class GameEngine {
     if (this.matchup === 'breakout') {
       this._spawnMainBall(false, -0.25);
       this._spawnCompanionBall(0.28);
+    } else if (this.matchup === 'anipang') {
+      this._initAnipangGrid();
     }
     this._pushFeed(
       this.matchup === 'shooter'
         ? '⚔ 전투 개시! 테트리스 15줄 돌파 vs 비행슈팅 0개 격파'
-        : '⚔ 전투 개시! 테트리스 15줄 돌파 vs 벽돌깨기 0개 파괴',
+        : (this.matchup === 'anipang'
+          ? '⚔ 전투 개시! 테트리스 15줄 돌파 vs 애니팡 0개 격파'
+          : '⚔ 전투 개시! 테트리스 15줄 돌파 vs 벽돌깨기 0개 파괴'),
       '#facc15'
     );
   }
@@ -1592,6 +1748,7 @@ class GameEngine {
   getActiveEffectsList() {
     const list = [];
     const isShooter = this.matchup === 'shooter';
+    const isAnipang = this.matchup === 'anipang';
     for (const k of ['wide', 'haste', 'pierce', 'shield', 'laser']) {
       if (this.effects[k] > 0) {
         const info = POWERUP_INFO[k];
@@ -1601,11 +1758,12 @@ class GameEngine {
     for (const k of DEBUFF_TYPES) {
       if (this.effects[k] > 0) {
         const info = DEBUFF_INFO[k];
+        const displayName = isShooter ? info.shooterName : (isAnipang ? info.anipangName : info.name);
         list.push({
           id: k,
           kind: 'debuff',
           icon: info.icon,
-          name: isShooter ? info.shooterName : info.name,
+          name: displayName,
           color: info.color,
           time: this.effects[k],
         });
@@ -1764,6 +1922,7 @@ class GameEngine {
     const pool = inactive.length >= count ? [...inactive] : [...DEBUFF_TYPES];
     const applied = [];
     const isShooter = this.matchup === 'shooter';
+    const isAnipang = this.matchup === 'anipang';
 
     for (let i = 0; i < count && pool.length > 0; i++) {
       const idx = Math.floor(Math.random() * pool.length);
@@ -1771,15 +1930,19 @@ class GameEngine {
       const info = DEBUFF_INFO[debuff];
       this.effects[debuff] = Math.max(this.effects[debuff], info.dur + bonusDur);
       if (debuff === 'shrink') this.effects.wide = 0;
-      if (debuff === 'ballSlow') this.effects.haste = 0;
-      applied.push({ ...info, displayName: isShooter ? info.shooterName : info.name });
+      if (debuff === 'ballSlow') {
+        this.effects.haste = 0;
+        if (isAnipang) this._freezeAnipangTiles(4 + Math.floor(Math.random() * 3));
+      }
+      const displayName = isShooter ? info.shooterName : (isAnipang ? info.anipangName : info.name);
+      applied.push({ ...info, displayName });
       this.debuffsSent++;
     }
 
     if (applied.length > 0) {
       const text = applied.map((a) => `${a.icon}${a.displayName}`).join(' + ');
       this._spawnPopup(COLS / 2, Math.min(18, puyoPopY + 1.1), `방해: ${text}`, applied[0].color, 'puyo', 1.02);
-      this._spawnPopup(COLS / 2, Math.min(PADDLE_Y - 2, frontY + 1.3), `디버프! ${text}`, applied[0].color, 'pit', 1.12);
+      this._spawnPopup(COLS / 2, Math.min(13.5, frontY + 1.3), `디버프! ${text}`, applied[0].color, 'pit', 1.12);
       this.onEvent({ type: 'debuff', debuffs: applied });
       return text;
     }
@@ -1818,20 +1981,21 @@ class GameEngine {
     for (let r = 0; r < ROWS - k; r++) nextPit[r + k] = this.pitGrid[r];
 
     const isShooter = this.matchup === 'shooter';
+    const isAnipang = this.matchup === 'anipang';
     for (let i = 0; i < k; i++) {
       const colors = clearedColorRows[i];
       for (let c = 0; c < COLS; c++) {
-        // Shooter has free aiming so fortress bricks are armored (HP 3~6) for balanced tug-of-war!
-        let hp = isShooter ? 3 : 1;
+        // Balance HP per matchup!
+        let hp = isShooter ? 3 : (isAnipang ? 2 : 1);
         let isTurret = false;
         if (k === 2) {
-          hp = isShooter ? ((c + i) % 2 === 0 ? 4 : 3) : ((c + i) % 3 === 0 ? 2 : 1);
+          hp = isShooter ? ((c + i) % 2 === 0 ? 4 : 3) : (isAnipang ? ((c + i) % 2 === 0 ? 3 : 2) : ((c + i) % 3 === 0 ? 2 : 1));
           if (isShooter && (c === 2 || c === 7)) isTurret = true;
         } else if (k === 3) {
-          hp = isShooter ? ((c + i) % 2 === 0 ? 5 : 4) : ((c + i) % 2 === 0 ? 2 : 1);
+          hp = isShooter ? ((c + i) % 2 === 0 ? 5 : 4) : (isAnipang ? 3 : ((c + i) % 2 === 0 ? 2 : 1));
           if (isShooter && c % 3 === 1) isTurret = true;
         } else if (k >= 4) {
-          hp = isShooter ? (i === 0 ? 6 : 5) : (i === 0 ? 3 : 2);
+          hp = isShooter ? (i === 0 ? 6 : 5) : (isAnipang ? (i === 0 ? 4 : 3) : (i === 0 ? 3 : 2));
           if (isShooter && c % 2 === 0) isTurret = true;
         } else if (isShooter && c === Math.floor(Math.random() * COLS)) {
           isTurret = true;
@@ -1893,9 +2057,12 @@ class GameEngine {
             b.vy = Math.abs(b.vy);
           }
         }
-      } else {
+      } else if (this.matchup === 'shooter') {
         // In Shooter mode, 4-line Tetris also fires a spread barrage from front bricks!
         this._spawnEnemyBarrage(Math.min(frontY, 12), 5);
+      } else if (this.matchup === 'anipang') {
+        // In Anipang mode, 4-line Tetris freezes an extra frosty cluster!
+        this._freezeAnipangTiles(4);
       }
       this.shockwaves.push({ x: COLS / 2, y: frontY, r: 0.5, maxR: 8.5, alpha: 1, color: '#ffbe0b', view: 'pit' });
       this.shakeTetris = 0.45;
@@ -2076,7 +2243,7 @@ class GameEngine {
     const y = f.y - 0.55;
 
     if (f.weapon === 'vulcan') {
-      // Deliberate Raiden Red Vulcan spread fan (slower bullet speed 10.5 cells/s!)
+      // Deliberate Raiden Red Vulcan spread fan (0.25x slow bullet speed: 2.65 cells/s)
       const patterns = {
         1: [0],
         2: [-0.08, 0.08],
@@ -2084,7 +2251,7 @@ class GameEngine {
         4: [-0.26, -0.09, 0.09, 0.26],
       };
       const angles = patterns[lv] || patterns[1];
-      const spd = 10.5;
+      const spd = 2.65;
       for (const a of angles) {
         this.playerShots.push({
           kind: 'vulcan',
@@ -2100,7 +2267,7 @@ class GameEngine {
       }
       this.onEvent({ type: 'vulcan_fire' });
     } else if (f.weapon === 'laser') {
-      // Blue piercing laser beams (deliberate speed 14.5 cells/s)
+      // Blue piercing laser beams (0.25x slow speed: 3.65 cells/s)
       const offsets = lv === 1 ? [0] : lv === 2 ? [-0.20, 0.20] : lv === 3 ? [-0.28, 0, 0.28] : [-0.36, -0.12, 0.12, 0.36];
       for (const ox of offsets) {
         this.playerShots.push({
@@ -2108,7 +2275,7 @@ class GameEngine {
           x: x + ox,
           y,
           vx: 0,
-          vy: -14.5,
+          vy: -3.65,
           dmg: lv >= 3 ? 2 : 1,
           pierce: lv >= 2 ? 1 : 0,
           color: '#38bdf8',
@@ -2117,7 +2284,7 @@ class GameEngine {
       }
       this.onEvent({ type: 'blue_laser_fire' });
     } else {
-      // Purple Homing Plasma Whip bolts (graceful curving speed 9.5 cells/s)
+      // Purple Homing Plasma Whip bolts (0.25x slow curving speed: 2.4 cells/s)
       const count = lv <= 2 ? 1 : 2;
       for (let i = 0; i < count; i++) {
         const spread = (i - (count - 1) / 2) * 0.5;
@@ -2125,13 +2292,13 @@ class GameEngine {
           kind: 'plasma',
           x: x + spread * 0.4,
           y,
-          vx: spread * 2.5,
-          vy: -9.5,
+          vx: spread * 0.65,
+          vy: -2.4,
           dmg: lv >= 2 ? 2 : 1,
           pierce: 0,
           color: '#c084fc',
           r: 0.21,
-          homing: 10.0 + lv * 2.5,
+          homing: 3.0 + lv * 0.7,
           phase: Math.random() * Math.PI * 2,
         });
       }
@@ -2148,13 +2315,13 @@ class GameEngine {
         kind: 'missile',
         x: f.x + ox,
         y: f.y,
-        vx: ox * 1.8,
-        vy: -7.5,
+        vx: ox * 0.5,
+        vy: -1.9,
         dmg: 2,
         pierce: 0,
         color: '#f59e0b',
         r: 0.22,
-        homing: 12.0,
+        homing: 3.5,
         splash: true,
       });
     }
@@ -2404,7 +2571,7 @@ class GameEngine {
             phase: Math.random() * Math.PI * 2,
           });
         }
-      } else {
+      } else if (this.matchup === 'shooter') {
         // Raiden Shooter Drops (color-cycling weapon crystal / Missile / Bomb!)
         if (this.shooterDrops.length < 4 && (cell.isTurret ? Math.random() < 0.65 : Math.random() < 0.14)) {
           const roll = Math.random();
@@ -2597,8 +2764,10 @@ class GameEngine {
 
     if (this.matchup === 'breakout') {
       this._stepBreakout(dt, speedMult);
-    } else {
+    } else if (this.matchup === 'shooter') {
       this._stepShooter(dt, speedMult);
+    } else {
+      this._stepAnipang(dt, speedMult);
     }
 
     // Check attacker victory & frontline pushback
@@ -2606,7 +2775,9 @@ class GameEngine {
     if (stats.count === 0) {
       const msg = this.matchup === 'shooter'
         ? '모든 적 요새 벽돌을 완파했습니다! (0개 달성)'
-        : '모든 Complete 벽돌을 파괴했습니다! (0개 달성)';
+        : (this.matchup === 'anipang'
+          ? '애니팡 콤보로 모든 벽돌을 격파했습니다! (0개 달성)'
+          : '모든 Complete 벽돌을 파괴했습니다! (0개 달성)');
       this._endGame(this.attackerSide, msg);
       return;
     }
@@ -2902,7 +3073,7 @@ class GameEngine {
           sh.vx += (dx / d) * sh.homing * dt;
           sh.vy += (dy / d) * sh.homing * dt;
           const spd = Math.hypot(sh.vx, sh.vy);
-          const cap = sh.kind === 'missile' ? 9.5 : 10.5;
+          const cap = sh.kind === 'missile' ? 2.4 : 2.65;
           if (spd > cap) { sh.vx = (sh.vx / spd) * cap; sh.vy = (sh.vy / spd) * cap; }
         }
       }
@@ -2965,6 +3136,688 @@ class GameEngine {
         continue;
       }
       if (d.y > ROWS + 0.5) this.shooterDrops.splice(i, 1);
+    }
+  }
+
+  // ==================== ANIPANG MATCH-3 ENGINE ====================
+  _createAnipangTile(animal, fallOffset = 0, special = null) {
+    return {
+      animal,
+      special, // null | 'lineH' | 'lineV' | 'rainbow'
+      frozen: 0,
+      fallOffset,
+      scale: 1.0,
+      seed: Math.random(),
+    };
+  }
+
+  _initAnipangGrid() {
+    const { rows, cols } = ANIPANG_BOARD;
+    this.anipangGrid = Array.from({ length: rows }, () => Array(cols).fill(null));
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const forbidden = new Set();
+        if (c >= 2 && this.anipangGrid[r][c - 1].animal === this.anipangGrid[r][c - 2].animal) {
+          forbidden.add(this.anipangGrid[r][c - 1].animal);
+        }
+        if (r >= 2 && this.anipangGrid[r - 1][c].animal === this.anipangGrid[r - 2][c].animal) {
+          forbidden.add(this.anipangGrid[r - 1][c].animal);
+        }
+        const choices = [];
+        for (let a = 0; a < ANIPANG_ANIMALS.length; a++) {
+          if (!forbidden.has(a)) choices.push(a);
+        }
+        const pick = choices[Math.floor(Math.random() * choices.length)];
+        this.anipangGrid[r][c] = this._createAnipangTile(pick, 0);
+      }
+    }
+    this._ensureAnipangMoves(false);
+  }
+
+  anipangCellToBoard(c, r) {
+    const tw = ANIPANG_BOARD.w / ANIPANG_BOARD.cols;
+    const th = ANIPANG_BOARD.h / ANIPANG_BOARD.rows;
+    return {
+      x: ANIPANG_BOARD.x + (c + 0.5) * tw,
+      y: ANIPANG_BOARD.y + (r + 0.5) * th,
+    };
+  }
+
+  boardToAnipangCell(bx, by) {
+    const { x, y, w, h, cols, rows } = ANIPANG_BOARD;
+    if (bx < x || bx >= x + w || by < y || by >= y + h) return null;
+    const c = Math.max(0, Math.min(cols - 1, Math.floor(((bx - x) / w) * cols)));
+    const r = Math.max(0, Math.min(rows - 1, Math.floor(((by - y) / h) * rows)));
+    return { r, c };
+  }
+
+  _freezeAnipangTiles(count) {
+    if (this.matchup !== 'anipang' || this.anipangGrid.length === 0) return;
+    const { rows, cols } = ANIPANG_BOARD;
+    let frozenNow = 0;
+    const candidates = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = this.anipangGrid[r][c];
+        if (!t) continue;
+        if (t.frozen > 0) frozenNow++;
+        else if (!t.special) candidates.push([r, c, t]);
+      }
+    }
+    const maxAllowed = Math.max(0, 12 - frozenNow);
+    const toFreeze = Math.min(count, maxAllowed, candidates.length);
+    const dur = Math.max(5.5, this.effects.ballSlow || 7.0);
+    for (let i = 0; i < toFreeze; i++) {
+      const idx = Math.floor(Math.random() * candidates.length);
+      const [r, c, tile] = candidates.splice(idx, 1)[0];
+      tile.frozen = dur;
+      const pos = this.anipangCellToBoard(c, r);
+      this._spawnParticles(pos.x, pos.y, '#93c5fd', 5, 'pit');
+    }
+    if (this.anipangSelected) {
+      const sel = this.anipangGrid[this.anipangSelected.r]?.[this.anipangSelected.c];
+      if (!sel || sel.frozen > 0) this.anipangSelected = null;
+    }
+  }
+
+  selectOrSwapAnipang(c, r) {
+    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    const { rows, cols } = ANIPANG_BOARD;
+    if (r < 0 || r >= rows || c < 0 || c >= cols) return false;
+    this.anipangCursor = { r, c };
+
+    const tile = this.anipangGrid[r][c];
+    if (!tile) return false;
+    if (tile.frozen > 0) {
+      const pos = this.anipangCellToBoard(c, r);
+      this._spawnPopup(pos.x, pos.y - 0.5, '🧊 얼어있음!', '#93c5fd', 'pit', 0.8);
+      this.onEvent({ type: 'anipang_invalid' });
+      return false;
+    }
+
+    if (this.anipangSelected) {
+      const { r: sr, c: sc } = this.anipangSelected;
+      if (sr === r && sc === c) {
+        if (tile.special) {
+          this.anipangSelected = null;
+          return this.activateAnipangSpecial(r, c);
+        }
+        this.anipangSelected = null;
+        return false;
+      }
+      if (Math.abs(sr - r) + Math.abs(sc - c) === 1) {
+        this.anipangSelected = null;
+        return this.tryAnipangSwap(sr, sc, r, c);
+      }
+    }
+
+    // Single-click a special bomb tile to detonate immediately!
+    if (tile.special && !this.anipangSelected) {
+      return this.activateAnipangSpecial(r, c);
+    }
+
+    this.anipangSelected = { r, c };
+    this.onEvent({ type: 'anipang_select' });
+    return true;
+  }
+
+  moveAnipangCursor(dc, dr) {
+    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    const { rows, cols } = ANIPANG_BOARD;
+    if (this.anipangSelected) {
+      const { r, c } = this.anipangSelected;
+      const nr = r + dr, nc = c + dc;
+      this.anipangSelected = null;
+      if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+        this.anipangCursor = { r: nr, c: nc };
+        return this.tryAnipangSwap(r, c, nr, nc);
+      }
+      return false;
+    }
+    this.anipangCursor.c = Math.max(0, Math.min(cols - 1, this.anipangCursor.c + dc));
+    this.anipangCursor.r = Math.max(0, Math.min(rows - 1, this.anipangCursor.r + dr));
+    return true;
+  }
+
+  pressAnipangAction() {
+    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    return this.selectOrSwapAnipang(this.anipangCursor.c, this.anipangCursor.r);
+  }
+
+  activateAnipangSpecial(r, c) {
+    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.anipangSwapCd > 0 || this.anipangResolveTimer > 0) return false;
+    const tile = this.anipangGrid[r]?.[c];
+    if (!tile || !tile.special || tile.frozen > 0) return false;
+
+    this.anipangCombo = 0;
+    this.anipangSwapCd = this.effects.paddleSlow > 0 ? 0.42 : 0.10;
+    const clearKeys = new Set([`${r},${c}`]);
+    this._expandAnipangSpecials(clearKeys, tile.animal);
+    this._executeAnipangClear(clearKeys, [], { r, c });
+    return true;
+  }
+
+  tryAnipangSwap(r1, c1, r2, c2) {
+    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    const { rows, cols } = ANIPANG_BOARD;
+    if (r1 < 0 || r1 >= rows || c1 < 0 || c1 >= cols || r2 < 0 || r2 >= rows || c2 < 0 || c2 >= cols) return false;
+    if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return false;
+    if (this.anipangSwapCd > 0 || this.anipangResolveTimer > 0) return false;
+
+    const t1 = this.anipangGrid[r1][c1];
+    const t2 = this.anipangGrid[r2][c2];
+    if (!t1 || !t2 || t1.frozen > 0 || t2.frozen > 0) {
+      this.onEvent({ type: 'anipang_invalid' });
+      return false;
+    }
+
+    const swapCd = this.effects.paddleSlow > 0 ? 0.42 : 0.10;
+
+    // Special + Special or Rainbow + Animal immediate combo!
+    if (t1.special === 'rainbow' || t2.special === 'rainbow') {
+      this.anipangSwapCd = swapCd;
+      this.anipangCombo = 0;
+      const targetAnimal = t1.special === 'rainbow' ? t2.animal : t1.animal;
+      const clearKeys = new Set([`${r1},${c1}`, `${r2},${c2}`]);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (this.anipangGrid[r][c]?.animal === targetAnimal) clearKeys.add(`${r},${c}`);
+        }
+      }
+      this._expandAnipangSpecials(clearKeys, targetAnimal);
+      this._executeAnipangClear(clearKeys, [], { r: r2, c: c2 }, true);
+      return true;
+    }
+
+    if (t1.special && t2.special) {
+      this.anipangSwapCd = swapCd;
+      this.anipangCombo = 0;
+      const clearKeys = new Set([`${r1},${c1}`, `${r2},${c2}`]);
+      for (let c = 0; c < cols; c++) clearKeys.add(`${r2},${c}`);
+      for (let r = 0; r < rows; r++) clearKeys.add(`${r},${c2}`);
+      this._expandAnipangSpecials(clearKeys, t2.animal);
+      this._executeAnipangClear(clearKeys, [], { r: r2, c: c2 }, true);
+      return true;
+    }
+
+    // Standard Match-3 swap test
+    this.anipangGrid[r1][c1] = t2;
+    this.anipangGrid[r2][c2] = t1;
+    const runs = this._findAnipangRuns();
+
+    if (runs.length === 0) {
+      // Revert invalid swap with playful bounce-back visual
+      this.anipangGrid[r1][c1] = t1;
+      this.anipangGrid[r2][c2] = t2;
+      this.anipangSwapAnim = { r1, c1, r2, c2, t: 0, dur: 0.18, invalid: true };
+      this.onEvent({ type: 'anipang_invalid' });
+      return false;
+    }
+
+    this.anipangSwapCd = swapCd;
+    this.anipangCombo = 0;
+    this._resolveAnipangRuns(runs, { r: r2, c: c2 });
+    return true;
+  }
+
+  _findAnipangRuns() {
+    const { rows, cols } = ANIPANG_BOARD;
+    const runs = [];
+
+    // Horizontal runs
+    for (let r = 0; r < rows; r++) {
+      let c = 0;
+      while (c < cols) {
+        const tile = this.anipangGrid[r][c];
+        if (!tile || tile.special === 'rainbow') { c++; continue; }
+        let end = c + 1;
+        while (end < cols && this.anipangGrid[r][end] && this.anipangGrid[r][end].special !== 'rainbow' && this.anipangGrid[r][end].animal === tile.animal) {
+          end++;
+        }
+        if (end - c >= 3) {
+          const cells = [];
+          for (let k = c; k < end; k++) cells.push({ r, c: k });
+          runs.push({ dir: 'h', animal: tile.animal, cells });
+        }
+        c = end;
+      }
+    }
+
+    // Vertical runs
+    for (let c = 0; c < cols; c++) {
+      let r = 0;
+      while (r < rows) {
+        const tile = this.anipangGrid[r][c];
+        if (!tile || tile.special === 'rainbow') { r++; continue; }
+        let end = r + 1;
+        while (end < rows && this.anipangGrid[end][c] && this.anipangGrid[end][c].special !== 'rainbow' && this.anipangGrid[end][c].animal === tile.animal) {
+          end++;
+        }
+        if (end - r >= 3) {
+          const cells = [];
+          for (let k = r; k < end; k++) cells.push({ r: k, c });
+          runs.push({ dir: 'v', animal: tile.animal, cells });
+        }
+        r = end;
+      }
+    }
+
+    return runs;
+  }
+
+  _resolveAnipangRuns(runs, pivot = null) {
+    // Merge intersecting runs of same animal to detect L/T shapes and 4/5 matches
+    const clearKeys = new Set();
+    const cellRunCount = new Map();
+    for (const run of runs) {
+      for (const cell of run.cells) {
+        const key = `${cell.r},${cell.c}`;
+        clearKeys.add(key);
+        cellRunCount.set(key, (cellRunCount.get(key) || 0) + 1);
+      }
+    }
+
+    const spawns = [];
+    const usedSpawnKeys = new Set();
+
+    // Check intersections (L or T match -> Rainbow Bomb!)
+    for (const [key, cnt] of cellRunCount.entries()) {
+      if (cnt >= 2 && !usedSpawnKeys.has(key)) {
+        const [r, c] = key.split(',').map(Number);
+        const tile = this.anipangGrid[r]?.[c];
+        if (tile) {
+          spawns.push({ r, c, animal: tile.animal, special: 'rainbow' });
+          usedSpawnKeys.add(key);
+        }
+      }
+    }
+
+    // Check 4+ runs
+    for (const run of runs) {
+      if (run.cells.length >= 4) {
+        const alreadyCovered = run.cells.some((cell) => usedSpawnKeys.has(`${cell.r},${cell.c}`));
+        if (alreadyCovered) continue;
+        let spot = run.cells[Math.floor(run.cells.length / 2)];
+        if (pivot) {
+          const hit = run.cells.find((cell) => cell.r === pivot.r && cell.c === pivot.c);
+          if (hit) spot = hit;
+        }
+        const special = run.cells.length >= 5 ? 'rainbow' : (run.dir === 'h' ? 'lineV' : 'lineH');
+        spawns.push({ r: spot.r, c: spot.c, animal: run.animal, special });
+        usedSpawnKeys.add(`${spot.r},${spot.c}`);
+      }
+    }
+
+    this._expandAnipangSpecials(clearKeys, runs[0]?.animal ?? 0);
+    this._executeAnipangClear(clearKeys, spawns, pivot, false);
+  }
+
+  _expandAnipangSpecials(clearKeys, fallbackAnimal = 0) {
+    const { rows, cols } = ANIPANG_BOARD;
+    const processed = new Set();
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const key of [...clearKeys]) {
+        if (processed.has(key)) continue;
+        processed.add(key);
+        const [r, c] = key.split(',').map(Number);
+        const tile = this.anipangGrid[r]?.[c];
+        if (!tile || !tile.special) continue;
+
+        const pos = this.anipangCellToBoard(c, r);
+        if (tile.special === 'lineH') {
+          this.anipangBeams.push({ kind: 'h', x: pos.x, y: pos.y, alpha: 1.0, color: '#facc15' });
+          for (let cc = 0; cc < cols; cc++) {
+            const k = `${r},${cc}`;
+            if (!clearKeys.has(k)) { clearKeys.add(k); changed = true; }
+          }
+          this.onEvent({ type: 'anipang_special' });
+        } else if (tile.special === 'lineV') {
+          this.anipangBeams.push({ kind: 'v', x: pos.x, y: pos.y, alpha: 1.0, color: '#38bdf8' });
+          for (let rr = 0; rr < rows; rr++) {
+            const k = `${rr},${c}`;
+            if (!clearKeys.has(k)) { clearKeys.add(k); changed = true; }
+          }
+          this.onEvent({ type: 'anipang_special' });
+        } else if (tile.special === 'rainbow') {
+          const targetA = fallbackAnimal % ANIPANG_ANIMALS.length;
+          this.shockwaves.push({ x: pos.x, y: pos.y, r: 0.3, maxR: 5.5, alpha: 1.0, color: '#f472b6', view: 'pit' });
+          for (let rr = 0; rr < rows; rr++) {
+            for (let cc = 0; cc < cols; cc++) {
+              if (this.anipangGrid[rr][cc]?.animal === targetA) {
+                const k = `${rr},${cc}`;
+                if (!clearKeys.has(k)) { clearKeys.add(k); changed = true; }
+              }
+            }
+          }
+          this.onEvent({ type: 'anipang_special' });
+        }
+      }
+    }
+  }
+
+  _executeAnipangClear(clearKeys, spawns, pivot = null, isSpecialBurst = false) {
+    const { rows, cols } = ANIPANG_BOARD;
+    this.anipangCombo++;
+    this.anipangComboTimer = 3.2;
+    if (this.anipangCombo > this.anipangMaxCombo) this.anipangMaxCombo = this.anipangCombo;
+    this.anipangMatchesTotal++;
+
+    const clearedList = [];
+    for (const key of clearKeys) {
+      const [r, c] = key.split(',').map(Number);
+      const tile = this.anipangGrid[r]?.[c];
+      if (!tile) continue;
+      clearedList.push({ r, c, tile });
+      const pos = this.anipangCellToBoard(c, r);
+      const aInfo = ANIPANG_ANIMALS[tile.animal % ANIPANG_ANIMALS.length];
+      this._spawnParticles(pos.x, pos.y, aInfo.color, tile.special ? 10 : 5, 'pit');
+      this.anipangGrid[r][c] = null;
+
+      // Thaw adjacent frozen tiles!
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nr = r + dr, nc = c + dc;
+        const nb = this.anipangGrid[nr]?.[nc];
+        if (nb && nb.frozen > 0) {
+          nb.frozen = 0;
+          const npos = this.anipangCellToBoard(nc, nr);
+          this._spawnParticles(npos.x, npos.y, '#bae6fd', 6, 'pit');
+        }
+      }
+    }
+
+    // Place newly created special tiles (Line Pang / Rainbow Pang)
+    for (const sp of spawns) {
+      this.anipangGrid[sp.r][sp.c] = this._createAnipangTile(sp.animal, 0, sp.special);
+      const pos = this.anipangCellToBoard(sp.c, sp.r);
+      const label = sp.special === 'rainbow' ? '🌈 무지개 팡!' : '✨ 줄무늬 팡!';
+      this._spawnPopup(pos.x, pos.y - 0.5, label, sp.special === 'rainbow' ? '#f472b6' : '#facc15', 'pit', 1.08);
+    }
+
+    // Launch Animal Star Projectiles upward into Tetris Complete Bricks!
+    const shrinkCut = this.effects.shrink > 0 ? 1 : 0;
+    const comboBonus = Math.min(2, Math.max(0, this.anipangCombo - 1));
+    const baseStars = Math.max(1, Math.min(8, Math.ceil(clearedList.length * 0.72) - shrinkCut)) + comboBonus;
+
+    for (let i = 0; i < baseStars; i++) {
+      const src = clearedList[i % clearedList.length];
+      const pos = this.anipangCellToBoard(src.c, src.r);
+      const aInfo = ANIPANG_ANIMALS[src.tile.animal % ANIPANG_ANIMALS.length];
+      const dmg = (isSpecialBurst && i % 3 === 0) ? 2 : 1;
+      this._launchAnipangStar(pos.x, pos.y, aInfo.color, dmg, i * 0.035);
+    }
+
+    // Charge Fever gauge!
+    const feverGain = clearedList.length * 3.0 + comboBonus * 3.5 + (isSpecialBurst ? 5 : 0);
+    const prevReady = this.anipangFever >= 100;
+    this.anipangFever = Math.min(100, this.anipangFever + feverGain);
+    if (!prevReady && this.anipangFever >= 100) {
+      this._spawnPopup(COLS / 2, ANIPANG_BOARD.y - 0.5, '🌟 피버 팡 준비 완료!', '#f472b6', 'pit', 1.18);
+      this._pushFeed('🐾 애니팡 🌟 피버 게이지 100% 충전!', '#f472b6');
+    }
+
+    const popPos = pivot ? this.anipangCellToBoard(pivot.c, pivot.r) : { x: COLS / 2, y: ANIPANG_BOARD.y + 1.5 };
+    if (this.anipangCombo >= 2) {
+      this._spawnPopup(popPos.x, popPos.y - 0.6, `${this.anipangCombo} COMBO! 🐾`, '#ff7aa2', 'pit', 1.05 + Math.min(0.35, this.anipangCombo * 0.08));
+    } else if (isSpecialBurst) {
+      this._spawnPopup(popPos.x, popPos.y - 0.6, `💥 스페셜 팡! (+${baseStars}타)`, '#facc15', 'pit', 1.18);
+      this._pushFeed(`🐾 애니팡 특수 팡 발동! 별 ${baseStars}발 발사`, '#f472b6');
+    }
+
+    this.onEvent({ type: 'anipang_pop', combo: this.anipangCombo, count: clearedList.length });
+
+    // Apply downward gravity inside Anipang grid & refill empty top slots
+    for (let c = 0; c < cols; c++) {
+      let writeR = rows - 1;
+      for (let r = rows - 1; r >= 0; r--) {
+        const tile = this.anipangGrid[r][c];
+        if (tile) {
+          if (writeR !== r) {
+            this.anipangGrid[writeR][c] = tile;
+            this.anipangGrid[r][c] = null;
+            tile.fallOffset += (writeR - r);
+          }
+          writeR--;
+        }
+      }
+      let spawnIdx = 1;
+      for (let r = writeR; r >= 0; r--) {
+        const animal = Math.floor(Math.random() * ANIPANG_ANIMALS.length);
+        this.anipangGrid[r][c] = this._createAnipangTile(animal, spawnIdx + (writeR - r) * 0.45);
+        spawnIdx++;
+      }
+    }
+
+    this.anipangResolveTimer = 0.26;
+  }
+
+  _launchAnipangStar(x, y, color, dmg = 1, delay = 0) {
+    // Steer toward lowest threatening Complete Brick near launch column!
+    let bestC = Math.max(0, Math.min(COLS - 1, Math.floor(x)));
+    let bestScore = -9999;
+    for (let c = 0; c < COLS; c++) {
+      let lowR = -1;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (this.pitGrid[r][c]) { lowR = r; break; }
+      }
+      if (lowR >= 0) {
+        const score = lowR * 2.2 - Math.abs(c + 0.5 - x) * 0.85 + Math.random() * 0.6;
+        if (score > bestScore) { bestScore = score; bestC = c; }
+      }
+    }
+    this.anipangShots.push({
+      x,
+      y,
+      tx: bestC + 0.5,
+      vx: (bestC + 0.5 - x) * 1.4,
+      vy: -14.5 - Math.random() * 2.5,
+      dmg,
+      color,
+      delay,
+      r: dmg >= 2 ? 0.30 : 0.23,
+      spin: Math.random() * Math.PI * 2,
+    });
+  }
+
+  triggerAnipangFever() {
+    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.anipangFever < 100) return false;
+    this.anipangFever = 0;
+    this.anipangFeversUsed++;
+    this.anipangFlash = 1.0;
+    this.shakePit = 0.72;
+    this.shakeTetris = 0.22;
+
+    // Thaw ALL frozen tiles immediately!
+    const { rows, cols } = ANIPANG_BOARD;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = this.anipangGrid[r][c];
+        if (t && t.frozen > 0) t.frozen = 0;
+      }
+    }
+
+    // Launch a joyful 12-star Golden Rainbow Volley at Tetris's Complete Bricks!
+    const palette = ['#ff7aa2', '#ffd166', '#4ade80', '#60a5fa', '#c084fc'];
+    for (let i = 0; i < 12; i++) {
+      const sx = 0.8 + (i / 11) * (COLS - 1.6);
+      const dmg = i % 2 === 0 ? 2 : 1;
+      this._launchAnipangStar(sx, ANIPANG_BOARD.y + 0.3, palette[i % palette.length], dmg, i * 0.04);
+    }
+
+    this.shockwaves.push({ x: COLS / 2, y: ANIPANG_BOARD.y, r: 0.4, maxR: 11.5, alpha: 1.0, color: '#ff7aa2', view: 'pit' });
+    this._spawnPopup(COLS / 2, 11.5, '🌟 ANIPANG FEVER!! (12연타)', '#facc15', 'pit', 1.38);
+    this._pushFeed('🐾 애니팡 🌟 피버 버스트! 무지개 별 12연타!', '#f472b6');
+    this.onEvent({ type: 'anipang_fever' });
+    return true;
+  }
+
+  findAnipangMoves() {
+    if (this.matchup !== 'anipang' || this.anipangGrid.length === 0) return [];
+    const { rows, cols } = ANIPANG_BOARD;
+    const moves = [];
+
+    // 1) Clickable special tiles
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = this.anipangGrid[r][c];
+        if (t && t.special && t.frozen <= 0) {
+          moves.push({ type: 'bomb', r, c, score: t.special === 'rainbow' ? 12 : 8 });
+        }
+      }
+    }
+
+    // 2) Adjacent swaps
+    const testSwap = (r1, c1, r2, c2) => {
+      const t1 = this.anipangGrid[r1][c1];
+      const t2 = this.anipangGrid[r2][c2];
+      if (!t1 || !t2 || t1.frozen > 0 || t2.frozen > 0) return;
+      if (t1.special === 'rainbow' || t2.special === 'rainbow') {
+        moves.push({ type: 'swap', r1, c1, r2, c2, score: 15 });
+        return;
+      }
+      if (t1.animal === t2.animal) return;
+      this.anipangGrid[r1][c1] = t2;
+      this.anipangGrid[r2][c2] = t1;
+      const runs = this._findAnipangRuns();
+      this.anipangGrid[r1][c1] = t1;
+      this.anipangGrid[r2][c2] = t2;
+      if (runs.length > 0) {
+        let score = 0;
+        for (const run of runs) {
+          score += run.cells.length >= 5 ? 11 : (run.cells.length === 4 ? 7 : 3);
+        }
+        if (runs.length >= 2) score += 5;
+        moves.push({ type: 'swap', r1, c1, r2, c2, score });
+      }
+    };
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (c + 1 < cols) testSwap(r, c, r, c + 1);
+        if (r + 1 < rows) testSwap(r, c, r + 1, c);
+      }
+    }
+
+    moves.sort((a, b) => b.score - a.score);
+    return moves;
+  }
+
+  _ensureAnipangMoves(showPopup = true) {
+    if (this.findAnipangMoves().length > 0) return;
+    const { rows, cols } = ANIPANG_BOARD;
+    // Shuffle animals cleanly until at least 1 valid move exists & no immediate 3-match
+    for (let attempt = 0; attempt < 25; attempt++) {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const t = this.anipangGrid[r][c];
+          if (!t || t.special) continue;
+          t.animal = Math.floor(Math.random() * ANIPANG_ANIMALS.length);
+          t.frozen = 0;
+        }
+      }
+      if (this._findAnipangRuns().length === 0 && this.findAnipangMoves().length > 0) break;
+    }
+    // Guarantee at least one 3-match swap in center if random still missed
+    if (this.findAnipangMoves().length === 0) {
+      const a = 0;
+      this.anipangGrid[2][2].animal = a;
+      this.anipangGrid[2][3].animal = a;
+      this.anipangGrid[2][4].animal = 1;
+      this.anipangGrid[2][5].animal = a;
+      this.anipangGrid[1][4].animal = a;
+    }
+    if (showPopup) {
+      this._spawnPopup(COLS / 2, ANIPANG_BOARD.y + 2.5, '🔀 자동 셔플!', '#facc15', 'pit', 1.15);
+    }
+  }
+
+  _stepAnipang(dt, speedMult) {
+    const { rows, cols } = ANIPANG_BOARD;
+    this.anipangSwapCd = Math.max(0, this.anipangSwapCd - dt);
+    this.anipangFlash = Math.max(0, this.anipangFlash - dt * 2.8);
+
+    if (this.anipangComboTimer > 0) {
+      this.anipangComboTimer -= dt;
+      if (this.anipangComboTimer <= 0) this.anipangCombo = 0;
+    }
+
+    if (this.anipangSwapAnim) {
+      this.anipangSwapAnim.t += dt;
+      if (this.anipangSwapAnim.t >= this.anipangSwapAnim.dur) this.anipangSwapAnim = null;
+    }
+
+    // Animate tile drop offsets & melt frozen timers
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = this.anipangGrid[r]?.[c];
+        if (!t) continue;
+        if (t.fallOffset > 0) t.fallOffset = Math.max(0, t.fallOffset - dt * 11.5);
+        if (t.frozen > 0) {
+          t.frozen = Math.max(0, t.frozen - dt);
+          if (this.effects.ballSlow <= 0) t.frozen = Math.min(t.frozen, 0.3);
+        }
+      }
+    }
+
+    // Cascade auto-match check after gravity settles
+    if (this.anipangResolveTimer > 0) {
+      this.anipangResolveTimer -= dt;
+      if (this.anipangResolveTimer <= 0) {
+        const runs = this._findAnipangRuns();
+        if (runs.length > 0) {
+          this._resolveAnipangRuns(runs, null);
+        } else {
+          this._ensureAnipangMoves(true);
+        }
+      }
+    }
+
+    // Update Line-Pang rainbow beams
+    for (let i = this.anipangBeams.length - 1; i >= 0; i--) {
+      this.anipangBeams[i].alpha -= dt * 3.6;
+      if (this.anipangBeams[i].alpha <= 0) this.anipangBeams.splice(i, 1);
+    }
+
+    // Update flying Animal Star projectiles homing into Complete Bricks!
+    for (let i = this.anipangShots.length - 1; i >= 0; i--) {
+      const sh = this.anipangShots[i];
+      if (sh.delay > 0) { sh.delay -= dt; continue; }
+      sh.spin += dt * 12;
+
+      // Homing onto nearest lowest brick so zero stars miss!
+      let targetX = sh.tx, targetY = 0;
+      let bestScore = Infinity;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!this.pitGrid[r][c]) continue;
+          const d = Math.hypot(c + 0.5 - sh.x, r + 0.5 - sh.y) - r * 0.25;
+          if (d < bestScore) { bestScore = d; targetX = c + 0.5; targetY = r + 0.5; }
+        }
+      }
+      if (bestScore < Infinity) {
+        const dx = targetX - sh.x, dy = targetY - sh.y;
+        const d = Math.max(0.1, Math.hypot(dx, dy));
+        const spd = 16.5 * speedMult;
+        sh.vx += ((dx / d) * spd - sh.vx) * Math.min(1, dt * 8.5);
+        sh.vy += ((dy / d) * spd - sh.vy) * Math.min(1, dt * 8.5);
+      }
+
+      sh.x += sh.vx * dt;
+      sh.y += sh.vy * dt;
+
+      const c = Math.floor(sh.x), r = Math.floor(sh.y);
+      if (r >= 0 && r < ROWS && c >= 0 && c < COLS && this.pitGrid[r][c]) {
+        this._damageBrick(r, c, sh.dmg, sh.color);
+        this.anipangShots.splice(i, 1);
+        continue;
+      }
+
+      if (sh.y < -0.6 || sh.y > ROWS + 0.6 || sh.x < -0.6 || sh.x > COLS + 0.6) {
+        this.anipangShots.splice(i, 1);
+      }
     }
   }
 
@@ -3174,6 +4027,30 @@ class AudioSynth {
         this._tone(280, 75, 0.25, 'sawtooth', 0.095 * pitVol);
         this._noise(0.18, 0.07 * pitVol, 350);
         break;
+      case 'anipang_select':
+        this._tone(580, 720, 0.05, 'sine', 0.05 * pitVol);
+        break;
+      case 'anipang_invalid':
+        this._tone(240, 190, 0.08, 'triangle', 0.05 * pitVol);
+        break;
+      case 'anipang_pop': {
+        // Classic ascending Anipang combo chime!
+        const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5];
+        const idx = Math.min(scale.length - 1, Math.max(0, (ev.combo || 1) - 1));
+        const f = scale[idx];
+        this._tone(f, f * 1.15, 0.11, 'sine', 0.085 * pitVol);
+        this._tone(f * 1.5, f * 1.6, 0.13, 'triangle', 0.06 * pitVol, 0.045);
+        break;
+      }
+      case 'anipang_special':
+        this._tone(660, 1180, 0.16, 'triangle', 0.085 * pitVol);
+        this._tone(880, 1480, 0.18, 'sine', 0.07 * pitVol, 0.05);
+        break;
+      case 'anipang_fever':
+        [523, 659, 784, 1046, 1318].forEach((f, idx) => {
+          this._tone(f, f * 1.04, 0.18, 'triangle', 0.09, idx * 0.055);
+        });
+        break;
       case 'game_over': {
         const won = ev.winner === playerSide;
         const seq = won ? [523, 659, 784, 1046] : [392, 349, 311, 261];
@@ -3190,11 +4067,12 @@ class AudioSynth {
 
 
   // ===== src/renderer.js =====
-// Multi-Theme Canvas Renderer for 테트리스 × (벽돌깨기 | 비행슈팅)
+// Multi-Theme Canvas Renderer for 테트리스 vs (벽돌깨기 | 비행슈팅 | 애니팡)
 // Themes:
 // - 'puyo'   : Bright Puyo Puyo Tetris (with top rift enemy silhouette + frontline status bar)
 // - 'pit'    : Dark fantasy BALL x PIT Breakout (6 power-ups, 5 debuffs, 10 fusions)
 // - 'shooter': Classic 90s Raiden vertical shoot-'em-up (scrolling carrier deck, fighter jet, color-cycling R/B/P crystals, turrets, Mega Bomb)
+// - 'anipang': Cozy pastel Anipang Match-3 (descending candy bricks + 8x5 cute animal puzzle tray + Fever star barrage)
 
 const PUYO_COLORS = [
   { main: '#22c1d6', light: '#99f6ff', dark: '#0e7490' }, // I
@@ -3229,6 +4107,17 @@ const RAIDEN_BRICK_COLORS = [
   { fill: '#4d2b44', rim: '#a35d90', core: '#f9a8d4' },
 ];
 
+const ANIPANG_BRICK_COLORS = [
+  { fill: '#f472b6', rim: '#fbcfe8', dark: '#be185d' },
+  { fill: '#fbbf24', rim: '#fef08a', dark: '#b45309' },
+  { fill: '#a78bfa', rim: '#ddd6fe', dark: '#6d28d9' },
+  { fill: '#34d399', rim: '#a7f3d0', dark: '#047857' },
+  { fill: '#fb7185', rim: '#fecdd3', dark: '#be123c' },
+  { fill: '#60a5fa', rim: '#bfdbfe', dark: '#1d4ed8' },
+  { fill: '#fb923c', rim: '#fed7aa', dark: '#c2410c' },
+  { fill: '#e879f9', rim: '#f5d0fe', dark: '#a21caf' },
+];
+
 function drawRoundedRect(ctx, x, y, w, h, r) {
   const rad = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -3260,6 +4149,7 @@ class DualRenderer {
   renderBoard(ctx, engine, mode, width, height) {
     const isPuyo = mode === 'puyo';
     const isShooter = mode === 'shooter';
+    const isAnipang = mode === 'anipang';
     const cw = width / COLS;
     const ch = height / ROWS;
 
@@ -3284,6 +4174,8 @@ class DualRenderer {
       this._renderPuyoBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
     } else if (isShooter) {
       this._renderRaidenBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
+    } else if (isAnipang) {
+      this._renderAnipangBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
     } else {
       this._renderPitBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
     }
@@ -3319,9 +4211,15 @@ class DualRenderer {
   _renderPuyoBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect) {
     this._drawPuyoBackground(ctx, engine, width, height, cw, ch);
 
-    // Top rift enemy silhouette (either Breakout Paddle or Raiden Fighter Jet!)
+    // Top rift enemy silhouette (Breakout Paddle / Raiden Fighter Jet / Anipang Animal Trio!)
     if (engine.matchup === 'shooter') {
       this._drawFighterJet(ctx, toScreenX(engine.fighter.x), ch * 1.55, cw * 0.72, engine.fighter.tilt, engine.time, 0, true);
+    } else if (engine.matchup === 'anipang') {
+      for (let i = 0; i < 3; i++) {
+        const ax = width * (0.28 + i * 0.22);
+        const ay = ch * 1.65 + Math.sin(engine.time * 5 + i * 1.6) * 2.5;
+        this._drawAnipangAnimalFace(ctx, ax, ay, cw * 0.42, (i * 2) % 5, engine.time + i);
+      }
     } else {
       this._drawPaddle(ctx, engine, true, toScreenX, toScreenY, cw, ch);
     }
@@ -3825,6 +4723,525 @@ class DualRenderer {
     ctx.restore();
   }
 
+  // ==================== 4. ANIPANG MATCH-3 BOARD ====================
+  _renderAnipangBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect) {
+    // 1) Cozy pastel upper battlefield background
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, '#2a1834');
+    bgGrad.addColorStop(0.58, '#3f2247');
+    bgGrad.addColorStop(0.68, '#fff1f5');
+    bgGrad.addColorStop(1, '#fef3c7');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle polka dots in upper sky
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 228, 239, 0.08)';
+    for (let r = 0; r < 14; r += 2) {
+      for (let c = (r % 4 === 0 ? 0 : 1); c < COLS; c += 2) {
+        ctx.beginPath();
+        ctx.arc((c + 0.5) * cw, (r + 0.5) * ch, cw * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // 2) Deadline line (row 14)
+    this._drawDeadline(ctx, engine, width, toScreenY(DEADLINE_ROW));
+
+    // 3) Descending Complete Bricks (candy-cookie style)
+    const armorActive = engine.effects.armor > 0;
+    const pushOffY = -engine.pitPushAnim * ch * 0.45;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = engine.pitGrid[r][c];
+        if (!cell) continue;
+        const rect = cellRect(c, r);
+        rect.y += pushOffY;
+        this._drawAnipangBrick(ctx, cell, rect, armorActive, engine.time);
+      }
+    }
+
+    // 4) Compact Fever & Combo Ribbon right above the Anipang puzzle tray
+    const ribY = 14.55 * ch;
+    const ribH = ch * 0.78;
+    const feverPct = Math.max(0, Math.min(1, engine.anipangFever / 100));
+    ctx.save();
+    drawRoundedRect(ctx, cw * 0.25, ribY, width - cw * 0.5, ribH, 8);
+    ctx.fillStyle = 'rgba(45, 20, 48, 0.9)';
+    ctx.fill();
+    ctx.strokeStyle = engine.anipangFever >= 100 ? '#facc15' : '#f472b6';
+    ctx.lineWidth = engine.anipangFever >= 100 ? 2 : 1.2;
+    ctx.stroke();
+
+    if (feverPct > 0) {
+      drawRoundedRect(ctx, cw * 0.32, ribY + 2.5, (width - cw * 0.64) * feverPct, ribH - 5, 6);
+      const fg = ctx.createLinearGradient(0, ribY, width, ribY);
+      fg.addColorStop(0, '#ec4899');
+      fg.addColorStop(0.5, '#f59e0b');
+      fg.addColorStop(1, '#34d399');
+      ctx.fillStyle = fg;
+      ctx.fill();
+    }
+    ctx.font = `900 ${Math.max(9.5, Math.round(cw * 0.35))}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    const ribLabel = engine.anipangFever >= 100
+      ? '🌟 FEVER READY! (클릭/버튼 발사!)'
+      : `🐾 FEVER ${Math.floor(engine.anipangFever)}%${engine.anipangCombo >= 2 ? ` · ${engine.anipangCombo} COMBO!` : ''}`;
+    ctx.fillText(ribLabel, width / 2, ribY + ribH / 2 + 0.5);
+    ctx.restore();
+
+    // 5) Cozy Wooden-Cream Anipang 8x5 Puzzle Tray
+    const bx = ANIPANG_BOARD.x * cw;
+    const by = ANIPANG_BOARD.y * ch;
+    const bw = ANIPANG_BOARD.w * cw;
+    const bh = ANIPANG_BOARD.h * ch;
+    const tw = bw / ANIPANG_BOARD.cols;
+    const th = bh / ANIPANG_BOARD.rows;
+
+    ctx.save();
+    drawRoundedRect(ctx, bx - 3, by - 3, bw + 6, bh + 6, 11);
+    ctx.fillStyle = '#f9a8d4';
+    ctx.fill();
+    drawRoundedRect(ctx, bx, by, bw, bh, 9);
+    ctx.fillStyle = '#fff9f0';
+    ctx.fill();
+
+    // Soft checkerboard tray slots
+    for (let r = 0; r < ANIPANG_BOARD.rows; r++) {
+      for (let c = 0; c < ANIPANG_BOARD.cols; c++) {
+        ctx.fillStyle = (r + c) % 2 === 0 ? '#fef3e7' : '#fae8f0';
+        drawRoundedRect(ctx, bx + c * tw + 1.5, by + r * th + 1.5, tw - 3, th - 3, 6);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // 6) Draw Animal Tiles (with smooth drop fallOffset, invalid swap bounce, specials & frost!)
+    const anim = engine.anipangSwapAnim;
+    for (let r = 0; r < ANIPANG_BOARD.rows; r++) {
+      for (let c = 0; c < ANIPANG_BOARD.cols; c++) {
+        const tile = engine.anipangGrid[r]?.[c];
+        if (!tile) continue;
+
+        let ox = 0, oy = -tile.fallOffset * th;
+        if (anim && anim.invalid) {
+          const prog = Math.sin((anim.t / anim.dur) * Math.PI) * 0.36;
+          if (r === anim.r1 && c === anim.c1) {
+            ox = (anim.c2 - anim.c1) * tw * prog;
+            oy += (anim.r2 - anim.r1) * th * prog;
+          } else if (r === anim.r2 && c === anim.c2) {
+            ox = (anim.c1 - anim.c2) * tw * prog;
+            oy += (anim.r1 - anim.r2) * th * prog;
+          }
+        }
+
+        const tx = bx + c * tw + ox;
+        const ty = by + r * th + oy;
+        const isSelected = engine.anipangSelected && engine.anipangSelected.r === r && engine.anipangSelected.c === c;
+        const isCursor = engine.anipangCursor && engine.anipangCursor.r === r && engine.anipangCursor.c === c;
+        this._drawAnipangTile(ctx, tile, tx, ty, tw, th, engine.time, isSelected, isCursor);
+      }
+    }
+
+    // 7) Line-Pang Rainbow Beams
+    for (const bm of engine.anipangBeams) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, bm.alpha);
+      ctx.strokeStyle = bm.color;
+      ctx.lineWidth = bm.alpha * 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (bm.kind === 'h') {
+        ctx.moveTo(bx, toScreenY(bm.y));
+        ctx.lineTo(bx + bw, toScreenY(bm.y));
+      } else {
+        ctx.moveTo(toScreenX(bm.x), 0);
+        ctx.lineTo(toScreenX(bm.x), by + bh);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = bm.alpha * 4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 8) Flying Glowing Animal Star Projectiles
+    for (const sh of engine.anipangShots) {
+      if (sh.delay > 0) continue;
+      const sx = toScreenX(sh.x), sy = toScreenY(sh.y);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(sh.spin);
+      ctx.shadowColor = sh.color;
+      ctx.shadowBlur = 10;
+      this._drawStarPath(ctx, 0, 0, 5, sh.r * cw * 1.15, sh.r * cw * 0.52);
+      ctx.fillStyle = sh.color;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 9) Shockwaves & Particles
+    for (const sw of engine.shockwaves) {
+      if (sw.view !== 'both' && sw.view !== 'pit') continue;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sw.alpha);
+      ctx.beginPath();
+      ctx.arc(toScreenX(sw.x), toScreenY(sw.y), sw.r * cw, 0, Math.PI * 2);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const pt of engine.particles) {
+      if (pt.view !== 'both' && pt.view !== 'pit') continue;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(toScreenX(pt.x), toScreenY(pt.y), pt.size * cw, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 10) Fever Burst Screen Flash
+    if (engine.anipangFlash > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 224, 240, ${engine.anipangFlash * 0.55})`;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
+
+    // 11) Ink / Blind Fog around cursor
+    if (engine.effects.blind > 0) {
+      const curPos = engine.anipangCellToBoard(engine.anipangCursor.c, engine.anipangCursor.r);
+      this._drawBlindFog(ctx, engine, width, height, cw, toScreenX(curPos.x), toScreenY(curPos.y), false);
+    }
+
+    this._drawProximityAlert(ctx, engine, width, height);
+  }
+
+  _drawAnipangBrick(ctx, cell, rect, armorActive, t) {
+    const pal = ANIPANG_BRICK_COLORS[cell.colorId % ANIPANG_BRICK_COLORS.length];
+    const pad = 1.4;
+    const shakeX = cell.hitFlash > 0 ? (Math.random() - 0.5) * 3 * cell.hitFlash : 0;
+    const x = rect.x + pad + shakeX, y = rect.y + pad, w = rect.w - pad * 2, h = rect.h - pad * 2;
+
+    ctx.save();
+    // Cute candy-block base
+    drawRoundedRect(ctx, x, y + 1.5, w, h - 1, 6);
+    ctx.fillStyle = pal.dark;
+    ctx.fill();
+
+    drawRoundedRect(ctx, x, y, w, h - 2, 6);
+    ctx.fillStyle = cell.hitFlash > 0.25 ? '#ffffff' : pal.fill;
+    ctx.fill();
+
+    if (cell.hitFlash <= 0.25) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      drawRoundedRect(ctx, x + 2.5, y + 2, w - 5, h * 0.28, 4);
+      ctx.fill();
+    }
+
+    const hasGuard = armorActive && cell.armorHit < 1;
+    ctx.lineWidth = hasGuard ? 2.4 : 1.3;
+    ctx.strokeStyle = hasGuard
+      ? `rgba(250, 204, 21, ${0.75 + 0.25 * Math.sin(t * 8)})`
+      : pal.rim;
+    ctx.stroke();
+
+    if (cell.hp > 1 || hasGuard) {
+      const fs = Math.max(9.5, Math.round(w * 0.44));
+      ctx.font = `900 ${fs}px ui-monospace, SFMono-Regular, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = hasGuard ? '#fef08a' : '#ffffff';
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = 2.2;
+      const txt = hasGuard ? `${cell.hp}+` : `${cell.hp}`;
+      ctx.strokeText(txt, x + w / 2, y + h * 0.52);
+      ctx.fillText(txt, x + w / 2, y + h * 0.52);
+    }
+
+    if (cell.hp < cell.maxHp || (armorActive && cell.armorHit >= 1)) {
+      this._drawCracks(ctx, x, y, w, h, 'rgba(60, 10, 40, 0.7)');
+    }
+    ctx.restore();
+  }
+
+  _drawAnipangTile(ctx, tile, tx, ty, tw, th, t, isSelected, isCursor) {
+    const cx = tx + tw / 2;
+    const cy = ty + th / 2;
+    const pad = 2.2;
+    const rad = Math.min(tw, th) * 0.42;
+    const pulse = isSelected ? 1.08 + Math.sin(t * 14) * 0.04 : 1.0;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(pulse, pulse);
+
+    if (tile.special === 'rainbow') {
+      // Spinning pastel Rainbow Star-Candy Bomb!
+      const hue = (t * 140) % 360;
+      ctx.shadowColor = `hsl(${hue}, 95%, 65%)`;
+      ctx.shadowBlur = 10;
+      const grad = ctx.createRadialGradient(-rad * 0.2, -rad * 0.2, 2, 0, 0, rad * 1.08);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.35, `hsl(${hue}, 95%, 72%)`);
+      grad.addColorStop(0.7, `hsl(${(hue + 120) % 360}, 90%, 62%)`);
+      grad.addColorStop(1, `hsl(${(hue + 240) % 360}, 85%, 52%)`);
+      ctx.beginPath();
+      ctx.arc(0, 0, rad * 0.96, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.rotate(t * 2.5);
+      this._drawStarPath(ctx, 0, 0, 5, rad * 0.65, rad * 0.28);
+      ctx.fillStyle = '#fffbeb';
+      ctx.fill();
+    } else {
+      // Cute rounded animal block tile
+      const aInfo = ANIPANG_ANIMALS[tile.animal % ANIPANG_ANIMALS.length];
+      if (tile.special === 'lineH' || tile.special === 'lineV') {
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 9;
+      }
+
+      drawRoundedRect(ctx, -tw / 2 + pad, -th / 2 + pad, tw - pad * 2, th - pad * 2, 8);
+      ctx.fillStyle = aInfo.bg;
+      ctx.fill();
+      ctx.lineWidth = tile.special ? 2.2 : 1.2;
+      ctx.strokeStyle = tile.special ? '#f59e0b' : aInfo.color;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Draw hand-crafted cute vector animal face!
+      this._drawAnipangAnimalFace(ctx, 0, 1, rad * 0.92, tile.animal, t + tile.seed * 6);
+
+      // Line Pang directional lightning badges
+      if (tile.special === 'lineH' || tile.special === 'lineV') {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.92)';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 1.2;
+        ctx.font = `900 ${Math.max(10, Math.round(tw * 0.34))}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const sym = tile.special === 'lineH' ? '↔' : '↕';
+        ctx.strokeText(sym, 0, rad * 0.68);
+        ctx.fillText(sym, 0, rad * 0.68);
+      }
+    }
+
+    // Frozen ice block overlay (Tetris debuff!)
+    if (tile.frozen > 0) {
+      drawRoundedRect(ctx, -tw / 2 + 1.5, -th / 2 + 1.5, tw - 3, th - 3, 7);
+      ctx.fillStyle = 'rgba(147, 197, 253, 0.56)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.stroke();
+      // Diagonal ice glint
+      ctx.beginPath();
+      ctx.moveTo(-tw * 0.28, -th * 0.25);
+      ctx.lineTo(-tw * 0.02, -th * 0.32);
+      ctx.moveTo(tw * 0.08, th * 0.25);
+      ctx.lineTo(tw * 0.28, th * 0.05);
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+
+    // Selected tile pulsing frame
+    if (isSelected) {
+      drawRoundedRect(ctx, -tw / 2 + 1, -th / 2 + 1, tw - 2, th - 2, 8);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ec4899';
+      ctx.stroke();
+    } else if (isCursor) {
+      drawRoundedRect(ctx, -tw / 2 + 1.5, -th / 2 + 1.5, tw - 3, th - 3, 8);
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = 'rgba(219, 39, 119, 0.72)';
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  _drawAnipangAnimalFace(ctx, cx, cy, r, animalId, t) {
+    const a = ANIPANG_ANIMALS[animalId % ANIPANG_ANIMALS.length];
+    const blink = Math.sin(t * 2.2) > 0.96;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // 1) Ears / Top silhouette per animal!
+    if (animalId === 0) {
+      // 🐰 Bunny tall pink ears
+      for (const dir of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(dir * r * 0.42, -r * 0.78, r * 0.22, r * 0.46, dir * 0.14, 0, Math.PI * 2);
+        ctx.fillStyle = a.color; ctx.fill();
+        ctx.strokeStyle = a.dark; ctx.lineWidth = 1; ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(dir * r * 0.42, -r * 0.76, r * 0.11, r * 0.28, dir * 0.14, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff0f6'; ctx.fill();
+      }
+    } else if (animalId === 1) {
+      // 🐥 Chick cute top tuft feather
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.85);
+      ctx.lineTo(-r * 0.2, -r * 1.15);
+      ctx.lineTo(r * 0.05, -r * 0.95);
+      ctx.lineTo(r * 0.22, -r * 1.12);
+      ctx.lineTo(r * 0.16, -r * 0.82);
+      ctx.closePath();
+      ctx.fillStyle = '#f59e0b'; ctx.fill();
+    } else if (animalId === 2) {
+      // 🐻 Bear round ears
+      for (const dir of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(dir * r * 0.62, -r * 0.56, r * 0.29, 0, Math.PI * 2);
+        ctx.fillStyle = a.color; ctx.fill();
+        ctx.strokeStyle = a.dark; ctx.lineWidth = 1; ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(dir * r * 0.62, -r * 0.56, r * 0.15, 0, Math.PI * 2);
+        ctx.fillStyle = '#fde68a'; ctx.fill();
+      }
+    } else if (animalId === 3) {
+      // 🐸 Frog bulging top eye bumps
+      for (const dir of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(dir * r * 0.48, -r * 0.58, r * 0.30, 0, Math.PI * 2);
+        ctx.fillStyle = a.color; ctx.fill();
+        ctx.strokeStyle = a.dark; ctx.lineWidth = 1; ctx.stroke();
+      }
+    } else {
+      // 🐱 Cat pointy triangular ears
+      for (const dir of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(dir * r * 0.22, -r * 0.65);
+        ctx.lineTo(dir * r * 0.78, -r * 0.98);
+        ctx.lineTo(dir * r * 0.78, -r * 0.28);
+        ctx.closePath();
+        ctx.fillStyle = a.color; ctx.fill();
+        ctx.strokeStyle = a.dark; ctx.lineWidth = 1; ctx.stroke();
+      }
+    }
+
+    // 2) Main plump head
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.06, r * 0.86, r * 0.76, 0, 0, Math.PI * 2);
+    ctx.fillStyle = a.color;
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = a.dark;
+    ctx.stroke();
+
+    // Soft glossy forehead shine
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.22, -r * 0.32, r * 0.28, r * 0.14, -0.3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+    ctx.fill();
+
+    // 3) Rosy cheeks
+    ctx.fillStyle = 'rgba(255, 105, 145, 0.38)';
+    ctx.beginPath(); ctx.ellipse(-r * 0.52, r * 0.22, r * 0.17, r * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r * 0.52, r * 0.22, r * 0.17, r * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 4) Eyes
+    const eyeY = animalId === 3 ? -r * 0.55 : -r * 0.04;
+    const eyeX = animalId === 3 ? r * 0.48 : r * 0.32;
+    for (const dir of [-1, 1]) {
+      if (animalId === 3) {
+        ctx.beginPath(); ctx.arc(dir * eyeX, eyeY, r * 0.18, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+      }
+      if (blink) {
+        ctx.beginPath();
+        ctx.moveTo(dir * eyeX - r * 0.12, eyeY);
+        ctx.lineTo(dir * eyeX + r * 0.12, eyeY);
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.6; ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(dir * eyeX, eyeY, r * 0.125, 0, Math.PI * 2);
+        ctx.fillStyle = '#1e293b'; ctx.fill();
+        ctx.beginPath();
+        ctx.arc(dir * eyeX - r * 0.04, eyeY - r * 0.04, r * 0.045, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+      }
+    }
+
+    // 5) Mouth / Beak / Snout / Whiskers
+    if (animalId === 1) {
+      // Chick orange diamond beak
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.06);
+      ctx.lineTo(r * 0.20, r * 0.20);
+      ctx.lineTo(0, r * 0.34);
+      ctx.lineTo(-r * 0.20, r * 0.20);
+      ctx.closePath();
+      ctx.fillStyle = '#f97316'; ctx.fill();
+    } else if (animalId === 2) {
+      // Bear cream snout + brown nose
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.25, r * 0.30, r * 0.22, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef3c7'; ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.18, r * 0.11, r * 0.08, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#451a03'; ctx.fill();
+    } else if (animalId === 3) {
+      // Frog big happy smile
+      ctx.beginPath();
+      ctx.arc(0, r * 0.12, r * 0.34, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.strokeStyle = '#14532d'; ctx.lineWidth = 1.6; ctx.stroke();
+    } else {
+      // Bunny / Cat cute nose + 'w' mouth
+      ctx.beginPath();
+      ctx.arc(0, r * 0.16, r * 0.08, 0, Math.PI * 2);
+      ctx.fillStyle = animalId === 0 ? '#be185d' : '#1e3a8a'; ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-r * 0.10, r * 0.25, r * 0.10, 0, Math.PI);
+      ctx.arc(r * 0.10, r * 0.25, r * 0.10, 0, Math.PI);
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.2; ctx.stroke();
+      if (animalId === 4) {
+        // Cat whiskers
+        ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 0.9;
+        for (const dir of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(dir * r * 0.45, r * 0.14); ctx.lineTo(dir * r * 0.82, r * 0.08);
+          ctx.moveTo(dir * r * 0.45, r * 0.26); ctx.lineTo(dir * r * 0.82, r * 0.30);
+          ctx.stroke();
+        }
+      }
+    }
+
+    ctx.restore();
+  }
+
+  _drawStarPath(ctx, cx, cy, spikes, outerR, innerR) {
+    let rot = (Math.PI / 2) * 3;
+    const step = Math.PI / spikes;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - outerR);
+    for (let i = 0; i < spikes; i++) {
+      ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+      rot += step;
+      ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+      rot += step;
+    }
+    ctx.closePath();
+  }
+
   _drawBlindFog(ctx, engine, width, height, cw, cx, cy, showBalls) {
     const fade = Math.min(1, engine.effects.blind * 1.4);
     ctx.save();
@@ -3846,7 +5263,9 @@ class DualRenderer {
     ctx.font = `900 ${Math.max(12, Math.round(cw * 0.52))}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillStyle = `rgba(203, 213, 225, ${0.88 * fade})`;
-    const label = engine.matchup === 'shooter' ? '🌑 레이더 교란' : '🌑 암흑 장막';
+    const label = engine.matchup === 'shooter'
+      ? '🌑 레이더 교란'
+      : (engine.matchup === 'anipang' ? '🌑 먹물 장막' : '🌑 암흑 장막');
     ctx.fillText(`${label} (${engine.effects.blind.toFixed(1)}s)`, width / 2, height * 0.36);
     ctx.restore();
   }
@@ -4478,9 +5897,54 @@ class ShooterBot {
   }
 }
 
+const ANIPANG_DIFF = {
+  easy: { interval: 3.1, smartRate: 0.20, feverHeight: 13 },
+  normal: { interval: 1.22, smartRate: 0.65, feverHeight: 9 },
+  hard: { interval: 0.72, smartRate: 0.95, feverHeight: 6 },
+};
+
+class AnipangBot {
+  constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
+  setDifficulty(diff) { this.cfg = ANIPANG_DIFF[diff] || ANIPANG_DIFF.normal; }
+  reset() { this.timer = 0.65; }
+
+  update(engine, dt) {
+    if (engine.status !== 'playing' || engine.matchup !== 'anipang') return;
+    if (engine.anipangResolveTimer > 0 || engine.anipangSwapCd > 0) return;
+
+    const stats = engine.getCompleteStats();
+    if (engine.anipangFever >= 100 && stats.height >= this.cfg.feverHeight) {
+      engine.triggerAnipangFever();
+      this.timer = this.cfg.interval * 0.8;
+      return;
+    }
+
+    this.timer -= dt;
+    if (this.timer > 0) return;
+    this.timer = this.cfg.interval * (0.85 + Math.random() * 0.3);
+
+    const moves = engine.findAnipangMoves();
+    if (moves.length === 0) return;
+
+    let pick = moves[0];
+    if (Math.random() > this.cfg.smartRate && moves.length > 1) {
+      pick = moves[Math.floor(Math.random() * moves.length)];
+    }
+
+    if (pick.type === 'bomb') {
+      engine.anipangCursor = { r: pick.r, c: pick.c };
+      engine.activateAnipangSpecial(pick.r, pick.c);
+    } else {
+      engine.anipangCursor = { r: pick.r2, c: pick.c2 };
+      engine.tryAnipangSwap(pick.r1, pick.c1, pick.r2, pick.c2);
+    }
+  }
+}
+
+
 
   // ===== src/main.js =====
-// Main Controller for 테트리스 vs (벽돌깨기 | 비행슈팅) — 1P (vs Bot) & 2P (Local Versus)
+// Main Controller for 뿌셔뿌셔 x 쌓아쌓아 — 테트리스 vs (벽돌깨기 | 비행슈팅 | 애니팡) — 1P & 2P Local Versus
 
 
 
@@ -4522,6 +5986,7 @@ const dom = {
   tetrisTacticalCard: document.getElementById('tetrisTacticalCard'),
   pitTacticalCard: document.getElementById('pitTacticalCard'),
   shooterTacticalCard: document.getElementById('shooterTacticalCard'),
+  anipangTacticalCard: document.getElementById('anipangTacticalCard'),
 
   linesTotalText: document.getElementById('linesTotalText'),
   chainDisplay: document.getElementById('chainDisplay'),
@@ -4544,6 +6009,11 @@ const dom = {
   shooterMissileLv: document.getElementById('shooterMissileLv'),
   bombBtn: document.getElementById('bombBtn'),
 
+  anipangFeverText: document.getElementById('anipangFeverText'),
+  anipangFeverFill: document.getElementById('anipangFeverFill'),
+  anipangComboVal: document.getElementById('anipangComboVal'),
+  feverBtn: document.getElementById('feverBtn'),
+
   btnPause: document.getElementById('btnPause'),
   btnMute: document.getElementById('btnMute'),
   btnRestart: document.getElementById('btnRestart'),
@@ -4555,6 +6025,7 @@ const dom = {
 
   tabMatchBreakout: document.getElementById('tabMatchBreakout'),
   tabMatchShooter: document.getElementById('tabMatchShooter'),
+  tabMatchAnipang: document.getElementById('tabMatchAnipang'),
   tabMode1P: document.getElementById('tabMode1P'),
   tabMode2P: document.getElementById('tabMode2P'),
   onePOptions: document.getElementById('onePOptions'),
@@ -4593,7 +6064,7 @@ const nextCtxs = dom.nextCanvases.map((c) => c.getContext('2d'));
 const renderer = new DualRenderer();
 const audio = new AudioSynth();
 
-let matchup = 'breakout'; // 'breakout' | 'shooter'
+let matchup = 'breakout'; // 'breakout' | 'shooter' | 'anipang'
 let playMode = '1p';      // '1p' | '2p'
 let selectedSide = 'tetris'; // 'tetris' | 'attacker'
 let selectedDiff = 'normal';
@@ -4601,6 +6072,7 @@ let engine = null;
 const tetrisBot = new TetrisBot(selectedDiff);
 const breakoutBot = new BreakoutBot(selectedDiff);
 const shooterBot = new ShooterBot(selectedDiff);
+const anipangBot = new AnipangBot(selectedDiff);
 let inMenu = true;
 
 // Input state
@@ -4610,38 +6082,57 @@ let dasTimer = 0;
 let arrTimer = 0;
 let softDropTimer = 0;
 let pointerTarget = null; // { x, y }
+let anipangDragStart = null; // { r, c, bx, by, swapped }
 
 function formatTime(sec) {
   return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 }
 
 function getAttackerLabel() {
-  return matchup === 'shooter' ? '비행슈팅' : '벽돌깨기';
+  if (matchup === 'shooter') return '비행슈팅';
+  if (matchup === 'anipang') return '애니팡';
+  return '벽돌깨기';
 }
 
 function getAttackerBadge() {
-  return matchup === 'shooter' ? '✈️ 비행슈팅' : '🔥 벽돌깨기';
+  if (matchup === 'shooter') return '✈️ 비행슈팅';
+  if (matchup === 'anipang') return '🐾 애니팡';
+  return '🔥 벽돌깨기';
 }
 
 function getAttackerThemeClass() {
-  return matchup === 'shooter' ? 'theme-shooter' : 'theme-pit';
+  if (matchup === 'shooter') return 'theme-shooter';
+  if (matchup === 'anipang') return 'theme-anipang';
+  return 'theme-pit';
+}
+
+function getAttackerAccentColor() {
+  if (matchup === 'shooter') return '#ef4444';
+  if (matchup === 'anipang') return '#f472b6';
+  return '#f59e0b';
 }
 
 function applyCabinetThemes() {
   const is2P = playMode === '2p';
   const isShooter = matchup === 'shooter';
+  const isAnipang = matchup === 'anipang';
   const leftIsTetris = is2P ? true : selectedSide === 'tetris';
   const attTheme = getAttackerThemeClass();
   const attBadge = getAttackerBadge();
   const attName = getAttackerLabel();
+  const attColor = getAttackerAccentColor();
 
-  document.title = `테트리스 vs ${attName}`;
+  document.title = '뿌셔뿌셔 vs 쌓아쌓아';
   dom.brandOpponent.textContent = attName;
-  dom.brandOpponent.style.color = isShooter ? '#ef4444' : '#f59e0b';
+  dom.brandOpponent.style.color = attColor;
   dom.modalOpponentTitle.textContent = attName;
-  dom.modalOpponentTitle.style.color = isShooter ? '#ef4444' : '#f59e0b';
-  dom.tugLeftLabel.textContent = isShooter ? '✈️ 0개 (비행슈팅 승)' : '🔥 0개 (벽돌깨기 승)';
-  dom.secondaryCountLbl.textContent = isShooter ? '보유 폭탄' : '활성 마법 공';
+  dom.modalOpponentTitle.style.color = attColor;
+  dom.tugLeftLabel.textContent = isShooter
+    ? '✈️ 0개 (비행슈팅 승)'
+    : (isAnipang ? '🐾 0개 (애니팡 승)' : '🔥 0개 (벽돌깨기 승)');
+  dom.secondaryCountLbl.textContent = isShooter
+    ? '보유 폭탄'
+    : (isAnipang ? '피버 게이지' : '활성 마법 공');
 
   dom.arenaLayout.classList.toggle('mode-2p', is2P);
   dom.leftCabinet.className = `board-cabinet ${leftIsTetris ? 'theme-puyo' : attTheme}`;
@@ -4664,17 +6155,25 @@ function applyCabinetThemes() {
     dom.botRoleBadge.className = 'role-badge you';
 
     dom.tetrisTacticalCard.style.display = 'block';
-    dom.pitTacticalCard.style.display = isShooter ? 'none' : 'block';
+    dom.pitTacticalCard.style.display = matchup === 'breakout' ? 'block' : 'none';
     dom.shooterTacticalCard.style.display = isShooter ? 'block' : 'none';
+    dom.anipangTacticalCard.style.display = isAnipang ? 'block' : 'none';
 
     dom.rightBotStats.style.display = 'none';
     dom.rightControlsHint.style.display = 'flex';
     dom.leftControlsHint.innerHTML =
       '<span class="key-chip">A D</span> 이동 <span class="key-chip">W/E/Q</span> 회전 ' +
       '<span class="key-chip">S</span> 드롭 <span class="key-chip">Space</span> 하드드롭 <span class="key-chip">C</span> 홀드';
-    dom.rightControlsHint.innerHTML = isShooter
-      ? '<span class="key-chip">↑↓←→</span> 또는 <span class="key-chip">마우스</span> 비행 · <span class="key-chip">Enter / 클릭</span> 💣 폭탄!'
-      : '<span class="key-chip">← →</span> 또는 <span class="key-chip">마우스</span> 이동 · <span class="key-chip">↑ / Enter / 클릭</span> 퓨전!';
+    if (isShooter) {
+      dom.rightControlsHint.innerHTML =
+        '<span class="key-chip">↑↓←→</span> 또는 <span class="key-chip">마우스</span> 비행 · <span class="key-chip">Enter / 클릭</span> 💣 폭탄!';
+    } else if (isAnipang) {
+      dom.rightControlsHint.innerHTML =
+        '<span class="key-chip">마우스 드래그/클릭</span> 또는 <span class="key-chip">↑↓←→ + Enter</span> 매치 · <span class="key-chip">우Shift</span> 🌟 피버!';
+    } else {
+      dom.rightControlsHint.innerHTML =
+        '<span class="key-chip">← →</span> 또는 <span class="key-chip">마우스</span> 이동 · <span class="key-chip">↑ / Enter / 클릭</span> 퓨전!';
+    }
   } else {
     dom.leftRoleBadge.textContent = 'YOU (플레이어)';
     dom.leftRoleBadge.className = 'role-badge you';
@@ -4682,8 +6181,9 @@ function applyCabinetThemes() {
     dom.botRoleBadge.className = 'role-badge bot';
 
     dom.tetrisTacticalCard.style.display = leftIsTetris ? 'block' : 'none';
-    dom.pitTacticalCard.style.display = !leftIsTetris && !isShooter ? 'block' : 'none';
+    dom.pitTacticalCard.style.display = !leftIsTetris && matchup === 'breakout' ? 'block' : 'none';
     dom.shooterTacticalCard.style.display = !leftIsTetris && isShooter ? 'block' : 'none';
+    dom.anipangTacticalCard.style.display = !leftIsTetris && isAnipang ? 'block' : 'none';
 
     dom.rightBotStats.style.display = 'flex';
     dom.rightControlsHint.style.display = 'none';
@@ -4696,6 +6196,10 @@ function applyCabinetThemes() {
       dom.leftControlsHint.innerHTML =
         '<span class="key-chip">WASD / ↑↓←→</span> 또는 <span class="key-chip">마우스</span> 자유 비행 · ' +
         '<span class="key-chip">Space / 클릭</span> 💣 메가 폭탄!';
+    } else if (isAnipang) {
+      dom.leftControlsHint.innerHTML =
+        '<span class="key-chip">드래그 / 클릭</span> 동물 3매치 · <span class="key-chip">WASD / ↑↓←→ + Space</span> · ' +
+        '<span class="key-chip">Shift / F</span> 🌟 피버!';
     } else {
       dom.leftControlsHint.innerHTML =
         '<span class="key-chip">마우스</span> 또는 <span class="key-chip">←→ / A D</span> 고속 패들 · ' +
@@ -4716,11 +6220,14 @@ function startNewMatch() {
   tetrisBot.setDifficulty(selectedDiff);
   breakoutBot.setDifficulty(selectedDiff);
   shooterBot.setDifficulty(selectedDiff);
+  anipangBot.setDifficulty(selectedDiff);
   tetrisBot.reset();
   breakoutBot.reset();
   shooterBot.reset();
+  anipangBot.reset();
 
   pointerTarget = null;
+  anipangDragStart = null;
   dasDir = 0;
   lastHoldRendered = null;
   lastNextKey = '';
@@ -4746,11 +6253,11 @@ function startNewMatch() {
 }
 
 function showResultModal(winner, reason) {
-  const attName = getAttackerLabel();
   const attBadge = getAttackerBadge();
+  const attColor = getAttackerAccentColor();
   if (playMode === '2p') {
     dom.resultHeading.textContent = winner === 'tetris' ? '🟢 1P 테트리스 승리!' : `${attBadge} 2P 승리!`;
-    dom.resultHeading.style.color = winner === 'tetris' ? '#38bdf8' : (matchup === 'shooter' ? '#ef4444' : '#f59e0b');
+    dom.resultHeading.style.color = winner === 'tetris' ? '#38bdf8' : attColor;
     dom.btnSwitchSide.textContent = '⚙ 메뉴로';
   } else {
     const realSide = selectedSide === 'tetris' ? 'tetris' : matchup;
@@ -4766,6 +6273,9 @@ function showResultModal(winner, reason) {
   if (matchup === 'shooter') {
     dom.resSpecial.textContent = `${engine.bombsUsed}회`;
     dom.resSpecialLbl.textContent = '폭탄 투하';
+  } else if (matchup === 'anipang') {
+    dom.resSpecial.textContent = `${engine.anipangFeversUsed}회`;
+    dom.resSpecialLbl.textContent = '피버 발동';
   } else {
     dom.resSpecial.textContent = `${engine.fusionsUsed}회`;
     dom.resSpecialLbl.textContent = '퓨전 발동';
@@ -4791,16 +6301,19 @@ function openTitleMenu() {
 function updateTitleSelectionUI() {
   const is2P = playMode === '2p';
   const isShooter = matchup === 'shooter';
+  const isAnipang = matchup === 'anipang';
 
-  dom.tabMatchBreakout.classList.toggle('selected', !isShooter);
+  dom.tabMatchBreakout.classList.toggle('selected', matchup === 'breakout');
   dom.tabMatchShooter.classList.toggle('selected', isShooter);
+  dom.tabMatchAnipang.classList.toggle('selected', isAnipang);
   dom.tabMode1P.classList.toggle('selected', !is2P);
   dom.tabMode2P.classList.toggle('selected', is2P);
   dom.onePOptions.style.display = is2P ? 'none' : 'block';
   dom.twoPOptions.style.display = is2P ? 'block' : 'none';
 
-  // Update Attacker Faction Card dynamically for Breakout vs Raiden Shooter
-  dom.pickAttacker.className = `faction-card ${isShooter ? 'shooter-card' : 'pit-card'}${selectedSide === 'attacker' ? ' selected' : ''}`;
+  // Update Attacker Faction Card dynamically for Breakout / Raiden Shooter / Anipang
+  const cardTheme = isShooter ? 'shooter-card' : (isAnipang ? 'anipang-card' : 'pit-card');
+  dom.pickAttacker.className = `faction-card ${cardTheme}${selectedSide === 'attacker' ? ' selected' : ''}`;
   if (isShooter) {
     dom.attackerCardTitle.textContent = '✈️ 비행슈팅';
     dom.attackerCardTag.textContent = '라이덴 · 탄막 격파';
@@ -4811,6 +6324,16 @@ function updateTitleSelectionUI() {
       '<li><b>💣 메가 폭탄</b>: 전 화면 적 탄막 소거 + 광역 핵폭격!</li>';
     dom.twoPAttackerHint.innerHTML =
       '<b>✈️ 2P 비행슈팅 (우측 보드)</b>: <b>↑↓←→</b> 또는 <b>우측 보드 마우스</b> 4방향 비행 · <b>Enter / 우Shift / 클릭</b> 💣 메가 폭탄!';
+  } else if (isAnipang) {
+    dom.attackerCardTitle.textContent = '🐾 애니팡';
+    dom.attackerCardTag.textContent = '매치3 · 별탄 연쇄';
+    dom.attackerCardDesc.innerHTML = '귀여운 동물 블록을 3개 이상 맞춰 별탄을 쏴 <b>Complete 벽돌을 0개</b>로 격파하면 승리!';
+    dom.attackerCardPerks.innerHTML =
+      '<li><b>드래그/클릭 3매치</b>: 🐰토끼·🐥병아리·🐻곰·🐸개구리·🐱고양이</li>' +
+      '<li><b>4매치 ✨줄무늬 팡</b> · <b>5/L/T매치 🌈무지개 팡</b> 연쇄 폭발!</li>' +
+      '<li><b>🌟 피버 버스트</b>: 빙결 해제 + 무지개 별탄 12연타!</li>';
+    dom.twoPAttackerHint.innerHTML =
+      '<b>🐾 2P 애니팡 (우측 보드)</b>: <b>우측 보드 마우스 드래그/클릭</b> 또는 <b>↑↓←→ + Enter</b> 스왑 · <b>우Shift</b> 🌟 피버!';
   } else {
     dom.attackerCardTitle.textContent = '🔥 벽돌깨기';
     dom.attackerCardTag.textContent = '파괴 · 구멍 침투';
@@ -4831,6 +6354,7 @@ function updateTitleSelectionUI() {
 
 dom.tabMatchBreakout.addEventListener('click', () => { matchup = 'breakout'; updateTitleSelectionUI(); resetPreviewEngine(); });
 dom.tabMatchShooter.addEventListener('click', () => { matchup = 'shooter'; updateTitleSelectionUI(); resetPreviewEngine(); });
+dom.tabMatchAnipang.addEventListener('click', () => { matchup = 'anipang'; updateTitleSelectionUI(); resetPreviewEngine(); });
 dom.tabMode1P.addEventListener('click', () => { playMode = '1p'; updateTitleSelectionUI(); });
 dom.tabMode2P.addEventListener('click', () => { playMode = '2p'; updateTitleSelectionUI(); });
 dom.pickTetris.addEventListener('click', () => { selectedSide = 'tetris'; updateTitleSelectionUI(); });
@@ -4868,6 +6392,12 @@ dom.bombBtn.addEventListener('click', () => {
     engine.triggerBomb();
   }
 });
+dom.feverBtn.addEventListener('click', () => {
+  audio.unlock();
+  if (engine && engine.status === 'playing' && matchup === 'anipang' && (playMode === '2p' || selectedSide === 'attacker')) {
+    engine.triggerAnipangFever();
+  }
+});
 
 // --- Keyboard & Pointer Inputs ---
 window.addEventListener('keydown', (e) => {
@@ -4892,13 +6422,20 @@ window.addEventListener('keydown', (e) => {
     else if (e.code === 'Space') engine.hardDrop();
     else if (e.code === 'KeyC' || e.code === 'ShiftLeft') engine.holdActivePiece();
 
-    // 2P Attacker special (Fusion in Breakout, Mega Bomb in Shooter)
+    // 2P Attacker controls (Breakout / Shooter / Anipang)
     if (matchup === 'breakout') {
       if (e.code === 'ArrowUp' || e.code === 'Enter' || e.code === 'ShiftRight') engine.triggerFusion();
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') pointerTarget = null;
-    } else {
+    } else if (matchup === 'shooter') {
       if (e.code === 'Enter' || e.code === 'ShiftRight') engine.triggerBomb();
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) pointerTarget = null;
+    } else {
+      if (e.code === 'ArrowLeft') engine.moveAnipangCursor(-1, 0);
+      else if (e.code === 'ArrowRight') engine.moveAnipangCursor(1, 0);
+      else if (e.code === 'ArrowUp') engine.moveAnipangCursor(0, -1);
+      else if (e.code === 'ArrowDown') engine.moveAnipangCursor(0, 1);
+      else if (e.code === 'Enter') engine.pressAnipangAction();
+      else if (e.code === 'ShiftRight') engine.triggerAnipangFever();
     }
   } else if (selectedSide === 'tetris') {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') { engine.movePiece(-1); dasDir = -1; dasTimer = 0.14; arrTimer = 0; }
@@ -4909,11 +6446,18 @@ window.addEventListener('keydown', (e) => {
     else if (e.code === 'Space') engine.hardDrop();
     else if (e.code === 'KeyC' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') engine.holdActivePiece();
   } else {
-    // 1P Attacker (Breakout or Raiden Shooter)
+    // 1P Attacker (Breakout / Raiden Shooter / Anipang)
     if (matchup === 'breakout') {
       if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp') engine.triggerFusion();
-    } else {
+    } else if (matchup === 'shooter') {
       if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyX') engine.triggerBomb();
+    } else {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') engine.moveAnipangCursor(-1, 0);
+      else if (e.code === 'ArrowRight' || e.code === 'KeyD') engine.moveAnipangCursor(1, 0);
+      else if (e.code === 'ArrowUp' || e.code === 'KeyW') engine.moveAnipangCursor(0, -1);
+      else if (e.code === 'ArrowDown' || e.code === 'KeyS') engine.moveAnipangCursor(0, 1);
+      else if (e.code === 'Space' || e.code === 'Enter') engine.pressAnipangAction();
+      else if (e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') engine.triggerAnipangFever();
     }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS'].includes(e.code)) {
       pointerTarget = null;
@@ -4937,31 +6481,67 @@ function isPlayerAttackerCanvas(cv) {
     (playMode === '2p' && cv === dom.rightCanvas);
 }
 
-function handlePointerOnCanvas(canvasEl, clientX, clientY) {
-  if (inMenu || !engine || engine.status !== 'playing' || !isPlayerAttackerCanvas(canvasEl)) return;
+function getBoardCoords(canvasEl, clientX, clientY) {
   const rect = canvasEl.getBoundingClientRect();
-  pointerTarget = {
+  return {
     x: Math.max(0, Math.min(COLS, ((clientX - rect.left) / rect.width) * COLS)),
     y: Math.max(0, Math.min(ROWS, ((clientY - rect.top) / rect.height) * ROWS)),
   };
 }
 
-[dom.leftCanvas, dom.rightCanvas].forEach((cv) => {
-  cv.addEventListener('mousemove', (e) => handlePointerOnCanvas(cv, e.clientX, e.clientY));
-  cv.addEventListener('mousedown', (e) => {
-    audio.unlock();
-    if (isPlayerAttackerCanvas(cv) && engine && engine.status === 'playing') {
-      handlePointerOnCanvas(cv, e.clientX, e.clientY);
-      if (matchup === 'shooter') engine.triggerBomb();
-      else engine.triggerFusion();
+function handlePointerMove(canvasEl, clientX, clientY) {
+  if (inMenu || !engine || engine.status !== 'playing' || !isPlayerAttackerCanvas(canvasEl)) return;
+  const pt = getBoardCoords(canvasEl, clientX, clientY);
+  if (matchup === 'anipang') {
+    if (anipangDragStart && !anipangDragStart.swapped) {
+      const dx = pt.x - anipangDragStart.bx;
+      const dy = pt.y - anipangDragStart.by;
+      if (Math.hypot(dx, dy) >= 0.48) {
+        const dc = Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 0;
+        const dr = Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : 0;
+        anipangDragStart.swapped = true;
+        engine.anipangSelected = null;
+        engine.tryAnipangSwap(anipangDragStart.r, anipangDragStart.c, anipangDragStart.r + dr, anipangDragStart.c + dc);
+      }
     }
-  });
+    return;
+  }
+  pointerTarget = pt;
+}
+
+function handlePointerDown(canvasEl, clientX, clientY) {
+  audio.unlock();
+  if (inMenu || !engine || engine.status !== 'playing' || !isPlayerAttackerCanvas(canvasEl)) return;
+  const pt = getBoardCoords(canvasEl, clientX, clientY);
+  if (matchup === 'anipang') {
+    // Clicking the Fever Ribbon (y = 14.3 .. 15.5) fires Fever Burst when ready!
+    if (pt.y >= 14.3 && pt.y < 15.5 && engine.anipangFever >= 100) {
+      engine.triggerAnipangFever();
+      return;
+    }
+    const cell = engine.boardToAnipangCell(pt.x, pt.y);
+    if (cell) {
+      anipangDragStart = { r: cell.r, c: cell.c, bx: pt.x, by: pt.y, swapped: false };
+      engine.selectOrSwapAnipang(cell.c, cell.r);
+    }
+    return;
+  }
+  pointerTarget = pt;
+  if (matchup === 'shooter') engine.triggerBomb();
+  else engine.triggerFusion();
+}
+
+window.addEventListener('mouseup', () => { anipangDragStart = null; });
+window.addEventListener('touchend', () => { anipangDragStart = null; });
+
+[dom.leftCanvas, dom.rightCanvas].forEach((cv) => {
+  cv.addEventListener('mousemove', (e) => handlePointerMove(cv, e.clientX, e.clientY));
+  cv.addEventListener('mousedown', (e) => handlePointerDown(cv, e.clientX, e.clientY));
   cv.addEventListener('touchstart', (e) => {
-    audio.unlock();
-    if (e.touches[0]) handlePointerOnCanvas(cv, e.touches[0].clientX, e.touches[0].clientY);
+    if (e.touches[0]) handlePointerDown(cv, e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
   cv.addEventListener('touchmove', (e) => {
-    if (e.touches[0]) handlePointerOnCanvas(cv, e.touches[0].clientX, e.touches[0].clientY);
+    if (e.touches[0]) handlePointerMove(cv, e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
 });
 
@@ -4997,7 +6577,7 @@ function handleContinuousInput(dt) {
       }
       if (dir !== 0) { pointerTarget = null; engine.movePaddleByDir(dir, dt, 26.0); }
       else if (pointerTarget !== null) engine.setPaddleTargetX(pointerTarget.x, dt, 55.0);
-    } else {
+    } else if (matchup === 'shooter') {
       let dx = 0, dy = 0;
       if (playMode === '2p') {
         if (keys['ArrowLeft']) dx -= 1;
@@ -5026,6 +6606,7 @@ function syncHud() {
   if (!engine) return;
   const stats = engine.getCompleteStats();
   const isShooter = matchup === 'shooter';
+  const isAnipang = matchup === 'anipang';
 
   dom.timerDisplay.textContent = formatTime(engine.time);
   if (engine.suddenDeathLevel > 0) {
@@ -5038,7 +6619,9 @@ function syncHud() {
   dom.tugBarFill.style.width = `${pct}%`;
   dom.tugMarker.style.left = `calc(${pct}% - 1.5px)`;
   dom.bricksCountVal.textContent = `${stats.count}`;
-  dom.secondaryCountVal.textContent = isShooter ? `${engine.fighter.bombs}` : `${engine.balls.length}`;
+  dom.secondaryCountVal.textContent = isShooter
+    ? `${engine.fighter.bombs}`
+    : (isAnipang ? `${Math.floor(engine.anipangFever)}%` : `${engine.balls.length}`);
 
   // Active Buffs/Debuffs strip
   const activeFx = engine.getActiveEffectsList();
@@ -5077,7 +6660,7 @@ function syncHud() {
   }
 
   // Breakout HUD
-  if (!isShooter && (playMode === '2p' || selectedSide === 'attacker')) {
+  if (matchup === 'breakout' && (playMode === '2p' || selectedSide === 'attacker')) {
     dom.xpText.textContent = `XP ${engine.xp}/${engine.xpMax}`;
     dom.xpFill.style.width = `${Math.min(100, (engine.xp / engine.xpMax) * 100)}%`;
     [dom.elemSlot0, dom.elemSlot1].forEach((elDom, idx) => {
@@ -5129,11 +6712,31 @@ function syncHud() {
     }
   }
 
+  // Anipang HUD
+  if (isAnipang && (playMode === '2p' || selectedSide === 'attacker')) {
+    const fv = Math.floor(engine.anipangFever);
+    dom.anipangFeverText.textContent = `FEVER ${fv}%`;
+    dom.anipangFeverFill.style.width = `${Math.min(100, fv)}%`;
+    dom.anipangComboVal.textContent = engine.anipangCombo > 0 ? `${engine.anipangCombo} COMBO!` : `최고 ${engine.anipangMaxCombo} COMBO`;
+    const keyLabel = playMode === '2p' ? '우Shift' : 'Shift/F';
+    if (engine.anipangFever >= 100) {
+      dom.feverBtn.disabled = false;
+      dom.feverBtn.classList.add('ready');
+      dom.feverBtn.textContent = `🌟 피버 팡 발사! (${keyLabel})`;
+    } else {
+      dom.feverBtn.disabled = true;
+      dom.feverBtn.classList.remove('ready');
+      dom.feverBtn.textContent = `동물을 맞춰 피버 충전 (${fv}%)`;
+    }
+  }
+
   // 1P Bot mini stats
   if (playMode === '1p') {
     if (selectedSide === 'tetris') {
       dom.botStatLeft.textContent = `파괴: ${engine.bricksBrokenTotal}개`;
-      dom.botStatRight.textContent = isShooter ? `폭탄: ${engine.bombsUsed}회` : `퓨전: ${engine.fusionsUsed}회`;
+      dom.botStatRight.textContent = isShooter
+        ? `폭탄: ${engine.bombsUsed}회`
+        : (isAnipang ? `피버: ${engine.anipangFeversUsed}회` : `퓨전: ${engine.fusionsUsed}회`);
     } else {
       dom.botStatLeft.textContent = `완성: ${engine.tetrisLinesTotal}줄`;
       dom.botStatRight.textContent = `연쇄: ${engine.tetrisChain} CHAIN`;
@@ -5146,12 +6749,14 @@ let previewEngine = null;
 const previewTBot = new TetrisBot('normal');
 const previewBBot = new BreakoutBot('normal');
 const previewSBot = new ShooterBot('normal');
+const previewABot = new AnipangBot('normal');
 
 function resetPreviewEngine() {
   previewEngine = new GameEngine({ mode: '1p', matchup, playerSide: 'tetris', difficulty: 'normal' });
   previewTBot.reset();
   previewBBot.reset();
   previewSBot.reset();
+  previewABot.reset();
 }
 resetPreviewEngine();
 
@@ -5171,6 +6776,7 @@ function frame(now) {
     if (inMenu) {
       previewTBot.update(previewEngine, FIXED_DT);
       if (previewEngine.matchup === 'shooter') previewSBot.update(previewEngine, FIXED_DT);
+      else if (previewEngine.matchup === 'anipang') previewABot.update(previewEngine, FIXED_DT);
       else previewBBot.update(previewEngine, FIXED_DT);
       previewEngine.step(FIXED_DT);
       if (previewEngine.status === 'ended') resetPreviewEngine();
@@ -5179,6 +6785,7 @@ function frame(now) {
       if (playMode === '1p') {
         if (selectedSide === 'tetris') {
           if (matchup === 'shooter') shooterBot.update(engine, FIXED_DT);
+          else if (matchup === 'anipang') anipangBot.update(engine, FIXED_DT);
           else breakoutBot.update(engine, FIXED_DT);
         } else {
           tetrisBot.update(engine, FIXED_DT);
@@ -5189,7 +6796,7 @@ function frame(now) {
   }
 
   const leftIsTetris = playMode === '2p' ? true : selectedSide === 'tetris';
-  const attackerRenderMode = matchup === 'shooter' ? 'shooter' : 'pit';
+  const attackerRenderMode = matchup === 'shooter' ? 'shooter' : (matchup === 'anipang' ? 'anipang' : 'pit');
   const leftMode = leftIsTetris ? 'puyo' : attackerRenderMode;
   const rightMode = leftIsTetris ? attackerRenderMode : 'puyo';
 
@@ -5204,6 +6811,7 @@ function frame(now) {
 
 updateTitleSelectionUI();
 requestAnimationFrame(frame);
+
 
 })();
   </script>

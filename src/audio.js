@@ -172,6 +172,30 @@ export class AudioSynth {
         this._tone(280, 75, 0.25, 'sawtooth', 0.095 * pitVol);
         this._noise(0.18, 0.07 * pitVol, 350);
         break;
+      case 'anipang_select':
+        this._tone(580, 720, 0.05, 'sine', 0.05 * pitVol);
+        break;
+      case 'anipang_invalid':
+        this._tone(240, 190, 0.08, 'triangle', 0.05 * pitVol);
+        break;
+      case 'anipang_pop': {
+        // Classic ascending Anipang combo chime!
+        const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5];
+        const idx = Math.min(scale.length - 1, Math.max(0, (ev.combo || 1) - 1));
+        const f = scale[idx];
+        this._tone(f, f * 1.15, 0.11, 'sine', 0.085 * pitVol);
+        this._tone(f * 1.5, f * 1.6, 0.13, 'triangle', 0.06 * pitVol, 0.045);
+        break;
+      }
+      case 'anipang_special':
+        this._tone(660, 1180, 0.16, 'triangle', 0.085 * pitVol);
+        this._tone(880, 1480, 0.18, 'sine', 0.07 * pitVol, 0.05);
+        break;
+      case 'anipang_fever':
+        [523, 659, 784, 1046, 1318].forEach((f, idx) => {
+          this._tone(f, f * 1.04, 0.18, 'triangle', 0.09, idx * 0.055);
+        });
+        break;
       case 'game_over': {
         const won = ev.winner === playerSide;
         const seq = won ? [523, 659, 784, 1046] : [392, 349, 311, 261];

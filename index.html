@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>테트리스 vs 벽돌깨기 · 비행슈팅</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161b26'/><circle cx='11' cy='16' r='7' fill='%2338bdf8'/><circle cx='21' cy='16' r='7' fill='%23ef4444'/></svg>" />
-  <meta name="description" content="테트리스 vs 벽돌깨기 / 테트리스 vs 비행슈팅(라이덴) — 1인용 및 2인용 실시간 공방전 웹 게임" />
+  <title>뿌셔뿌셔 vs 쌓아쌓아</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161b26'/><circle cx='11' cy='16' r='7' fill='%2338bdf8'/><circle cx='21' cy='16' r='7' fill='%23ec4899'/></svg>" />
+  <meta name="description" content="뿌셔뿌셔 vs 쌓아쌓아 — 테트리스 vs 벽돌깨기 · 비행슈팅(라이덴) · 애니팡 1인용/2인용 실시간 공방전 웹 게임" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -28,10 +28,13 @@
       <aside class="center-hud" aria-label="전황 HUD">
         <div class="hud-card brand-card">
           <h1 class="brand-title">
-            <span class="brand-puyo">테트리스</span>
+            <span class="brand-pit">뿌셔뿌셔</span>
             <span class="brand-x">vs</span>
-            <span id="brandOpponent" class="brand-pit">벽돌깨기</span>
+            <span class="brand-puyo">쌓아쌓아</span>
           </h1>
+          <div id="matchupSubTitle" style="font-size:11px;font-weight:800;color:#cbd5e1;margin-top:2px;">
+            테트리스 vs <span id="brandOpponent" class="brand-pit">벽돌깨기</span>
+          </div>
           <div class="timer-row">
             <span id="timerDisplay">00:00</span>
             <span id="sdBadge" class="sd-badge">가속 x1.3</span>
@@ -91,7 +94,7 @@
           </div>
           <div class="gimmick-hint">
             • 줄 완성 → 적 보드에 벽돌 추가 + 디버프!<br />
-            • 철벽(2타)/감속/암흑/축소 · 2칸 블록 지원
+            • 철벽(2타)/빙결·감속/암흑/약화 · 2칸 블록 지원
           </div>
         </div>
 
@@ -143,6 +146,28 @@
           </div>
         </div>
 
+        <!-- ANIPANG TACTICAL CARD -->
+        <div id="anipangTacticalCard" class="hud-card" style="display: none;">
+          <div class="section-label">
+            <span>애니팡 피버 &amp; 콤보</span>
+            <span id="anipangFeverText">FEVER 0%</span>
+          </div>
+          <div class="fever-track">
+            <div id="anipangFeverFill" class="fever-fill"></div>
+          </div>
+          <div class="chain-meter" style="margin-top:0;margin-bottom:8px;">
+            <span>연쇄 COMBO</span>
+            <span id="anipangComboVal" class="chain-val" style="color:#ff7aa2;">0 COMBO</span>
+          </div>
+          <button id="feverBtn" class="fever-btn" type="button" disabled>
+            동물을 맞춰 피버 충전
+          </button>
+          <div class="gimmick-hint">
+            • 드래그/클릭 3매치 → 별탄 발사로 벽돌 격파!<br />
+            • 4매치: ✨줄무늬 팡 · 5/L/T매치: 🌈무지개 팡!
+          </div>
+        </div>
+
         <!-- GLOBAL ACTIONS -->
         <div class="hud-card">
           <div class="action-row">
@@ -177,20 +202,24 @@
   <div id="titleOverlay" class="overlay">
     <div class="modal-box">
       <h2 class="modal-title">
-        <span class="brand-puyo">테트리스</span>
+        <span class="brand-pit">뿌셔뿌셔</span>
         <span class="brand-x">vs</span>
-        <span id="modalOpponentTitle" class="brand-pit">벽돌깨기</span>
+        <span class="brand-puyo">쌓아쌓아</span>
       </h2>
+      <div style="font-size:13px;font-weight:800;color:#cbd5e1;margin-bottom:10px;">
+        테트리스 vs <span id="modalOpponentTitle" class="brand-pit">벽돌깨기</span>
+      </div>
 
       <div class="win-summary-bar">
-        <span>🟢 <b>테트리스 승리</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기</span>
-        <span>⚔ <b>파괴 진영 승리</b>: 내려오는 벽돌을 <b>0개</b>로 전멸시키기</span>
+        <span>🟢 <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기</span>
+        <span>⚔ <b>뿌셔뿌셔(파괴 진영) 승</b>: 내려오는 벽돌을 <b>0개</b>로 전멸시키기</span>
       </div>
 
       <div class="mode-row">
         <div class="mode-tabs" role="tablist" aria-label="대결 종목">
           <button id="tabMatchBreakout" class="mode-tab selected" type="button">🔥 테트리스 vs 벽돌깨기</button>
           <button id="tabMatchShooter" class="mode-tab" type="button">✈️ 테트리스 vs 비행슈팅</button>
+          <button id="tabMatchAnipang" class="mode-tab" type="button">🐾 테트리스 vs 애니팡</button>
         </div>
         <div class="mode-tabs" role="tablist" aria-label="플레이 모드">
           <button id="tabMode1P" class="mode-tab selected" type="button">👤 1인용 (vs 봇)</button>

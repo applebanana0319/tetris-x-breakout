@@ -1,4 +1,4 @@
-// Main Controller for 테트리스 vs (벽돌깨기 | 비행슈팅) — 1P (vs Bot) & 2P (Local Versus)
+// Main Controller for 뿌셔뿌셔 x 쌓아쌓아 — 테트리스 vs (벽돌깨기 | 비행슈팅 | 애니팡) — 1P & 2P Local Versus
 
 import {
   COLS,
@@ -10,7 +10,7 @@ import {
   GameEngine,
 } from './engine.js';
 import { DualRenderer } from './renderer.js';
-import { TetrisBot, BreakoutBot, ShooterBot } from './bots.js';
+import { TetrisBot, BreakoutBot, ShooterBot, AnipangBot } from './bots.js';
 import { AudioSynth } from './audio.js';
 
 const DIFF_LABELS = { easy: '쉬움', normal: '보통', hard: '어려움' };
@@ -50,6 +50,7 @@ const dom = {
   tetrisTacticalCard: document.getElementById('tetrisTacticalCard'),
   pitTacticalCard: document.getElementById('pitTacticalCard'),
   shooterTacticalCard: document.getElementById('shooterTacticalCard'),
+  anipangTacticalCard: document.getElementById('anipangTacticalCard'),
 
   linesTotalText: document.getElementById('linesTotalText'),
   chainDisplay: document.getElementById('chainDisplay'),
@@ -72,6 +73,11 @@ const dom = {
   shooterMissileLv: document.getElementById('shooterMissileLv'),
   bombBtn: document.getElementById('bombBtn'),
 
+  anipangFeverText: document.getElementById('anipangFeverText'),
+  anipangFeverFill: document.getElementById('anipangFeverFill'),
+  anipangComboVal: document.getElementById('anipangComboVal'),
+  feverBtn: document.getElementById('feverBtn'),
+
   btnPause: document.getElementById('btnPause'),
   btnMute: document.getElementById('btnMute'),
   btnRestart: document.getElementById('btnRestart'),
@@ -83,6 +89,7 @@ const dom = {
 
   tabMatchBreakout: document.getElementById('tabMatchBreakout'),
   tabMatchShooter: document.getElementById('tabMatchShooter'),
+  tabMatchAnipang: document.getElementById('tabMatchAnipang'),
   tabMode1P: document.getElementById('tabMode1P'),
   tabMode2P: document.getElementById('tabMode2P'),
   onePOptions: document.getElementById('onePOptions'),
@@ -121,7 +128,7 @@ const nextCtxs = dom.nextCanvases.map((c) => c.getContext('2d'));
 const renderer = new DualRenderer();
 const audio = new AudioSynth();
 
-let matchup = 'breakout'; // 'breakout' | 'shooter'
+let matchup = 'breakout'; // 'breakout' | 'shooter' | 'anipang'
 let playMode = '1p';      // '1p' | '2p'
 let selectedSide = 'tetris'; // 'tetris' | 'attacker'
 let selectedDiff = 'normal';
@@ -129,6 +136,7 @@ let engine = null;
 const tetrisBot = new TetrisBot(selectedDiff);
 const breakoutBot = new BreakoutBot(selectedDiff);
 const shooterBot = new ShooterBot(selectedDiff);
+const anipangBot = new AnipangBot(selectedDiff);
 let inMenu = true;
 
 // Input state
@@ -138,38 +146,57 @@ let dasTimer = 0;
 let arrTimer = 0;
 let softDropTimer = 0;
 let pointerTarget = null; // { x, y }
+let anipangDragStart = null; // { r, c, bx, by, swapped }
 
 function formatTime(sec) {
   return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 }
 
 function getAttackerLabel() {
-  return matchup === 'shooter' ? '비행슈팅' : '벽돌깨기';
+  if (matchup === 'shooter') return '비행슈팅';
+  if (matchup === 'anipang') return '애니팡';
+  return '벽돌깨기';
 }
 
 function getAttackerBadge() {
-  return matchup === 'shooter' ? '✈️ 비행슈팅' : '🔥 벽돌깨기';
+  if (matchup === 'shooter') return '✈️ 비행슈팅';
+  if (matchup === 'anipang') return '🐾 애니팡';
+  return '🔥 벽돌깨기';
 }
 
 function getAttackerThemeClass() {
-  return matchup === 'shooter' ? 'theme-shooter' : 'theme-pit';
+  if (matchup === 'shooter') return 'theme-shooter';
+  if (matchup === 'anipang') return 'theme-anipang';
+  return 'theme-pit';
+}
+
+function getAttackerAccentColor() {
+  if (matchup === 'shooter') return '#ef4444';
+  if (matchup === 'anipang') return '#f472b6';
+  return '#f59e0b';
 }
 
 function applyCabinetThemes() {
   const is2P = playMode === '2p';
   const isShooter = matchup === 'shooter';
+  const isAnipang = matchup === 'anipang';
   const leftIsTetris = is2P ? true : selectedSide === 'tetris';
   const attTheme = getAttackerThemeClass();
   const attBadge = getAttackerBadge();
   const attName = getAttackerLabel();
+  const attColor = getAttackerAccentColor();
 
-  document.title = `테트리스 vs ${attName}`;
+  document.title = '뿌셔뿌셔 vs 쌓아쌓아';
   dom.brandOpponent.textContent = attName;
-  dom.brandOpponent.style.color = isShooter ? '#ef4444' : '#f59e0b';
+  dom.brandOpponent.style.color = attColor;
   dom.modalOpponentTitle.textContent = attName;
-  dom.modalOpponentTitle.style.color = isShooter ? '#ef4444' : '#f59e0b';
-  dom.tugLeftLabel.textContent = isShooter ? '✈️ 0개 (비행슈팅 승)' : '🔥 0개 (벽돌깨기 승)';
-  dom.secondaryCountLbl.textContent = isShooter ? '보유 폭탄' : '활성 마법 공';
+  dom.modalOpponentTitle.style.color = attColor;
+  dom.tugLeftLabel.textContent = isShooter
+    ? '✈️ 0개 (비행슈팅 승)'
+    : (isAnipang ? '🐾 0개 (애니팡 승)' : '🔥 0개 (벽돌깨기 승)');
+  dom.secondaryCountLbl.textContent = isShooter
+    ? '보유 폭탄'
+    : (isAnipang ? '피버 게이지' : '활성 마법 공');
 
   dom.arenaLayout.classList.toggle('mode-2p', is2P);
   dom.leftCabinet.className = `board-cabinet ${leftIsTetris ? 'theme-puyo' : attTheme}`;
@@ -192,17 +219,25 @@ function applyCabinetThemes() {
     dom.botRoleBadge.className = 'role-badge you';
 
     dom.tetrisTacticalCard.style.display = 'block';
-    dom.pitTacticalCard.style.display = isShooter ? 'none' : 'block';
+    dom.pitTacticalCard.style.display = matchup === 'breakout' ? 'block' : 'none';
     dom.shooterTacticalCard.style.display = isShooter ? 'block' : 'none';
+    dom.anipangTacticalCard.style.display = isAnipang ? 'block' : 'none';
 
     dom.rightBotStats.style.display = 'none';
     dom.rightControlsHint.style.display = 'flex';
     dom.leftControlsHint.innerHTML =
       '<span class="key-chip">A D</span> 이동 <span class="key-chip">W/E/Q</span> 회전 ' +
       '<span class="key-chip">S</span> 드롭 <span class="key-chip">Space</span> 하드드롭 <span class="key-chip">C</span> 홀드';
-    dom.rightControlsHint.innerHTML = isShooter
-      ? '<span class="key-chip">↑↓←→</span> 또는 <span class="key-chip">마우스</span> 비행 · <span class="key-chip">Enter / 클릭</span> 💣 폭탄!'
-      : '<span class="key-chip">← →</span> 또는 <span class="key-chip">마우스</span> 이동 · <span class="key-chip">↑ / Enter / 클릭</span> 퓨전!';
+    if (isShooter) {
+      dom.rightControlsHint.innerHTML =
+        '<span class="key-chip">↑↓←→</span> 또는 <span class="key-chip">마우스</span> 비행 · <span class="key-chip">Enter / 클릭</span> 💣 폭탄!';
+    } else if (isAnipang) {
+      dom.rightControlsHint.innerHTML =
+        '<span class="key-chip">마우스 드래그/클릭</span> 또는 <span class="key-chip">↑↓←→ + Enter</span> 매치 · <span class="key-chip">우Shift</span> 🌟 피버!';
+    } else {
+      dom.rightControlsHint.innerHTML =
+        '<span class="key-chip">← →</span> 또는 <span class="key-chip">마우스</span> 이동 · <span class="key-chip">↑ / Enter / 클릭</span> 퓨전!';
+    }
   } else {
     dom.leftRoleBadge.textContent = 'YOU (플레이어)';
     dom.leftRoleBadge.className = 'role-badge you';
@@ -210,8 +245,9 @@ function applyCabinetThemes() {
     dom.botRoleBadge.className = 'role-badge bot';
 
     dom.tetrisTacticalCard.style.display = leftIsTetris ? 'block' : 'none';
-    dom.pitTacticalCard.style.display = !leftIsTetris && !isShooter ? 'block' : 'none';
+    dom.pitTacticalCard.style.display = !leftIsTetris && matchup === 'breakout' ? 'block' : 'none';
     dom.shooterTacticalCard.style.display = !leftIsTetris && isShooter ? 'block' : 'none';
+    dom.anipangTacticalCard.style.display = !leftIsTetris && isAnipang ? 'block' : 'none';
 
     dom.rightBotStats.style.display = 'flex';
     dom.rightControlsHint.style.display = 'none';
@@ -224,6 +260,10 @@ function applyCabinetThemes() {
       dom.leftControlsHint.innerHTML =
         '<span class="key-chip">WASD / ↑↓←→</span> 또는 <span class="key-chip">마우스</span> 자유 비행 · ' +
         '<span class="key-chip">Space / 클릭</span> 💣 메가 폭탄!';
+    } else if (isAnipang) {
+      dom.leftControlsHint.innerHTML =
+        '<span class="key-chip">드래그 / 클릭</span> 동물 3매치 · <span class="key-chip">WASD / ↑↓←→ + Space</span> · ' +
+        '<span class="key-chip">Shift / F</span> 🌟 피버!';
     } else {
       dom.leftControlsHint.innerHTML =
         '<span class="key-chip">마우스</span> 또는 <span class="key-chip">←→ / A D</span> 고속 패들 · ' +
@@ -244,11 +284,14 @@ function startNewMatch() {
   tetrisBot.setDifficulty(selectedDiff);
   breakoutBot.setDifficulty(selectedDiff);
   shooterBot.setDifficulty(selectedDiff);
+  anipangBot.setDifficulty(selectedDiff);
   tetrisBot.reset();
   breakoutBot.reset();
   shooterBot.reset();
+  anipangBot.reset();
 
   pointerTarget = null;
+  anipangDragStart = null;
   dasDir = 0;
   lastHoldRendered = null;
   lastNextKey = '';
@@ -274,11 +317,11 @@ function startNewMatch() {
 }
 
 function showResultModal(winner, reason) {
-  const attName = getAttackerLabel();
   const attBadge = getAttackerBadge();
+  const attColor = getAttackerAccentColor();
   if (playMode === '2p') {
     dom.resultHeading.textContent = winner === 'tetris' ? '🟢 1P 테트리스 승리!' : `${attBadge} 2P 승리!`;
-    dom.resultHeading.style.color = winner === 'tetris' ? '#38bdf8' : (matchup === 'shooter' ? '#ef4444' : '#f59e0b');
+    dom.resultHeading.style.color = winner === 'tetris' ? '#38bdf8' : attColor;
     dom.btnSwitchSide.textContent = '⚙ 메뉴로';
   } else {
     const realSide = selectedSide === 'tetris' ? 'tetris' : matchup;
@@ -294,6 +337,9 @@ function showResultModal(winner, reason) {
   if (matchup === 'shooter') {
     dom.resSpecial.textContent = `${engine.bombsUsed}회`;
     dom.resSpecialLbl.textContent = '폭탄 투하';
+  } else if (matchup === 'anipang') {
+    dom.resSpecial.textContent = `${engine.anipangFeversUsed}회`;
+    dom.resSpecialLbl.textContent = '피버 발동';
   } else {
     dom.resSpecial.textContent = `${engine.fusionsUsed}회`;
     dom.resSpecialLbl.textContent = '퓨전 발동';
@@ -319,16 +365,19 @@ function openTitleMenu() {
 function updateTitleSelectionUI() {
   const is2P = playMode === '2p';
   const isShooter = matchup === 'shooter';
+  const isAnipang = matchup === 'anipang';
 
-  dom.tabMatchBreakout.classList.toggle('selected', !isShooter);
+  dom.tabMatchBreakout.classList.toggle('selected', matchup === 'breakout');
   dom.tabMatchShooter.classList.toggle('selected', isShooter);
+  dom.tabMatchAnipang.classList.toggle('selected', isAnipang);
   dom.tabMode1P.classList.toggle('selected', !is2P);
   dom.tabMode2P.classList.toggle('selected', is2P);
   dom.onePOptions.style.display = is2P ? 'none' : 'block';
   dom.twoPOptions.style.display = is2P ? 'block' : 'none';
 
-  // Update Attacker Faction Card dynamically for Breakout vs Raiden Shooter
-  dom.pickAttacker.className = `faction-card ${isShooter ? 'shooter-card' : 'pit-card'}${selectedSide === 'attacker' ? ' selected' : ''}`;
+  // Update Attacker Faction Card dynamically for Breakout / Raiden Shooter / Anipang
+  const cardTheme = isShooter ? 'shooter-card' : (isAnipang ? 'anipang-card' : 'pit-card');
+  dom.pickAttacker.className = `faction-card ${cardTheme}${selectedSide === 'attacker' ? ' selected' : ''}`;
   if (isShooter) {
     dom.attackerCardTitle.textContent = '✈️ 비행슈팅';
     dom.attackerCardTag.textContent = '라이덴 · 탄막 격파';
@@ -339,6 +388,16 @@ function updateTitleSelectionUI() {
       '<li><b>💣 메가 폭탄</b>: 전 화면 적 탄막 소거 + 광역 핵폭격!</li>';
     dom.twoPAttackerHint.innerHTML =
       '<b>✈️ 2P 비행슈팅 (우측 보드)</b>: <b>↑↓←→</b> 또는 <b>우측 보드 마우스</b> 4방향 비행 · <b>Enter / 우Shift / 클릭</b> 💣 메가 폭탄!';
+  } else if (isAnipang) {
+    dom.attackerCardTitle.textContent = '🐾 애니팡';
+    dom.attackerCardTag.textContent = '매치3 · 별탄 연쇄';
+    dom.attackerCardDesc.innerHTML = '귀여운 동물 블록을 3개 이상 맞춰 별탄을 쏴 <b>Complete 벽돌을 0개</b>로 격파하면 승리!';
+    dom.attackerCardPerks.innerHTML =
+      '<li><b>드래그/클릭 3매치</b>: 🐰토끼·🐥병아리·🐻곰·🐸개구리·🐱고양이</li>' +
+      '<li><b>4매치 ✨줄무늬 팡</b> · <b>5/L/T매치 🌈무지개 팡</b> 연쇄 폭발!</li>' +
+      '<li><b>🌟 피버 버스트</b>: 빙결 해제 + 무지개 별탄 12연타!</li>';
+    dom.twoPAttackerHint.innerHTML =
+      '<b>🐾 2P 애니팡 (우측 보드)</b>: <b>우측 보드 마우스 드래그/클릭</b> 또는 <b>↑↓←→ + Enter</b> 스왑 · <b>우Shift</b> 🌟 피버!';
   } else {
     dom.attackerCardTitle.textContent = '🔥 벽돌깨기';
     dom.attackerCardTag.textContent = '파괴 · 구멍 침투';
@@ -359,6 +418,7 @@ function updateTitleSelectionUI() {
 
 dom.tabMatchBreakout.addEventListener('click', () => { matchup = 'breakout'; updateTitleSelectionUI(); resetPreviewEngine(); });
 dom.tabMatchShooter.addEventListener('click', () => { matchup = 'shooter'; updateTitleSelectionUI(); resetPreviewEngine(); });
+dom.tabMatchAnipang.addEventListener('click', () => { matchup = 'anipang'; updateTitleSelectionUI(); resetPreviewEngine(); });
 dom.tabMode1P.addEventListener('click', () => { playMode = '1p'; updateTitleSelectionUI(); });
 dom.tabMode2P.addEventListener('click', () => { playMode = '2p'; updateTitleSelectionUI(); });
 dom.pickTetris.addEventListener('click', () => { selectedSide = 'tetris'; updateTitleSelectionUI(); });
@@ -396,6 +456,12 @@ dom.bombBtn.addEventListener('click', () => {
     engine.triggerBomb();
   }
 });
+dom.feverBtn.addEventListener('click', () => {
+  audio.unlock();
+  if (engine && engine.status === 'playing' && matchup === 'anipang' && (playMode === '2p' || selectedSide === 'attacker')) {
+    engine.triggerAnipangFever();
+  }
+});
 
 // --- Keyboard & Pointer Inputs ---
 window.addEventListener('keydown', (e) => {
@@ -420,13 +486,20 @@ window.addEventListener('keydown', (e) => {
     else if (e.code === 'Space') engine.hardDrop();
     else if (e.code === 'KeyC' || e.code === 'ShiftLeft') engine.holdActivePiece();
 
-    // 2P Attacker special (Fusion in Breakout, Mega Bomb in Shooter)
+    // 2P Attacker controls (Breakout / Shooter / Anipang)
     if (matchup === 'breakout') {
       if (e.code === 'ArrowUp' || e.code === 'Enter' || e.code === 'ShiftRight') engine.triggerFusion();
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') pointerTarget = null;
-    } else {
+    } else if (matchup === 'shooter') {
       if (e.code === 'Enter' || e.code === 'ShiftRight') engine.triggerBomb();
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) pointerTarget = null;
+    } else {
+      if (e.code === 'ArrowLeft') engine.moveAnipangCursor(-1, 0);
+      else if (e.code === 'ArrowRight') engine.moveAnipangCursor(1, 0);
+      else if (e.code === 'ArrowUp') engine.moveAnipangCursor(0, -1);
+      else if (e.code === 'ArrowDown') engine.moveAnipangCursor(0, 1);
+      else if (e.code === 'Enter') engine.pressAnipangAction();
+      else if (e.code === 'ShiftRight') engine.triggerAnipangFever();
     }
   } else if (selectedSide === 'tetris') {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') { engine.movePiece(-1); dasDir = -1; dasTimer = 0.14; arrTimer = 0; }
@@ -437,11 +510,18 @@ window.addEventListener('keydown', (e) => {
     else if (e.code === 'Space') engine.hardDrop();
     else if (e.code === 'KeyC' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') engine.holdActivePiece();
   } else {
-    // 1P Attacker (Breakout or Raiden Shooter)
+    // 1P Attacker (Breakout / Raiden Shooter / Anipang)
     if (matchup === 'breakout') {
       if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp') engine.triggerFusion();
-    } else {
+    } else if (matchup === 'shooter') {
       if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyX') engine.triggerBomb();
+    } else {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') engine.moveAnipangCursor(-1, 0);
+      else if (e.code === 'ArrowRight' || e.code === 'KeyD') engine.moveAnipangCursor(1, 0);
+      else if (e.code === 'ArrowUp' || e.code === 'KeyW') engine.moveAnipangCursor(0, -1);
+      else if (e.code === 'ArrowDown' || e.code === 'KeyS') engine.moveAnipangCursor(0, 1);
+      else if (e.code === 'Space' || e.code === 'Enter') engine.pressAnipangAction();
+      else if (e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') engine.triggerAnipangFever();
     }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS'].includes(e.code)) {
       pointerTarget = null;
@@ -465,31 +545,67 @@ function isPlayerAttackerCanvas(cv) {
     (playMode === '2p' && cv === dom.rightCanvas);
 }
 
-function handlePointerOnCanvas(canvasEl, clientX, clientY) {
-  if (inMenu || !engine || engine.status !== 'playing' || !isPlayerAttackerCanvas(canvasEl)) return;
+function getBoardCoords(canvasEl, clientX, clientY) {
   const rect = canvasEl.getBoundingClientRect();
-  pointerTarget = {
+  return {
     x: Math.max(0, Math.min(COLS, ((clientX - rect.left) / rect.width) * COLS)),
     y: Math.max(0, Math.min(ROWS, ((clientY - rect.top) / rect.height) * ROWS)),
   };
 }
 
-[dom.leftCanvas, dom.rightCanvas].forEach((cv) => {
-  cv.addEventListener('mousemove', (e) => handlePointerOnCanvas(cv, e.clientX, e.clientY));
-  cv.addEventListener('mousedown', (e) => {
-    audio.unlock();
-    if (isPlayerAttackerCanvas(cv) && engine && engine.status === 'playing') {
-      handlePointerOnCanvas(cv, e.clientX, e.clientY);
-      if (matchup === 'shooter') engine.triggerBomb();
-      else engine.triggerFusion();
+function handlePointerMove(canvasEl, clientX, clientY) {
+  if (inMenu || !engine || engine.status !== 'playing' || !isPlayerAttackerCanvas(canvasEl)) return;
+  const pt = getBoardCoords(canvasEl, clientX, clientY);
+  if (matchup === 'anipang') {
+    if (anipangDragStart && !anipangDragStart.swapped) {
+      const dx = pt.x - anipangDragStart.bx;
+      const dy = pt.y - anipangDragStart.by;
+      if (Math.hypot(dx, dy) >= 0.48) {
+        const dc = Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 0;
+        const dr = Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : 0;
+        anipangDragStart.swapped = true;
+        engine.anipangSelected = null;
+        engine.tryAnipangSwap(anipangDragStart.r, anipangDragStart.c, anipangDragStart.r + dr, anipangDragStart.c + dc);
+      }
     }
-  });
+    return;
+  }
+  pointerTarget = pt;
+}
+
+function handlePointerDown(canvasEl, clientX, clientY) {
+  audio.unlock();
+  if (inMenu || !engine || engine.status !== 'playing' || !isPlayerAttackerCanvas(canvasEl)) return;
+  const pt = getBoardCoords(canvasEl, clientX, clientY);
+  if (matchup === 'anipang') {
+    // Clicking the Fever Ribbon (y = 14.3 .. 15.5) fires Fever Burst when ready!
+    if (pt.y >= 14.3 && pt.y < 15.5 && engine.anipangFever >= 100) {
+      engine.triggerAnipangFever();
+      return;
+    }
+    const cell = engine.boardToAnipangCell(pt.x, pt.y);
+    if (cell) {
+      anipangDragStart = { r: cell.r, c: cell.c, bx: pt.x, by: pt.y, swapped: false };
+      engine.selectOrSwapAnipang(cell.c, cell.r);
+    }
+    return;
+  }
+  pointerTarget = pt;
+  if (matchup === 'shooter') engine.triggerBomb();
+  else engine.triggerFusion();
+}
+
+window.addEventListener('mouseup', () => { anipangDragStart = null; });
+window.addEventListener('touchend', () => { anipangDragStart = null; });
+
+[dom.leftCanvas, dom.rightCanvas].forEach((cv) => {
+  cv.addEventListener('mousemove', (e) => handlePointerMove(cv, e.clientX, e.clientY));
+  cv.addEventListener('mousedown', (e) => handlePointerDown(cv, e.clientX, e.clientY));
   cv.addEventListener('touchstart', (e) => {
-    audio.unlock();
-    if (e.touches[0]) handlePointerOnCanvas(cv, e.touches[0].clientX, e.touches[0].clientY);
+    if (e.touches[0]) handlePointerDown(cv, e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
   cv.addEventListener('touchmove', (e) => {
-    if (e.touches[0]) handlePointerOnCanvas(cv, e.touches[0].clientX, e.touches[0].clientY);
+    if (e.touches[0]) handlePointerMove(cv, e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
 });
 
@@ -525,7 +641,7 @@ function handleContinuousInput(dt) {
       }
       if (dir !== 0) { pointerTarget = null; engine.movePaddleByDir(dir, dt, 26.0); }
       else if (pointerTarget !== null) engine.setPaddleTargetX(pointerTarget.x, dt, 55.0);
-    } else {
+    } else if (matchup === 'shooter') {
       let dx = 0, dy = 0;
       if (playMode === '2p') {
         if (keys['ArrowLeft']) dx -= 1;
@@ -554,6 +670,7 @@ function syncHud() {
   if (!engine) return;
   const stats = engine.getCompleteStats();
   const isShooter = matchup === 'shooter';
+  const isAnipang = matchup === 'anipang';
 
   dom.timerDisplay.textContent = formatTime(engine.time);
   if (engine.suddenDeathLevel > 0) {
@@ -566,7 +683,9 @@ function syncHud() {
   dom.tugBarFill.style.width = `${pct}%`;
   dom.tugMarker.style.left = `calc(${pct}% - 1.5px)`;
   dom.bricksCountVal.textContent = `${stats.count}`;
-  dom.secondaryCountVal.textContent = isShooter ? `${engine.fighter.bombs}` : `${engine.balls.length}`;
+  dom.secondaryCountVal.textContent = isShooter
+    ? `${engine.fighter.bombs}`
+    : (isAnipang ? `${Math.floor(engine.anipangFever)}%` : `${engine.balls.length}`);
 
   // Active Buffs/Debuffs strip
   const activeFx = engine.getActiveEffectsList();
@@ -605,7 +724,7 @@ function syncHud() {
   }
 
   // Breakout HUD
-  if (!isShooter && (playMode === '2p' || selectedSide === 'attacker')) {
+  if (matchup === 'breakout' && (playMode === '2p' || selectedSide === 'attacker')) {
     dom.xpText.textContent = `XP ${engine.xp}/${engine.xpMax}`;
     dom.xpFill.style.width = `${Math.min(100, (engine.xp / engine.xpMax) * 100)}%`;
     [dom.elemSlot0, dom.elemSlot1].forEach((elDom, idx) => {
@@ -657,11 +776,31 @@ function syncHud() {
     }
   }
 
+  // Anipang HUD
+  if (isAnipang && (playMode === '2p' || selectedSide === 'attacker')) {
+    const fv = Math.floor(engine.anipangFever);
+    dom.anipangFeverText.textContent = `FEVER ${fv}%`;
+    dom.anipangFeverFill.style.width = `${Math.min(100, fv)}%`;
+    dom.anipangComboVal.textContent = engine.anipangCombo > 0 ? `${engine.anipangCombo} COMBO!` : `최고 ${engine.anipangMaxCombo} COMBO`;
+    const keyLabel = playMode === '2p' ? '우Shift' : 'Shift/F';
+    if (engine.anipangFever >= 100) {
+      dom.feverBtn.disabled = false;
+      dom.feverBtn.classList.add('ready');
+      dom.feverBtn.textContent = `🌟 피버 팡 발사! (${keyLabel})`;
+    } else {
+      dom.feverBtn.disabled = true;
+      dom.feverBtn.classList.remove('ready');
+      dom.feverBtn.textContent = `동물을 맞춰 피버 충전 (${fv}%)`;
+    }
+  }
+
   // 1P Bot mini stats
   if (playMode === '1p') {
     if (selectedSide === 'tetris') {
       dom.botStatLeft.textContent = `파괴: ${engine.bricksBrokenTotal}개`;
-      dom.botStatRight.textContent = isShooter ? `폭탄: ${engine.bombsUsed}회` : `퓨전: ${engine.fusionsUsed}회`;
+      dom.botStatRight.textContent = isShooter
+        ? `폭탄: ${engine.bombsUsed}회`
+        : (isAnipang ? `피버: ${engine.anipangFeversUsed}회` : `퓨전: ${engine.fusionsUsed}회`);
     } else {
       dom.botStatLeft.textContent = `완성: ${engine.tetrisLinesTotal}줄`;
       dom.botStatRight.textContent = `연쇄: ${engine.tetrisChain} CHAIN`;
@@ -674,12 +813,14 @@ let previewEngine = null;
 const previewTBot = new TetrisBot('normal');
 const previewBBot = new BreakoutBot('normal');
 const previewSBot = new ShooterBot('normal');
+const previewABot = new AnipangBot('normal');
 
 function resetPreviewEngine() {
   previewEngine = new GameEngine({ mode: '1p', matchup, playerSide: 'tetris', difficulty: 'normal' });
   previewTBot.reset();
   previewBBot.reset();
   previewSBot.reset();
+  previewABot.reset();
 }
 resetPreviewEngine();
 
@@ -699,6 +840,7 @@ function frame(now) {
     if (inMenu) {
       previewTBot.update(previewEngine, FIXED_DT);
       if (previewEngine.matchup === 'shooter') previewSBot.update(previewEngine, FIXED_DT);
+      else if (previewEngine.matchup === 'anipang') previewABot.update(previewEngine, FIXED_DT);
       else previewBBot.update(previewEngine, FIXED_DT);
       previewEngine.step(FIXED_DT);
       if (previewEngine.status === 'ended') resetPreviewEngine();
@@ -707,6 +849,7 @@ function frame(now) {
       if (playMode === '1p') {
         if (selectedSide === 'tetris') {
           if (matchup === 'shooter') shooterBot.update(engine, FIXED_DT);
+          else if (matchup === 'anipang') anipangBot.update(engine, FIXED_DT);
           else breakoutBot.update(engine, FIXED_DT);
         } else {
           tetrisBot.update(engine, FIXED_DT);
@@ -717,7 +860,7 @@ function frame(now) {
   }
 
   const leftIsTetris = playMode === '2p' ? true : selectedSide === 'tetris';
-  const attackerRenderMode = matchup === 'shooter' ? 'shooter' : 'pit';
+  const attackerRenderMode = matchup === 'shooter' ? 'shooter' : (matchup === 'anipang' ? 'anipang' : 'pit');
   const leftMode = leftIsTetris ? 'puyo' : attackerRenderMode;
   const rightMode = leftIsTetris ? attackerRenderMode : 'puyo';
 
@@ -732,3 +875,4 @@ function frame(now) {
 
 updateTitleSelectionUI();
 requestAnimationFrame(frame);
+

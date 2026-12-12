@@ -244,3 +244,48 @@ export class ShooterBot {
     this.targetY = 19.3;
   }
 }
+
+const ANIPANG_DIFF = {
+  easy: { interval: 3.1, smartRate: 0.20, feverHeight: 13 },
+  normal: { interval: 1.22, smartRate: 0.65, feverHeight: 9 },
+  hard: { interval: 0.72, smartRate: 0.95, feverHeight: 6 },
+};
+
+export class AnipangBot {
+  constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
+  setDifficulty(diff) { this.cfg = ANIPANG_DIFF[diff] || ANIPANG_DIFF.normal; }
+  reset() { this.timer = 0.65; }
+
+  update(engine, dt) {
+    if (engine.status !== 'playing' || engine.matchup !== 'anipang') return;
+    if (engine.anipangResolveTimer > 0 || engine.anipangSwapCd > 0) return;
+
+    const stats = engine.getCompleteStats();
+    if (engine.anipangFever >= 100 && stats.height >= this.cfg.feverHeight) {
+      engine.triggerAnipangFever();
+      this.timer = this.cfg.interval * 0.8;
+      return;
+    }
+
+    this.timer -= dt;
+    if (this.timer > 0) return;
+    this.timer = this.cfg.interval * (0.85 + Math.random() * 0.3);
+
+    const moves = engine.findAnipangMoves();
+    if (moves.length === 0) return;
+
+    let pick = moves[0];
+    if (Math.random() > this.cfg.smartRate && moves.length > 1) {
+      pick = moves[Math.floor(Math.random() * moves.length)];
+    }
+
+    if (pick.type === 'bomb') {
+      engine.anipangCursor = { r: pick.r, c: pick.c };
+      engine.activateAnipangSpecial(pick.r, pick.c);
+    } else {
+      engine.anipangCursor = { r: pick.r2, c: pick.c2 };
+      engine.tryAnipangSwap(pick.r1, pick.c1, pick.r2, pick.c2);
+    }
+  }
+}
+

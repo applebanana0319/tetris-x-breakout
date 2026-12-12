@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "테트리스 vs 벽돌깨기 · 비행슈팅 — 1인용(vs 봇) & 2인용 로컬 대전 웹 게임",
+  "description": "뿌셔뿌셔 vs 쌓아쌓아 — 테트리스 vs 벽돌깨기 · 비행슈팅(라이덴) · 애니팡 1인용/2인용 실시간 공방전 웹 게임",
   "scripts": {
     "build": "node build.mjs",
     "preview": "python3 -m http.server 8080 -d dist"
