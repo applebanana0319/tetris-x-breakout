@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "테트리스 × 벽돌깨기 — 1인용(vs 봇) & 2인용 로컬 대전 웹 게임",
+  "description": "테트리스 vs 벽돌깨기 · 비행슈팅 — 1인용(vs 봇) & 2인용 로컬 대전 웹 게임",
   "scripts": {
     "build": "node build.mjs",
     "preview": "python3 -m http.server 8080 -d dist"

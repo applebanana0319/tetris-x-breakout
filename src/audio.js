@@ -155,6 +155,23 @@ export class AudioSynth {
       case 'laser_fire':
         this._tone(960, 420, 0.05, 'sawtooth', 0.032 * pitVol);
         break;
+      case 'vulcan_fire':
+        this._tone(520, 210, 0.045, 'square', 0.025 * pitVol);
+        break;
+      case 'blue_laser_fire':
+        this._tone(1050, 520, 0.065, 'sawtooth', 0.03 * pitVol);
+        break;
+      case 'plasma_fire':
+        this._tone(680, 920, 0.07, 'triangle', 0.03 * pitVol);
+        break;
+      case 'bomb_blast':
+        this._tone(120, 28, 0.42, 'sawtooth', 0.12);
+        this._noise(0.38, 0.09, 180);
+        break;
+      case 'fighter_hit':
+        this._tone(280, 75, 0.25, 'sawtooth', 0.095 * pitVol);
+        this._noise(0.18, 0.07 * pitVol, 350);
+        break;
       case 'game_over': {
         const won = ev.winner === playerSide;
         const seq = won ? [523, 659, 784, 1046] : [392, 349, 311, 261];

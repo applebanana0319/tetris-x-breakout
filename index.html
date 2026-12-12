@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>테트리스 × 벽돌깨기</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161b26'/><circle cx='11' cy='16' r='7' fill='%2338bdf8'/><circle cx='21' cy='16' r='7' fill='%23f59e0b'/></svg>" />
-  <meta name="description" content="뿌요뿌요 테마 테트리스와 BALL x PIT 테마 벽돌깨기가 실시간으로 격돌하는 1인용/2인용 웹 대전 게임" />
+  <title>테트리스 vs 벽돌깨기 · 비행슈팅</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161b26'/><circle cx='11' cy='16' r='7' fill='%2338bdf8'/><circle cx='21' cy='16' r='7' fill='%23ef4444'/></svg>" />
+  <meta name="description" content="테트리스 vs 벽돌깨기 / 테트리스 vs 비행슈팅(라이덴) — 1인용 및 2인용 실시간 공방전 웹 게임" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -17,19 +17,20 @@
           <span id="leftFactionTitle" class="faction-tag">🟢 테트리스</span>
           <span id="leftRoleBadge" class="role-badge you">YOU (플레이어)</span>
         </div>
+        <div id="leftGoalStrip" class="goal-strip">🎯 승리 조건: 상대 보드에 15줄 밀어내기</div>
         <div class="canvas-wrap">
           <canvas id="leftCanvas" width="300" height="660"></canvas>
         </div>
         <div id="leftControlsHint" class="cabinet-footer"></div>
       </div>
 
-      <!-- CENTER: TUG-OF-WAR HUD & TACTICAL PANELS -->
+      <!-- CENTER: INTUITIVE TUG-OF-WAR HUD & LIVE ACTION FEED -->
       <aside class="center-hud" aria-label="전황 HUD">
         <div class="hud-card brand-card">
           <h1 class="brand-title">
             <span class="brand-puyo">테트리스</span>
-            <span class="brand-x">×</span>
-            <span class="brand-pit">벽돌깨기</span>
+            <span class="brand-x">vs</span>
+            <span id="brandOpponent" class="brand-pit">벽돌깨기</span>
           </h1>
           <div class="timer-row">
             <span id="timerDisplay">00:00</span>
@@ -39,7 +40,7 @@
 
         <div class="hud-card">
           <div class="section-label">
-            <span>전선 줄다리기</span>
+            <span>승리 전선 게이지</span>
             <span id="frontHeightText">4 / 15줄</span>
           </div>
           <div class="tug-bar-track">
@@ -47,20 +48,21 @@
             <div id="tugMarker" class="tug-marker"></div>
           </div>
           <div class="tug-labels">
-            <span>🔥 0줄 (벽돌 승)</span>
-            <span>🟢 15줄 (테트 승)</span>
+            <span id="tugLeftLabel">🔥 0개 (벽돌깨기 승)</span>
+            <span>🟢 15줄 (테트리스 승)</span>
           </div>
           <div class="stat-grid">
             <div class="stat-box">
               <div id="bricksCountVal" class="stat-val">40</div>
-              <div class="stat-lbl">Complete 벽돌</div>
+              <div class="stat-lbl">남은 Complete 벽돌</div>
             </div>
             <div class="stat-box">
-              <div id="ballsCountVal" class="stat-val">2</div>
-              <div class="stat-lbl">활성 마법 공</div>
+              <div id="secondaryCountVal" class="stat-val">2</div>
+              <div id="secondaryCountLbl" class="stat-lbl">활성 마법 공</div>
             </div>
           </div>
           <div id="activeEffectsBar" class="effects-strip"></div>
+          <div id="actionFeed" class="action-feed"></div>
         </div>
 
         <!-- TETRIS TACTICAL CARD -->
@@ -88,16 +90,15 @@
             <span id="chainDisplay" class="chain-val">0 CHAIN</span>
           </div>
           <div class="gimmick-hint">
-            • 2칸 블록 포함 · 완성 시 적에게 디버프 발사!<br />
-            • 철벽(2타)/볼감속/막대감속/암흑/막대축소<br />
-            • 4줄: 철갑 + 충격파 · 2 CHAIN+: 구멍 수복
+            • 줄 완성 → 적 보드에 벽돌 추가 + 디버프!<br />
+            • 철벽(2타)/감속/암흑/축소 · 2칸 블록 지원
           </div>
         </div>
 
         <!-- BREAKOUT TACTICAL CARD -->
         <div id="pitTacticalCard" class="hud-card" style="display: none;">
           <div class="section-label">
-            <span>마법 공 &amp; 퓨전</span>
+            <span>벽돌깨기 마법 &amp; 퓨전</span>
             <span id="xpText">XP 0/6</span>
           </div>
           <div class="xp-track">
@@ -112,9 +113,33 @@
             보석을 모아 퓨전 충전
           </button>
           <div class="gimmick-hint">
-            • 벽돌 파괴 시 6종 아이템 캡슐 드롭!<br />
-            • 확장/멀티볼/가속/관통/바닥방벽/레이저<br />
-            • 보석 수집 → 2속성 <b>FUSION 슈퍼볼</b> 발사!
+            • 6종 캡슐: 확장/멀티볼/가속/관통/방벽/레이저<br />
+            • 구멍 침투 후방 폭딜 + 2속성 퓨전!
+          </div>
+        </div>
+
+        <!-- RAIDEN SHOOTER TACTICAL CARD -->
+        <div id="shooterTacticalCard" class="hud-card" style="display: none;">
+          <div class="section-label">
+            <span>비행슈팅 무장 (라이덴)</span>
+            <span id="bombCountText">폭탄 1개</span>
+          </div>
+          <div class="weapon-grid">
+            <div class="weapon-box">
+              <div id="shooterWeaponName" class="weapon-name">🔴 발칸</div>
+              <div id="shooterWeaponLv" class="weapon-lv">Lv.1</div>
+            </div>
+            <div class="weapon-box">
+              <div class="weapon-name">🚀 미사일</div>
+              <div id="shooterMissileLv" class="weapon-lv">미장착</div>
+            </div>
+          </div>
+          <button id="bombBtn" class="bomb-btn ready" type="button">
+            💣 메가 폭탄 발사! (SPACE)
+          </button>
+          <div class="gimmick-hint">
+            • 색이 바뀌는 크리스탈(R/B/P) 획득 → 무기 강화<br />
+            • 같은 색: 레벨업 · 다른 색: 무기 전환 · M: 미사일
           </div>
         </div>
 
@@ -129,12 +154,13 @@
         </div>
       </aside>
 
-      <!-- RIGHT ARENA (BOT in 1P / PLAYER 2 in 2P) -->
+      <!-- RIGHT ARENA -->
       <div id="rightCabinet" class="board-cabinet theme-pit">
         <div class="cabinet-header">
           <span id="rightFactionTitle" class="faction-tag">🔥 벽돌깨기</span>
           <span id="botRoleBadge" class="role-badge bot">BOT · 보통</span>
         </div>
+        <div id="rightGoalStrip" class="goal-strip">🎯 승리 조건: 벽돌을 0개로 모두 파괴</div>
         <div class="canvas-wrap">
           <canvas id="rightCanvas" width="300" height="660"></canvas>
         </div>
@@ -147,22 +173,29 @@
     </section>
   </main>
 
-  <!-- TITLE / MODE & FACTION SELECT OVERLAY -->
+  <!-- TITLE / MATCHUP & MODE SELECT OVERLAY -->
   <div id="titleOverlay" class="overlay">
     <div class="modal-box">
       <h2 class="modal-title">
         <span class="brand-puyo">테트리스</span>
-        <span class="brand-x">×</span>
-        <span class="brand-pit">벽돌깨기</span>
+        <span class="brand-x">vs</span>
+        <span id="modalOpponentTitle" class="brand-pit">벽돌깨기</span>
       </h2>
-      <p class="modal-sub">
-        완성된 줄이 상대 진영의 Complete 벽돌 전선으로 쏟아지는 실시간 공방전!<br />
-        1인용(vs 봇) 또는 2인용 로컬 대전을 선택해 시작하세요. (초기 벽돌 4줄 시작)
-      </p>
 
-      <div class="mode-tabs" role="tablist" aria-label="플레이 모드">
-        <button id="tabMode1P" class="mode-tab selected" type="button">👤 1인용 (vs 봇)</button>
-        <button id="tabMode2P" class="mode-tab" type="button">👥 2인용 (로컬 대전)</button>
+      <div class="win-summary-bar">
+        <span>🟢 <b>테트리스 승리</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기</span>
+        <span>⚔ <b>파괴 진영 승리</b>: 내려오는 벽돌을 <b>0개</b>로 전멸시키기</span>
+      </div>
+
+      <div class="mode-row">
+        <div class="mode-tabs" role="tablist" aria-label="대결 종목">
+          <button id="tabMatchBreakout" class="mode-tab selected" type="button">🔥 테트리스 vs 벽돌깨기</button>
+          <button id="tabMatchShooter" class="mode-tab" type="button">✈️ 테트리스 vs 비행슈팅</button>
+        </div>
+        <div class="mode-tabs" role="tablist" aria-label="플레이 모드">
+          <button id="tabMode1P" class="mode-tab selected" type="button">👤 1인용 (vs 봇)</button>
+          <button id="tabMode2P" class="mode-tab" type="button">👥 2인용 (로컬 대전)</button>
+        </div>
       </div>
 
       <div id="onePOptions">
@@ -170,23 +203,23 @@
           <button id="pickTetris" class="faction-card puyo-card selected" type="button">
             <div class="fc-head">
               <span>🟢 테트리스</span>
-              <span class="fc-tag">쌓기 · 전선 밀기</span>
+              <span class="fc-tag">쌓기 · 전선 압박</span>
             </div>
-            <p class="fc-desc">블록(<b>2칸 블록 포함</b>)으로 줄을 완성해 <b>상대 전선을 15줄</b>까지 밀어내면 승리!</p>
+            <p class="fc-desc">블록(<b>2칸 블록 포함</b>)으로 줄을 완성할 때마다 <b>상대 보드에 벽돌 줄이 추가</b>됩니다!</p>
             <ul class="fc-perks">
-              <li>완성 줄이 적 보드에 Complete 줄로 전진 (2칸 블록 포함)</li>
-              <li><b>5종 시간제한 디버프</b>: 철벽(2타)·볼감속·막대감속·암흑·축소</li>
-              <li>4줄 충격파 방출 · 연속 완성(CHAIN) 시 구멍 자동 수복</li>
+              <li><b>5종 시간제한 디버프</b>: 철벽(2타)·감속·암흑·축소</li>
+              <li>4줄 완성 시 강화 철갑 줄 + 강력한 특수 공격</li>
+              <li>연속 완성(CHAIN) 시 적 보드 구멍 자동 수복</li>
             </ul>
           </button>
 
-          <button id="pickBreakout" class="faction-card pit-card" type="button">
+          <button id="pickAttacker" class="faction-card pit-card" type="button">
             <div class="fc-head">
-              <span>🔥 벽돌깨기</span>
-              <span class="fc-tag">파괴 · 구멍 침투</span>
+              <span id="attackerCardTitle">🔥 벽돌깨기</span>
+              <span id="attackerCardTag" class="fc-tag">파괴 · 구멍 침투</span>
             </div>
-            <p class="fc-desc">고속 패들과 마법 공으로 구멍에 침투해 <b>Complete 벽돌을 0개</b>로 만들면 승리!</p>
-            <ul class="fc-perks">
+            <p id="attackerCardDesc" class="fc-desc">고속 패들과 마법 공으로 구멍에 침투해 <b>Complete 벽돌을 0개</b>로 만들면 승리!</p>
+            <ul id="attackerCardPerks" class="fc-perks">
               <li><b>6종 드롭 아이템</b>: 막대확장·멀티볼·가속·관통·방벽·레이저</li>
               <li>XP 보석 수집 → 화염/번개/분열/유령 속성</li>
               <li>2속성 합체 <b>10종 FUSION 슈퍼볼</b> 발사</li>
@@ -204,7 +237,7 @@
 
       <div id="twoPOptions" class="two-p-banner" style="display: none;">
         <div><b>🟢 1P 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드</div>
-        <div style="margin-top: 6px;"><b>🔥 2P 벽돌깨기 (우측 보드)</b>: <b>← / →</b> 또는 <b>우측 보드 마우스</b> 이동 · <b>↑ / Enter / 우Shift / 클릭</b> 퓨전 발사!</div>
+        <div id="twoPAttackerHint" style="margin-top: 6px;"></div>
       </div>
 
       <button id="btnStartGame" class="primary-btn" type="button">▶ 전투 시작</button>
@@ -242,8 +275,8 @@
           <div class="stat-lbl">파괴 벽돌</div>
         </div>
         <div class="stat-box">
-          <div id="resFusions" class="stat-val">0</div>
-          <div class="stat-lbl">퓨전 발동</div>
+          <div id="resSpecial" class="stat-val">0</div>
+          <div id="resSpecialLbl" class="stat-lbl">퓨전/폭탄</div>
         </div>
       </div>
       <div class="result-actions">

@@ -1,6 +1,7 @@
-// Human-like AI Bots for 테트리스 x 벽돌깨기
-// - TetrisBot: Evaluates tetrisGrid placements (including 2-block Domino D2!)
-// - BreakoutBot: Wall-bounce trajectory predictor + XP gem collector + Fusion caster
+// Human-like AI Bots for 테트리스 × (벽돌깨기 | 비행슈팅)
+// - TetrisBot: Evaluates tetrisGrid placements (including D2 2-block Domino)
+// - BreakoutBot: Predictive paddle tracker + item/gem hunter + Fusion user
+// - ShooterBot: Raiden fighter AI (dodges turret bullets, targets lowest bricks, collects weapon crystals, fires Mega Bomb)
 
 import { COLS, ROWS, PADDLE_Y, getPieceCells } from './engine.js';
 
@@ -16,72 +17,46 @@ const BREAKOUT_DIFF = {
   hard: { maxSpeed: 23.0, jitter: 0.08, retarget: 0.03, fusionDelay: 0.18, chaseItems: true },
 };
 
+const SHOOTER_DIFF = {
+  easy: { maxSpeed: 3.0, fireScale: 0.36, dodge: false, chaseDrops: false, bombHeight: 13, retarget: 0.75 },
+  normal: { maxSpeed: 10.5, fireScale: 0.86, dodge: true, chaseDrops: true, bombHeight: 10, retarget: 0.16 },
+  hard: { maxSpeed: 16.0, fireScale: 1.05, dodge: true, chaseDrops: true, bombHeight: 8, retarget: 0.06 },
+};
+
 export class TetrisBot {
-  constructor(difficulty = 'normal') {
-    this.setDifficulty(difficulty);
-    this.reset();
-  }
-
-  setDifficulty(diff) {
-    this.cfg = TETRIS_DIFF[diff] || TETRIS_DIFF.normal;
-  }
-
-  reset() {
-    this.lastPieceRef = null;
-    this.plan = null;
-    this.timer = 0.25;
-  }
+  constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
+  setDifficulty(diff) { this.cfg = TETRIS_DIFF[diff] || TETRIS_DIFF.normal; }
+  reset() { this.lastPieceRef = null; this.plan = null; this.timer = 0.25; }
 
   update(engine, dt) {
     if (engine.status !== 'playing' || !engine.activePiece) return;
-
     if (engine.activePiece !== this.lastPieceRef) {
       this.lastPieceRef = engine.activePiece;
       this.plan = this._computePlan(engine);
       this.timer = this.cfg.interval * 0.85;
     }
-
     this.timer -= dt;
     if (this.timer > 0) return;
     this.timer = this.cfg.interval;
 
-    if (!this.plan) {
-      engine.hardDrop();
-      return;
-    }
-
+    if (!this.plan) { engine.hardDrop(); return; }
     if (this.plan.doHold && !engine.holdUsed) {
       this.plan.doHold = false;
       engine.holdActivePiece();
       this.lastPieceRef = null;
       return;
     }
-
     const p = engine.activePiece;
-    if (p.rot !== this.plan.rot) {
-      engine.rotatePiece(1);
-      return;
-    }
-    if (p.x < this.plan.x) {
-      if (!engine.movePiece(1)) engine.hardDrop();
-      return;
-    }
-    if (p.x > this.plan.x) {
-      if (!engine.movePiece(-1)) engine.hardDrop();
-      return;
-    }
-
-    if (Math.random() < this.cfg.hardDrop) {
-      engine.hardDrop();
-    } else if (!engine.softDropStep()) {
-      engine.hardDrop();
-    }
+    if (p.rot !== this.plan.rot) { engine.rotatePiece(1); return; }
+    if (p.x < this.plan.x) { if (!engine.movePiece(1)) engine.hardDrop(); return; }
+    if (p.x > this.plan.x) { if (!engine.movePiece(-1)) engine.hardDrop(); return; }
+    if (Math.random() < this.cfg.hardDrop) engine.hardDrop();
+    else if (!engine.softDropStep()) engine.hardDrop();
   }
 
   _computePlan(engine) {
     const p = engine.activePiece;
     const candidates = this._evaluatePiece(engine, p.type);
-
     if (this.cfg.useHold && !engine.holdUsed) {
       const holdType = engine.holdPiece || engine.nextQueue[0];
       if (holdType && holdType !== p.type) {
@@ -91,9 +66,7 @@ export class TetrisBot {
         }
       }
     }
-
     if (candidates.length === 0) return { rot: p.rot, x: p.x, doHold: false };
-
     let pickIdx = 0;
     if (this.cfg.noise > 0 && Math.random() < this.cfg.noise) {
       pickIdx = Math.min(candidates.length - 1, 1 + Math.floor(Math.random() * 2));
@@ -104,7 +77,6 @@ export class TetrisBot {
   _evaluatePiece(engine, type) {
     const results = [];
     const maxRot = type === 'O' ? 1 : (type === 'I' || type === 'S' || type === 'Z' || type === 'D2' ? 2 : 4);
-
     for (let rot = 0; rot < maxRot; rot++) {
       for (let x = -2; x < COLS + 1; x++) {
         if (!engine.isValidPosition(type, rot, x, 18)) continue;
@@ -126,138 +98,149 @@ export class TetrisBot {
       if (cy < 0 || cy >= ROWS || cx < 0 || cx >= COLS) return -9999;
       occ[cy][cx] = 1;
     }
-
     let lines = 0;
     for (let r = 0; r < ROWS; r++) {
       let full = true;
-      for (let c = 0; c < COLS; c++) {
-        if (!occ[r][c]) { full = false; break; }
-      }
+      for (let c = 0; c < COLS; c++) { if (!occ[r][c]) { full = false; break; } }
       if (full) lines++;
     }
-
     const colH = Array(COLS).fill(0);
-    let holes = 0;
-    let maxH = 0;
+    let holes = 0, maxH = 0;
     for (let c = 0; c < COLS; c++) {
       let top = -1;
-      for (let r = ROWS - 1; r >= 0; r--) {
-        if (occ[r][c]) { top = r; break; }
-      }
+      for (let r = ROWS - 1; r >= 0; r--) { if (occ[r][c]) { top = r; break; } }
       colH[c] = top + 1;
       if (colH[c] > maxH) maxH = colH[c];
       if (top >= 0) {
-        for (let r = 0; r < top; r++) {
-          if (!occ[r][c]) holes++;
-        }
+        for (let r = 0; r < top; r++) { if (!occ[r][c]) holes++; }
       }
     }
-
-    let aggH = 0;
-    let bump = 0;
+    let aggH = 0, bump = 0;
     for (let c = 0; c < COLS; c++) {
       aggH += colH[c];
       if (c > 0) bump += Math.abs(colH[c] - colH[c - 1]);
     }
-
-    const lineBonus =
-      lines === 1 ? 10.5 :
-      lines === 2 ? 23.0 :
-      lines === 3 ? 42.0 :
-      lines >= 4 ? 72.0 : 0;
-
-    return (
-      lineBonus -
-      aggH * 0.52 -
-      holes * 4.5 -
-      bump * 0.34 -
-      (maxH >= 15 ? (maxH - 14) * 7.0 : 0)
-    );
+    const lineBonus = lines === 1 ? 10.5 : lines === 2 ? 23.0 : lines === 3 ? 42.0 : lines >= 4 ? 72.0 : 0;
+    return lineBonus - aggH * 0.52 - holes * 4.5 - bump * 0.34 - (maxH >= 15 ? (maxH - 14) * 7.0 : 0);
   }
 }
 
 export class BreakoutBot {
-  constructor(difficulty = 'normal') {
-    this.setDifficulty(difficulty);
-    this.reset();
-  }
-
-  setDifficulty(diff) {
-    this.cfg = BREAKOUT_DIFF[diff] || BREAKOUT_DIFF.normal;
-  }
-
-  reset() {
-    this.targetX = COLS / 2;
-    this.retargetTimer = 0;
-    this.fusionWait = 0;
-  }
+  constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
+  setDifficulty(diff) { this.cfg = BREAKOUT_DIFF[diff] || BREAKOUT_DIFF.normal; }
+  reset() { this.targetX = COLS / 2; this.retargetTimer = 0; this.fusionWait = 0; }
 
   update(engine, dt) {
     if (engine.status !== 'playing') return;
-
     if (engine.elementSlots.length >= 2) {
       this.fusionWait += dt;
-      if (this.fusionWait >= this.cfg.fusionDelay) {
-        this.fusionWait = 0;
-        engine.triggerFusion();
-      }
-    } else {
-      this.fusionWait = 0;
-    }
+      if (this.fusionWait >= this.cfg.fusionDelay) { this.fusionWait = 0; engine.triggerFusion(); }
+    } else this.fusionWait = 0;
 
     this.retargetTimer -= dt;
     if (this.retargetTimer <= 0) {
       this.retargetTimer = this.cfg.retarget;
       this.targetX = this._chooseTargetX(engine);
     }
-
     engine.setPaddleTargetX(this.targetX, dt, this.cfg.maxSpeed);
   }
 
   _chooseTargetX(engine) {
-    let urgentBall = null;
-    let minTime = Infinity;
+    let urgentBall = null, minTime = Infinity;
     for (const b of engine.balls) {
       if (b.vy > 0.2 && b.y < PADDLE_Y) {
         const t = ((PADDLE_Y - b.y) / b.vy) * (b.isMain ? 0.85 : 1.0);
         if (t < minTime) { minTime = t; urgentBall = b; }
       }
     }
-
     if (urgentBall) {
       const dy = Math.max(0, PADDLE_Y - urgentBall.y);
       let x = urgentBall.x + urgentBall.vx * (dy / Math.max(0.5, urgentBall.vy));
-      while (x < 0 || x > COLS) {
-        if (x < 0) x = -x;
-        if (x > COLS) x = 2 * COLS - x;
-      }
+      while (x < 0 || x > COLS) { if (x < 0) x = -x; if (x > COLS) x = 2 * COLS - x; }
       return x + (Math.random() - 0.5) * this.cfg.jitter * 2 + (Math.random() - 0.5) * 0.55;
     }
-
-    if (this.cfg.chaseItems && engine.powerups && engine.powerups.length > 0) {
-      let bestPu = null;
-      let highestPuY = -1;
-      for (const pu of engine.powerups) {
-        if (pu.y > highestPuY && pu.y < PADDLE_Y + 0.3) {
-          highestPuY = pu.y;
-          bestPu = pu;
-        }
-      }
+    if (this.cfg.chaseItems && engine.powerups.length > 0) {
+      let bestPu = null, hy = -1;
+      for (const pu of engine.powerups) { if (pu.y > hy && pu.y < PADDLE_Y + 0.3) { hy = pu.y; bestPu = pu; } }
       if (bestPu) return bestPu.x;
     }
-
-    if (this.cfg.chaseItems) {
-      let bestGem = null;
-      let highestY = -1;
-      for (const g of engine.gems) {
-        if (g.y > highestY && g.y < PADDLE_Y + 0.3) {
-          highestY = g.y;
-          bestGem = g;
-        }
-      }
+    if (this.cfg.chaseItems && engine.gems.length > 0) {
+      let bestGem = null, hy = -1;
+      for (const g of engine.gems) { if (g.y > hy && g.y < PADDLE_Y + 0.3) { hy = g.y; bestGem = g; } }
       if (bestGem) return bestGem.x;
     }
     if (engine.balls.length > 0) return engine.balls[0].x * 0.65 + (COLS / 2) * 0.35;
     return COLS / 2;
+  }
+}
+
+export class ShooterBot {
+  constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
+  setDifficulty(diff) { this.cfg = SHOOTER_DIFF[diff] || SHOOTER_DIFF.normal; }
+  reset() { this.targetX = COLS / 2; this.targetY = 19.4; this.retargetTimer = 0; this.bombCooldown = 2.0; }
+
+  update(engine, dt) {
+    if (engine.status !== 'playing' || engine.matchup !== 'shooter') return;
+    engine.fireRateScale = this.cfg.fireScale;
+
+    this.bombCooldown = Math.max(0, this.bombCooldown - dt);
+    const stats = engine.getCompleteStats();
+    if (engine.fighter.bombs > 0 && this.bombCooldown <= 0 && stats.height >= this.cfg.bombHeight) {
+      engine.triggerBomb();
+      this.bombCooldown = 4.5;
+    }
+
+    this.retargetTimer -= dt;
+    if (this.retargetTimer <= 0) {
+      this.retargetTimer = this.cfg.retarget;
+      this._chooseTarget(engine);
+    }
+    engine.setFighterTarget(this.targetX, this.targetY, dt, this.cfg.maxSpeed);
+  }
+
+  _chooseTarget(engine) {
+    const f = engine.fighter;
+
+    // 1) Dodge dangerous incoming enemy bullets on Normal/Hard
+    if (this.cfg.dodge) {
+      for (const eb of engine.enemyBullets) {
+        if (eb.y < f.y + 0.5 && eb.y > f.y - 3.6 && Math.abs(eb.x - f.x) < 1.3) {
+          const dodgeDir = eb.x > f.x ? -1 : 1;
+          this.targetX = Math.max(0.8, Math.min(COLS - 0.8, f.x + dodgeDir * 2.4));
+          this.targetY = 19.6;
+          return;
+        }
+      }
+    }
+
+    // 2) Chase falling Raiden weapon crystals / missiles / bombs
+    if (this.cfg.chaseDrops && engine.shooterDrops.length > 0) {
+      let best = null, highestY = 11.5;
+      for (const d of engine.shooterDrops) {
+        if (d.y > highestY && d.y < 21.0) { highestY = d.y; best = d; }
+      }
+      if (best) {
+        this.targetX = best.x;
+        this.targetY = Math.max(15.2, Math.min(20.5, best.y + 0.5));
+        return;
+      }
+    }
+
+    // 3) Target column with lowest/most threatening Complete bricks!
+    let bestCol = Math.floor(COLS / 2);
+    let maxRow = -1;
+    for (let c = 0; c < COLS; c++) {
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (engine.pitGrid[r][c]) {
+          if (r > maxRow || (r === maxRow && Math.abs(c + 0.5 - f.x) < Math.abs(bestCol + 0.5 - f.x))) {
+            maxRow = r;
+            bestCol = c;
+          }
+          break;
+        }
+      }
+    }
+    this.targetX = bestCol + 0.5 + (Math.random() - 0.5) * (this.cfg.dodge ? 0.35 : 1.4);
+    this.targetY = 19.3;
   }
 }

@@ -1,9 +1,10 @@
-// Core Shared Game Engine for 테트리스 x 벽돌깨기 (1P & 2P Local Versus)
-// Includes:
-// - Separated tetrisGrid (clean clears + D2 2-block Domino) & pitGrid (frontline push + hole penetration)
-// - 6 Breakout Power-Up Drops: wide, multi, haste, pierce (timed), shield, laser
-// - 5 Tetris Timed Debuffs on line clears: armor (2-hit guard), ballSlow, paddleSlow, blind, shrink
-// - 4 Elemental Orbs & 10 Fusion Super Balls
+// Core Shared Game Engine for 테트리스 × (벽돌깨기 | 비행슈팅) — 1P & 2P Local Versus
+// Matchups:
+// - matchup === 'breakout': Tetris (Puyo) vs Breakout (BALL x PIT)
+// - matchup === 'shooter' : Tetris (Puyo) vs Fighter Shooter (Raiden style)
+// Shared Win Conditions:
+// - pitGrid Complete bricks reach row >= DEADLINE_ROW (14, i.e., 15 rows high) => TETRIS WINS
+// - pitGrid Complete brick count === 0 (or Tetris Top-Out) => BREAKOUT / SHOOTER WINS
 
 export const COLS = 10;
 export const ROWS = 22;
@@ -110,7 +111,7 @@ export const ELEMENT_INFO = {
   phantom: { name: '유령', short: 'GHOST', color: '#e879f9', glow: '#f0abfc', icon: '👻' },
 };
 
-// Breakout Power-Up Items (6 types!)
+// Breakout Power-Up Items (6 types)
 export const POWERUP_TYPES = ['wide', 'multi', 'haste', 'pierce', 'shield', 'laser'];
 export const POWERUP_INFO = {
   wide: { name: '막대 확장', short: 'WIDE', icon: '↔', color: '#10b981', dur: 10.0 },
@@ -121,14 +122,22 @@ export const POWERUP_INFO = {
   laser: { name: '쌍발 레이저', short: 'LASER', icon: '🔫', color: '#f43f5e', dur: 6.5 },
 };
 
-// Tetris Debuff Skills sent on line clears (5 types!)
+// Raiden Fighter Weapons (color-cycling Red Vulcan / Blue Laser / Purple Plasma)
+export const RAIDEN_WEAPONS = ['vulcan', 'laser', 'plasma'];
+export const RAIDEN_WEAPON_INFO = {
+  vulcan: { name: '발칸 확산탄', short: 'R', icon: '🔴', color: '#ef4444', glow: '#fca5a5' },
+  laser: { name: '블루 레이저', short: 'B', icon: '🔵', color: '#38bdf8', glow: '#bae6fd' },
+  plasma: { name: '플라즈마 빔', short: 'P', icon: '🟣', color: '#c084fc', glow: '#f3e8ff' },
+};
+
+// Tetris Debuff Skills (5 types — works intuitively on BOTH Breakout & Shooter!)
 export const DEBUFF_TYPES = ['armor', 'ballSlow', 'paddleSlow', 'blind', 'shrink'];
 export const DEBUFF_INFO = {
-  armor: { name: '철벽 2타 방어', icon: '🧱', color: '#eab308', dur: 8.0 },
-  ballSlow: { name: '볼 감속', icon: '🐢', color: '#60a5fa', dur: 7.0 },
-  paddleSlow: { name: '막대 감속', icon: '🕸', color: '#a855f7', dur: 6.5 },
-  blind: { name: '암흑 장막', icon: '🌑', color: '#94a3b8', dur: 4.8 },
-  shrink: { name: '막대 축소', icon: '🔻', color: '#ef4444', dur: 7.5 },
+  armor: { name: '철벽 2타 방어', shooterName: '철벽 2타 방어', icon: '🧱', color: '#eab308', dur: 8.0 },
+  ballSlow: { name: '볼 감속', shooterName: '연사 저하', icon: '🐢', color: '#60a5fa', dur: 7.0 },
+  paddleSlow: { name: '막대 감속', shooterName: '기체 감속', icon: '🕸', color: '#a855f7', dur: 6.5 },
+  blind: { name: '암흑 장막', shooterName: '레이더 교란', icon: '🌑', color: '#94a3b8', dur: 4.8 },
+  shrink: { name: '막대 축소', shooterName: '화력 약화', icon: '🔻', color: '#ef4444', dur: 7.5 },
 };
 
 export const FUSION_RECIPES = {
@@ -156,11 +165,17 @@ export function getPieceCells(type, rot, x, y) {
 
 export class GameEngine {
   constructor(options = {}) {
-    this.mode = options.mode || '1p';
-    this.playerSide = options.playerSide || 'tetris';
+    this.mode = options.mode || '1p'; // '1p' | '2p'
+    this.matchup = options.matchup || 'breakout'; // 'breakout' | 'shooter'
+    this.playerSide = options.playerSide || 'tetris'; // 'tetris' | 'attacker' ('breakout' | 'shooter')
     this.difficulty = options.difficulty || 'normal';
     this.onEvent = options.onEvent || (() => {});
     this.reset();
+  }
+
+  // Attacker side identifier ('breakout' or 'shooter')
+  get attackerSide() {
+    return this.matchup;
   }
 
   reset() {
@@ -168,21 +183,24 @@ export class GameEngine {
     this.pitGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
     this.time = 0;
     this.status = 'playing';
-    this.winner = null;
+    this.winner = null; // 'tetris' | 'breakout' | 'shooter'
     this.winReason = '';
 
+    // Initial 4 Complete rows in pitGrid
     for (let r = 0; r < INITIAL_COMPLETE_ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
+        const isTurret = this.matchup === 'shooter' && r === INITIAL_COMPLETE_ROWS - 1 && (c === 2 || c === 7);
         this.pitGrid[r][c] = {
           state: 'complete',
           colorId: (r * 2 + Math.floor(c / 2)) % 8,
-          hp: 1,
-          maxHp: 1,
-          armorHit: 0, // tracks 2-hit guard during Tetris 'armor' debuff
+          hp: this.matchup === 'shooter' ? (isTurret ? 3 : 2) : 1,
+          maxHp: this.matchup === 'shooter' ? (isTurret ? 3 : 2) : 1,
+          armorHit: 0,
           hitFlash: 0,
           squash: 0,
           seed: Math.random(),
-          isOjama: false,
+          isTurret,
+          fireCd: 1.5 + Math.random() * 2.5,
         };
       }
     }
@@ -204,29 +222,44 @@ export class GameEngine {
     this.lineClearFlashes = [];
 
     // Breakout state
-    this.paddle = {
-      x: COLS / 2,
-      w: BASE_PADDLE_W,
-      slowTimer: 0,
-      hitFlash: 0,
-      vx: 0,
-    };
+    this.paddle = { x: COLS / 2, w: BASE_PADDLE_W, slowTimer: 0, hitFlash: 0, vx: 0 };
     this.balls = [];
     this.gems = [];
-    this.powerups = []; // falling Breakout power-up capsules
-    this.lasers = [];   // upward laser bolts from 'laser' buff
+    this.powerups = [];
+    this.lasers = [];
     this.laserCooldown = 0;
 
-    // Active timed buffs (Breakout) & debuffs (from Tetris)
+    // Raiden Shooter state
+    this.fighter = {
+      x: COLS / 2,
+      y: 19.4,
+      r: 0.44,
+      weapon: 'vulcan', // 'vulcan' | 'laser' | 'plasma'
+      weaponLv: 1,      // 1..4
+      missileLv: 0,     // 0..2
+      bombs: 1,         // max 4 (earn more from B drops!)
+      fireTimer: 0,
+      missileTimer: 0,
+      invulnTimer: 0,
+      vx: 0,
+      vy: 0,
+      tilt: 0,          // -1..1 visual wing banking
+    };
+    this.playerShots = [];   // vulcan bullets, blue lasers, plasma bolts, homing missiles
+    this.enemyBullets = [];  // turret bullets fired downward in shooter mode
+    this.shooterDrops = [];  // Raiden color-cycling weapon crystals, M missiles, B bombs
+    this.bombFlash = 0;      // screen flash for Raiden Mega Bomb
+    this.bombsUsed = 0;
+    this.fireRateScale = 1.0; // bots on Easy reduce fire rate
+
+    // Active timed buffs & debuffs
     this.effects = {
-      // Breakout Buffs
       wide: 0,
       haste: 0,
       pierce: 0,
       shield: 0,
       shieldSaves: 0,
       laser: 0,
-      // Tetris Debuffs
       armor: 0,
       ballSlow: 0,
       paddleSlow: 0,
@@ -247,18 +280,33 @@ export class GameEngine {
     this.debuffsSent = 0;
     this.ballIdSeq = 1;
 
-    // Visual FX
+    // Visual FX & Intuitive Cross-Board Action Feed
     this.particles = [];
     this.popups = [];
     this.lightningArcs = [];
     this.shockwaves = [];
     this.shakeTetris = 0;
     this.shakePit = 0;
+    this.pitPushAnim = 0; // smooth downward slam animation offset in cells!
     this.suddenDeathLevel = 0;
+    this.actionFeed = []; // recent cross-board interaction banners
 
     this._spawnNextPiece();
-    this._spawnMainBall(false, -0.25);
-    this._spawnCompanionBall(0.28);
+    if (this.matchup === 'breakout') {
+      this._spawnMainBall(false, -0.25);
+      this._spawnCompanionBall(0.28);
+    }
+    this._pushFeed(
+      this.matchup === 'shooter'
+        ? '⚔ 전투 개시! 테트리스 15줄 돌파 vs 비행슈팅 0개 격파'
+        : '⚔ 전투 개시! 테트리스 15줄 돌파 vs 벽돌깨기 0개 파괴',
+      '#facc15'
+    );
+  }
+
+  _pushFeed(text, color = '#e2e8f0') {
+    this.actionFeed.unshift({ text, color, time: this.time });
+    if (this.actionFeed.length > 2) this.actionFeed.pop();
   }
 
   _drawFromBag() {
@@ -294,9 +342,9 @@ export class GameEngine {
     return 1.0 + Math.min(0.55, (this.time - 75) / 140);
   }
 
-  // Returns list of currently active timed buffs & debuffs for HUD display
   getActiveEffectsList() {
     const list = [];
+    const isShooter = this.matchup === 'shooter';
     for (const k of ['wide', 'haste', 'pierce', 'shield', 'laser']) {
       if (this.effects[k] > 0) {
         const info = POWERUP_INFO[k];
@@ -306,13 +354,20 @@ export class GameEngine {
     for (const k of DEBUFF_TYPES) {
       if (this.effects[k] > 0) {
         const info = DEBUFF_INFO[k];
-        list.push({ id: k, kind: 'debuff', icon: info.icon, name: info.name, color: info.color, time: this.effects[k] });
+        list.push({
+          id: k,
+          kind: 'debuff',
+          icon: info.icon,
+          name: isShooter ? info.shooterName : info.name,
+          color: info.color,
+          time: this.effects[k],
+        });
       }
     }
     return list;
   }
 
-  // --- Tetris Core ---
+  // ==================== TETRIS CORE ====================
   isValidPosition(type, rot, x, y) {
     const cells = getPieceCells(type, rot, x, y);
     for (const [cx, cy] of cells) {
@@ -345,7 +400,7 @@ export class GameEngine {
       if (this.isValidPosition(type, 0, spawnX, spawnY + 1)) {
         this.activePiece.y = spawnY + 1;
       } else {
-        this._endGame('breakout', '테트리스 진영 천장 초과 (TOP OUT!)');
+        this._endGame(this.attackerSide, '테트리스 진영 천장 초과 (TOP OUT!)');
       }
     }
   }
@@ -458,31 +513,30 @@ export class GameEngine {
   }
 
   _triggerTetrisDebuffs(count, bonusDur, puyoPopY, frontY) {
-    // Pick unique random debuffs from DEBUFF_TYPES (preferring ones not currently active)
     const inactive = DEBUFF_TYPES.filter((d) => this.effects[d] <= 0.5);
     const pool = inactive.length >= count ? [...inactive] : [...DEBUFF_TYPES];
     const applied = [];
+    const isShooter = this.matchup === 'shooter';
 
     for (let i = 0; i < count && pool.length > 0; i++) {
       const idx = Math.floor(Math.random() * pool.length);
       const debuff = pool.splice(idx, 1)[0];
       const info = DEBUFF_INFO[debuff];
       this.effects[debuff] = Math.max(this.effects[debuff], info.dur + bonusDur);
-
-      // Opposing buff cancellations for tactical counterplay!
       if (debuff === 'shrink') this.effects.wide = 0;
       if (debuff === 'ballSlow') this.effects.haste = 0;
-
-      applied.push(info);
+      applied.push({ ...info, displayName: isShooter ? info.shooterName : info.name });
       this.debuffsSent++;
     }
 
     if (applied.length > 0) {
-      const text = applied.map((a) => `${a.icon} ${a.name}!`).join(' + ');
-      this._spawnPopup(COLS / 2, Math.min(18, puyoPopY + 1.1), `방해: ${text}`, applied[0].color, 'puyo', 1.05);
+      const text = applied.map((a) => `${a.icon}${a.displayName}`).join(' + ');
+      this._spawnPopup(COLS / 2, Math.min(18, puyoPopY + 1.1), `방해: ${text}`, applied[0].color, 'puyo', 1.02);
       this._spawnPopup(COLS / 2, Math.min(PADDLE_Y - 2, frontY + 1.3), `디버프! ${text}`, applied[0].color, 'pit', 1.12);
       this.onEvent({ type: 'debuff', debuffs: applied });
+      return text;
     }
+    return '';
   }
 
   _resolveLineCompletions() {
@@ -498,7 +552,6 @@ export class GameEngine {
     this.tetrisLinesTotal += k;
 
     const clearedColorRows = clearedRows.map((r) => this.tetrisGrid[r].map((cell) => cell.colorId));
-
     for (const r of clearedRows) {
       this.lineClearFlashes.push({ r, alpha: 1.0 });
       for (let c = 0; c < COLS; c++) this._spawnParticles(c + 0.5, r + 0.5, '#ffbe0b', 3, 'puyo');
@@ -517,15 +570,26 @@ export class GameEngine {
     const nextPit = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
     for (let r = 0; r < ROWS - k; r++) nextPit[r + k] = this.pitGrid[r];
 
+    const isShooter = this.matchup === 'shooter';
     for (let i = 0; i < k; i++) {
       const colors = clearedColorRows[i];
       for (let c = 0; c < COLS; c++) {
-        let hp = 1;
-        let isOjama = false;
-        if (k === 2) hp = (c + i) % 3 === 0 ? 2 : 1;
-        else if (k === 3) { hp = (c + i) % 2 === 0 ? 2 : 1; isOjama = c % 3 === 1; }
-        else if (k >= 4) { hp = i === 0 ? 3 : 2; isOjama = true; }
-        if (this.tetrisChain >= 3 && hp < 3 && (c + i) % 3 === 0) hp++;
+        // Shooter has free aiming so fortress bricks are armored (HP 3~6) for balanced tug-of-war!
+        let hp = isShooter ? 3 : 1;
+        let isTurret = false;
+        if (k === 2) {
+          hp = isShooter ? ((c + i) % 2 === 0 ? 4 : 3) : ((c + i) % 3 === 0 ? 2 : 1);
+          if (isShooter && (c === 2 || c === 7)) isTurret = true;
+        } else if (k === 3) {
+          hp = isShooter ? ((c + i) % 2 === 0 ? 5 : 4) : ((c + i) % 2 === 0 ? 2 : 1);
+          if (isShooter && c % 3 === 1) isTurret = true;
+        } else if (k >= 4) {
+          hp = isShooter ? (i === 0 ? 6 : 5) : (i === 0 ? 3 : 2);
+          if (isShooter && c % 2 === 0) isTurret = true;
+        } else if (isShooter && c === Math.floor(Math.random() * COLS)) {
+          isTurret = true;
+        }
+        if (this.tetrisChain >= 3 && (c + i) % 3 === 0) hp += isShooter ? 2 : 1;
 
         nextPit[i][c] = {
           state: 'complete',
@@ -536,53 +600,66 @@ export class GameEngine {
           hitFlash: 0.5,
           squash: 1.0,
           seed: Math.random(),
-          isOjama,
+          isTurret,
+          fireCd: 1.4 + Math.random() * 2.2,
         };
       }
     }
     this.pitGrid = nextPit;
+    this.pitPushAnim = Math.min(2.5, this.pitPushAnim + k);
 
-    for (const b of this.balls) {
-      if (b.y < DEADLINE_ROW + 2) b.y = Math.min(PADDLE_Y - 1.0, b.y + k);
+    if (this.matchup === 'breakout') {
+      for (const b of this.balls) {
+        if (b.y < DEADLINE_ROW + 2) b.y = Math.min(PADDLE_Y - 1.0, b.y + k);
+      }
+      this._ejectOverlappingBalls();
     }
-    this._ejectOverlappingBalls();
 
     if (this.tetrisChain >= 2) this._repairRandomHoles(Math.min(this.tetrisChain - 1, 3));
 
     const stats = this.getCompleteStats();
     const frontY = Math.max(1, stats.height);
     const puyoPopY = Math.max(2, clearedRows[clearedRows.length - 1] + 1);
+    let debuffText = '';
 
-    // Trigger Tetris Timed Debuffs!
     if (k === 1) {
       if (this.tetrisChain >= 2 || Math.random() < 0.65) {
-        this._triggerTetrisDebuffs(1, 0, puyoPopY, frontY);
+        debuffText = this._triggerTetrisDebuffs(1, 0, puyoPopY, frontY);
       }
-      const label = this.tetrisChain >= 2 ? `${this.tetrisChain} CHAIN! (+1줄)` : 'LINE PUSH! (+1줄)';
+      const label = this.tetrisChain >= 2 ? `${this.tetrisChain} CHAIN! (+1줄)` : '적 전선 +1줄!';
       this._spawnPopup(COLS / 2, puyoPopY, label, this.tetrisChain >= 2 ? '#ffbe0b' : '#2ec4b6', 'puyo', 1.0);
       this.shakePit = Math.max(this.shakePit, 0.16);
     } else if (k === 2) {
-      this._triggerTetrisDebuffs(1, 1.5, puyoPopY, frontY);
-      this._spawnPopup(COLS / 2, puyoPopY, 'DOUBLE! (+2줄)', '#ffbe0b', 'puyo', 1.12);
+      debuffText = this._triggerTetrisDebuffs(1, 1.5, puyoPopY, frontY);
+      this._spawnPopup(COLS / 2, puyoPopY, 'DOUBLE! (+2줄 투하)', '#ffbe0b', 'puyo', 1.12);
       this.shakePit = Math.max(this.shakePit, 0.24);
     } else if (k === 3) {
-      this._triggerTetrisDebuffs(2, 1.0, puyoPopY, frontY);
-      this._spawnPopup(COLS / 2, puyoPopY, 'TRIPLE! (+3줄)', '#f59e0b', 'puyo', 1.2);
+      debuffText = this._triggerTetrisDebuffs(2, 1.0, puyoPopY, frontY);
+      this._spawnPopup(COLS / 2, puyoPopY, 'TRIPLE! (+3줄 투하)', '#f59e0b', 'puyo', 1.2);
       this.shakePit = Math.max(this.shakePit, 0.4);
     } else {
-      // 4-line TETRIS FEVER: 2 strong debuffs + Repel Shockwave!
-      this._triggerTetrisDebuffs(2, 2.0, puyoPopY, frontY);
-      for (const b of this.balls) {
-        if (b.y < stats.height + 1.5) {
-          b.y = Math.min(PADDLE_Y - 1.5, stats.height + 1.2);
-          b.vy = Math.abs(b.vy);
+      debuffText = this._triggerTetrisDebuffs(2, 2.0, puyoPopY, frontY);
+      if (this.matchup === 'breakout') {
+        for (const b of this.balls) {
+          if (b.y < stats.height + 1.5) {
+            b.y = Math.min(PADDLE_Y - 1.5, stats.height + 1.2);
+            b.vy = Math.abs(b.vy);
+          }
         }
+      } else {
+        // In Shooter mode, 4-line Tetris also fires a spread barrage from front bricks!
+        this._spawnEnemyBarrage(Math.min(frontY, 12), 5);
       }
       this.shockwaves.push({ x: COLS / 2, y: frontY, r: 0.5, maxR: 8.5, alpha: 1, color: '#ffbe0b', view: 'pit' });
       this.shakeTetris = 0.45;
       this.shakePit = 0.7;
       this._spawnPopup(COLS / 2, puyoPopY, 'TETRIS FEVER!! (+4줄)', '#ff4d6d', 'puyo', 1.38);
     }
+
+    this._pushFeed(
+      `🟢 테트리스 +${k}줄 투하${debuffText ? ` → ${debuffText}` : ''}`,
+      k >= 3 ? '#ffbe0b' : '#38bdf8'
+    );
 
     for (let c = 0; c < COLS; c++) {
       this._spawnParticles(c + 0.5, Math.max(0.5, frontY - 0.5), '#ffbe0b', 3, 'pit');
@@ -604,19 +681,21 @@ export class GameEngine {
         if (this.pitGrid[r][c] === null) holes.push([r, c]);
       }
     }
+    const baseHp = this.matchup === 'shooter' ? 2 : 1;
     for (let i = 0; i < count && holes.length > 0; i++) {
       const idx = Math.floor(Math.random() * holes.length);
       const [r, c] = holes.splice(idx, 1)[0];
       this.pitGrid[r][c] = {
         state: 'complete',
         colorId: (r + c) % 8,
-        hp: 1,
-        maxHp: 1,
+        hp: baseHp,
+        maxHp: baseHp,
         armorHit: 0,
         hitFlash: 0.6,
         squash: 1.0,
         seed: Math.random(),
-        isOjama: false,
+        isTurret: false,
+        fireCd: 2.0,
       };
       this._spawnParticles(c + 0.5, r + 0.5, '#2ec4b6', 6, 'pit');
     }
@@ -635,7 +714,7 @@ export class GameEngine {
     }
   }
 
-  // --- Breakout Core ---
+  // ==================== BREAKOUT CONTROLS ====================
   _getPaddleSpeedFactor() {
     return this.effects.paddleSlow > 0 ? 0.48 : 1.0;
   }
@@ -671,6 +750,223 @@ export class GameEngine {
     this.paddle.x = clamped;
   }
 
+  // ==================== RAIDEN FIGHTER CONTROLS ====================
+  moveFighterByDir(dx, dy, dt, speed = 15.0) {
+    if (this.status !== 'playing') return;
+    const mag = Math.hypot(dx, dy);
+    const nx = mag > 0 ? dx / mag : 0;
+    const ny = mag > 0 ? dy / mag : 0;
+    const effSpd = speed * this._getPaddleSpeedFactor();
+    const f = this.fighter;
+    const nextX = Math.max(0.55, Math.min(COLS - 0.55, f.x + nx * effSpd * dt));
+    const nextY = Math.max(DEADLINE_ROW + 0.6, Math.min(ROWS - 0.65, f.y + ny * effSpd * dt));
+    f.vx = (nextX - f.x) / Math.max(dt, 0.001);
+    f.vy = (nextY - f.y) / Math.max(dt, 0.001);
+    f.x = nextX;
+    f.y = nextY;
+  }
+
+  setFighterTarget(tx, ty, dt, maxSpeed = 30.0) {
+    if (this.status !== 'playing') return;
+    const f = this.fighter;
+    const cx = Math.max(0.55, Math.min(COLS - 0.55, tx));
+    const cy = Math.max(DEADLINE_ROW + 0.6, Math.min(ROWS - 0.65, ty));
+    const dx = cx - f.x;
+    const dy = cy - f.y;
+    const dist = Math.hypot(dx, dy);
+    const step = maxSpeed * this._getPaddleSpeedFactor() * dt;
+    if (dist <= step || dist < 0.001) {
+      f.vx = dx / Math.max(dt, 0.001);
+      f.vy = dy / Math.max(dt, 0.001);
+      f.x = cx;
+      f.y = cy;
+    } else {
+      f.vx = (dx / dist) * maxSpeed * this._getPaddleSpeedFactor();
+      f.vy = (dy / dist) * maxSpeed * this._getPaddleSpeedFactor();
+      f.x += (dx / dist) * step;
+      f.y += (dy / dist) * step;
+    }
+  }
+
+  triggerBomb() {
+    if (this.status !== 'playing' || this.matchup !== 'shooter') return false;
+    if (this.fighter.bombs <= 0) return false;
+    this.fighter.bombs--;
+    this.bombsUsed++;
+    this.bombFlash = 1.0;
+    this.shakePit = 0.85;
+    this.shakeTetris = 0.3;
+
+    // Clear all enemy bullets!
+    for (const eb of this.enemyBullets) {
+      this._spawnParticles(eb.x, eb.y, '#fbbf24', 4, 'pit');
+    }
+    this.enemyBullets = [];
+
+    // Screen-wide nuclear blast shockwaves + 2~3 damage to every Complete brick!
+    this.shockwaves.push({ x: this.fighter.x, y: this.fighter.y - 3, r: 0.5, maxR: 15, alpha: 1.0, color: '#ff5722', view: 'pit' });
+    this.shockwaves.push({ x: COLS / 2, y: 6, r: 0.4, maxR: 12, alpha: 0.9, color: '#facc15', view: 'pit' });
+
+    let destroyed = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (this.pitGrid[r][c]) {
+          if (this._damageBrick(r, c, 2, '#ff5722', true)) destroyed++;
+        }
+      }
+    }
+
+    this._spawnPopup(COLS / 2, 10, `💣 MEGA BOMB! (${destroyed}개 격파)`, '#facc15', 'pit', 1.45);
+    this._pushFeed(`✈️ 비행슈팅 💣 메가 폭탄! 벽돌 ${destroyed}개 격파`, '#fb923c');
+    this.onEvent({ type: 'bomb_blast', destroyed });
+    return true;
+  }
+
+  _fireRaidenMainWeapon() {
+    const f = this.fighter;
+    const lv = this.effects.shrink > 0 ? Math.max(1, f.weaponLv - 1) : f.weaponLv;
+    const x = f.x;
+    const y = f.y - 0.55;
+
+    if (f.weapon === 'vulcan') {
+      // Deliberate Raiden Red Vulcan spread fan (slower bullet speed 10.5 cells/s!)
+      const patterns = {
+        1: [0],
+        2: [-0.08, 0.08],
+        3: [-0.18, 0, 0.18],
+        4: [-0.26, -0.09, 0.09, 0.26],
+      };
+      const angles = patterns[lv] || patterns[1];
+      const spd = 10.5;
+      for (const a of angles) {
+        this.playerShots.push({
+          kind: 'vulcan',
+          x: x + a * 0.7,
+          y,
+          vx: Math.sin(a) * spd,
+          vy: -Math.cos(a) * spd,
+          dmg: 1,
+          pierce: 0,
+          color: '#ef4444',
+          r: 0.17,
+        });
+      }
+      this.onEvent({ type: 'vulcan_fire' });
+    } else if (f.weapon === 'laser') {
+      // Blue piercing laser beams (deliberate speed 14.5 cells/s)
+      const offsets = lv === 1 ? [0] : lv === 2 ? [-0.20, 0.20] : lv === 3 ? [-0.28, 0, 0.28] : [-0.36, -0.12, 0.12, 0.36];
+      for (const ox of offsets) {
+        this.playerShots.push({
+          kind: 'laser',
+          x: x + ox,
+          y,
+          vx: 0,
+          vy: -14.5,
+          dmg: lv >= 3 ? 2 : 1,
+          pierce: lv >= 2 ? 1 : 0,
+          color: '#38bdf8',
+          r: 0.15 + lv * 0.02,
+        });
+      }
+      this.onEvent({ type: 'blue_laser_fire' });
+    } else {
+      // Purple Homing Plasma Whip bolts (graceful curving speed 9.5 cells/s)
+      const count = lv <= 2 ? 1 : 2;
+      for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) / 2) * 0.5;
+        this.playerShots.push({
+          kind: 'plasma',
+          x: x + spread * 0.4,
+          y,
+          vx: spread * 2.5,
+          vy: -9.5,
+          dmg: lv >= 2 ? 2 : 1,
+          pierce: 0,
+          color: '#c084fc',
+          r: 0.21,
+          homing: 10.0 + lv * 2.5,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+      this.onEvent({ type: 'plasma_fire' });
+    }
+  }
+
+  _fireRaidenMissiles() {
+    const f = this.fighter;
+    if (f.missileLv <= 0) return;
+    const offsets = f.missileLv >= 2 ? [-0.52, 0, 0.52] : [-0.42, 0.42];
+    for (const ox of offsets) {
+      this.playerShots.push({
+        kind: 'missile',
+        x: f.x + ox,
+        y: f.y,
+        vx: ox * 1.8,
+        vy: -7.5,
+        dmg: 2,
+        pierce: 0,
+        color: '#f59e0b',
+        r: 0.22,
+        homing: 12.0,
+        splash: true,
+      });
+    }
+  }
+
+  _spawnEnemyBarrage(y, count) {
+    for (let i = 0; i < count; i++) {
+      const spread = (i - (count - 1) / 2) * 0.24;
+      const spd = 6.5;
+      this.enemyBullets.push({
+        x: COLS / 2 + (i - (count - 1) / 2) * 1.1,
+        y: Math.min(DEADLINE_ROW, y),
+        vx: Math.sin(spread) * spd,
+        vy: Math.cos(spread) * spd,
+        r: 0.21,
+      });
+    }
+  }
+
+  _collectShooterDrop(drop) {
+    const f = this.fighter;
+    this.itemsCollected++;
+    if (drop.kind === 'weapon') {
+      const targetWeapon = drop.weapon;
+      const info = RAIDEN_WEAPON_INFO[targetWeapon];
+      if (f.weapon === targetWeapon) {
+        f.weaponLv = Math.min(4, f.weaponLv + 1);
+        this._spawnPopup(f.x, f.y - 1.0, `${info.icon} ${info.name} Lv.${f.weaponLv}!`, info.color, 'pit', 1.15);
+      } else {
+        f.weapon = targetWeapon;
+        this._spawnPopup(f.x, f.y - 1.0, `${info.icon} ${info.name} 장착!`, info.color, 'pit', 1.15);
+      }
+      this._spawnParticles(f.x, f.y, info.color, 10, 'pit');
+      this.onEvent({ type: 'powerup' });
+    } else if (drop.kind === 'missile') {
+      f.missileLv = Math.min(2, f.missileLv + 1);
+      this._spawnPopup(f.x, f.y - 1.0, `🚀 유도 미사일 Lv.${f.missileLv}!`, '#f59e0b', 'pit', 1.15);
+      this._spawnParticles(f.x, f.y, '#f59e0b', 10, 'pit');
+      this.onEvent({ type: 'powerup' });
+    } else if (drop.kind === 'bomb') {
+      f.bombs = Math.min(4, f.bombs + 1);
+      this._spawnPopup(f.x, f.y - 1.0, `💣 메가 폭탄 +1 (${f.bombs})`, '#f43f5e', 'pit', 1.15);
+      this._spawnParticles(f.x, f.y, '#f43f5e', 10, 'pit');
+      this.onEvent({ type: 'powerup' });
+    }
+  }
+
+  _hitFighter() {
+    const f = this.fighter;
+    if (f.invulnTimer > 0) return;
+    f.invulnTimer = 2.0;
+    f.weaponLv = Math.max(1, f.weaponLv - 1);
+    this.shakePit = 0.55;
+    this._spawnParticles(f.x, f.y, '#ef4444', 18, 'pit');
+    this._spawnPopup(f.x, f.y - 1.0, '💥 피격! 무기 Lv -1', '#ef4444', 'pit', 1.15);
+    this.onEvent({ type: 'fighter_hit' });
+  }
+
+  // ==================== BREAKOUT BALLS / ITEMS / FUSION ====================
   _spawnMainBall(withPenalty = false, angleOffset = null) {
     const offset = angleOffset !== null ? angleOffset : (Math.random() - 0.5) * 0.6;
     const angle = (-Math.PI / 2) + offset;
@@ -743,37 +1039,24 @@ export class GameEngine {
     this.itemsCollected++;
     this._spawnParticles(pu.x, PADDLE_Y, info.color, 12, 'pit');
     this._spawnPopup(pu.x, PADDLE_Y - 1.1, `${info.icon} ${info.name}!`, info.color, 'pit', 1.15);
+    this._pushFeed(`🔥 벽돌깨기 아이템 획득: ${info.icon} ${info.name}`, info.color);
     this.onEvent({ type: 'powerup', powerup: pu.type });
 
     switch (pu.type) {
-      case 'wide':
-        this.effects.shrink = 0; // cleanse shrink debuff!
-        this.effects.wide = info.dur;
-        break;
+      case 'wide': this.effects.shrink = 0; this.effects.wide = info.dur; break;
       case 'multi':
         this._spawnBabyBall(this.paddle.x - 0.3, PADDLE_Y - 0.6, this.activeImbue);
         this._spawnBabyBall(this.paddle.x + 0.3, PADDLE_Y - 0.6, this.activeImbue);
         break;
-      case 'haste':
-        this.effects.ballSlow = 0; // cleanse ballSlow debuff!
-        this.effects.haste = info.dur;
-        break;
-      case 'pierce':
-        this.effects.pierce = info.dur;
-        break;
-      case 'shield':
-        this.effects.shield = info.dur;
-        this.effects.shieldSaves = 3;
-        break;
-      case 'laser':
-        this.effects.laser = info.dur;
-        this.laserCooldown = 0.05;
-        break;
+      case 'haste': this.effects.ballSlow = 0; this.effects.haste = info.dur; break;
+      case 'pierce': this.effects.pierce = info.dur; break;
+      case 'shield': this.effects.shield = info.dur; this.effects.shieldSaves = 3; break;
+      case 'laser': this.effects.laser = info.dur; this.laserCooldown = 0.05; break;
     }
   }
 
   triggerFusion() {
-    if (this.status !== 'playing' || this.elementSlots.length < 2) return false;
+    if (this.status !== 'playing' || this.matchup !== 'breakout' || this.elementSlots.length < 2) return false;
     const [e1, e2] = this.elementSlots;
     const recipe = getFusionRecipe(e1, e2);
     this.elementSlots = [];
@@ -805,6 +1088,7 @@ export class GameEngine {
     this.shockwaves.push({ x: this.paddle.x, y: PADDLE_Y - 0.3, r: 0.3, maxR: 4.0, alpha: 1, color: recipe.color, view: 'pit' });
     this.shakePit = Math.max(this.shakePit, 0.35);
     this._spawnPopup(this.paddle.x, PADDLE_Y - 1.4, `FUSION: ${recipe.name}!`, recipe.color, 'pit', 1.2);
+    this._pushFeed(`🔥 벽돌깨기 퓨전 발동: ⚡ ${recipe.name}!`, recipe.color);
     this.onEvent({ type: 'fusion', recipe });
     return true;
   }
@@ -835,50 +1119,63 @@ export class GameEngine {
     const cell = this.pitGrid[r][c];
     if (!cell) return false;
 
-    // Tetris 'armor' debuff (2-hit guard!): first hit absorbs 1 damage & flashes GUARD!
     if (!ignoreArmor && this.effects.armor > 0 && dmg === 1) {
       if (cell.armorHit < 1) {
         cell.armorHit = 1;
         cell.hitFlash = 0.85;
-        this._spawnPopup(c + 0.5, r + 0.5, '방어!', '#eab308', 'pit', 0.78);
-        this._spawnParticles(c + 0.5, r + 0.5, '#eab308', 4, 'pit');
+        this._spawnPopup(c + 0.5, r + 0.5, '방어!', '#eab308', 'pit', 0.76);
+        this._spawnParticles(c + 0.5, r + 0.5, '#eab308', 3, 'pit');
         this.onEvent({ type: 'brick_hit', r, c, hp: cell.hp });
         return false;
       } else {
-        cell.armorHit = 0; // 2nd hit breaks through!
+        cell.armorHit = 0;
       }
     }
 
     cell.hp -= dmg;
     cell.hitFlash = 1.0;
 
-    this._spawnPopup(c + 0.5, r + 0.5, `-${dmg}`, sourceColor, 'pit', 0.85);
-    this._spawnParticles(c + 0.5, r + 0.5, sourceColor, cell.hp <= 0 ? 10 : 4, 'pit');
+    if (this.matchup === 'breakout' || cell.hp <= 0 || dmg >= 2) {
+      this._spawnPopup(c + 0.5, r + 0.5, `-${dmg}`, sourceColor, 'pit', 0.82);
+    }
+    this._spawnParticles(c + 0.5, r + 0.5, sourceColor, cell.hp <= 0 ? 10 : 3, 'pit');
 
     if (cell.hp <= 0) {
       this.pitGrid[r][c] = null;
       this.bricksBrokenTotal++;
       this.onEvent({ type: 'brick_break', r, c });
 
-      // Drop Power-Up Capsule (16% normal, 55% armored)
-      if (this.powerups.length < 3 && (cell.maxHp >= 3 ? Math.random() < 0.55 : Math.random() < 0.16)) {
-        const type = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
-        this.powerups.push({
-          x: c + 0.5,
-          y: r + 0.5,
-          vy: 4.7,
-          type,
-          phase: Math.random() * Math.PI * 2,
-        });
-      } else if (cell.maxHp >= 2 || Math.random() < 0.55) {
-        this.gems.push({
-          x: c + 0.5,
-          y: r + 0.5,
-          vy: 5.8 + Math.random() * 1.5,
-          value: cell.maxHp >= 2 ? 2 : 1,
-          color: cell.maxHp >= 2 ? '#facc15' : '#38bdf8',
-          phase: Math.random() * Math.PI * 2,
-        });
+      if (this.matchup === 'breakout') {
+        if (this.powerups.length < 3 && (cell.maxHp >= 3 ? Math.random() < 0.55 : Math.random() < 0.16)) {
+          const type = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+          this.powerups.push({ x: c + 0.5, y: r + 0.5, vy: 4.7, type, phase: Math.random() * Math.PI * 2 });
+        } else if (cell.maxHp >= 2 || Math.random() < 0.55) {
+          this.gems.push({
+            x: c + 0.5, y: r + 0.5, vy: 5.8 + Math.random() * 1.5,
+            value: cell.maxHp >= 2 ? 2 : 1,
+            color: cell.maxHp >= 2 ? '#facc15' : '#38bdf8',
+            phase: Math.random() * Math.PI * 2,
+          });
+        }
+      } else {
+        // Raiden Shooter Drops (color-cycling weapon crystal / Missile / Bomb!)
+        if (this.shooterDrops.length < 4 && (cell.isTurret ? Math.random() < 0.65 : Math.random() < 0.14)) {
+          const roll = Math.random();
+          if (roll < 0.60) {
+            const wIdx = Math.floor(Math.random() * RAIDEN_WEAPONS.length);
+            this.shooterDrops.push({
+              kind: 'weapon',
+              weaponIdx: wIdx,
+              weapon: RAIDEN_WEAPONS[wIdx],
+              cycleTimer: 2.1,
+              x: c + 0.5, y: r + 0.5, vy: 3.9, phase: Math.random() * Math.PI * 2,
+            });
+          } else if (roll < 0.84) {
+            this.shooterDrops.push({ kind: 'missile', x: c + 0.5, y: r + 0.5, vy: 4.1, phase: Math.random() * Math.PI * 2 });
+          } else {
+            this.shooterDrops.push({ kind: 'bomb', x: c + 0.5, y: r + 0.5, vy: 4.1, phase: Math.random() * Math.PI * 2 });
+          }
+        }
       }
       return true;
     } else {
@@ -898,16 +1195,12 @@ export class GameEngine {
       ball.elementCharges = (ball.elementCharges || 1) - 1;
       if (ball.elementCharges <= 0) ball.element = null;
     }
-
     if (!ball.fusion) return;
     switch (ball.fusion) {
       case 'inferno': this._explodeArea(hitR, hitC, 2, 1, 1, '#ff3d00'); break;
       case 'thunderstorm': this._chainLightning(hitR, hitC, 5, 1, '#0ea5e9'); break;
       case 'swarm_nova':
-        if (ball.splitCharges > 0) {
-          ball.splitCharges--;
-          for (let i = 0; i < 3; i++) this._spawnBabyBall(ball.x, ball.y, null);
-        }
+        if (ball.splitCharges > 0) { ball.splitCharges--; for (let i = 0; i < 3; i++) this._spawnBabyBall(ball.x, ball.y, null); }
         break;
       case 'plasma_storm':
         this._explodeArea(hitR, hitC, 1, 1, 1, '#facc15');
@@ -915,28 +1208,16 @@ export class GameEngine {
         break;
       case 'cluster_bomb':
         this._explodeArea(hitR, hitC, 1, 1, 1, '#fb923c');
-        if (ball.splitCharges > 0) {
-          ball.splitCharges--;
-          this._spawnBabyBall(ball.x, ball.y, 'fire');
-          this._spawnBabyBall(ball.x, ball.y, 'fire');
-        }
+        if (ball.splitCharges > 0) { ball.splitCharges--; this._spawnBabyBall(ball.x, ball.y, 'fire'); this._spawnBabyBall(ball.x, ball.y, 'fire'); }
         break;
       case 'magma_drill': this._explodeArea(hitR, hitC, 1, 1, 1, '#f43f5e'); break;
       case 'arc_swarm':
         this._chainLightning(hitR, hitC, 2, 1, '#2dd4bf');
-        if (ball.splitCharges > 0) {
-          ball.splitCharges--;
-          this._spawnBabyBall(ball.x, ball.y, 'lightning');
-          this._spawnBabyBall(ball.x, ball.y, 'lightning');
-        }
+        if (ball.splitCharges > 0) { ball.splitCharges--; this._spawnBabyBall(ball.x, ball.y, 'lightning'); this._spawnBabyBall(ball.x, ball.y, 'lightning'); }
         break;
       case 'holy_laser': this._chainLightning(hitR, hitC, 3, 1, '#fef08a'); break;
       case 'ghost_volley':
-        if (ball.splitCharges > 0) {
-          ball.splitCharges--;
-          this._spawnBabyBall(ball.x, ball.y, null);
-          this._spawnBabyBall(ball.x, ball.y, null);
-        }
+        if (ball.splitCharges > 0) { ball.splitCharges--; this._spawnBabyBall(ball.x, ball.y, null); this._spawnBabyBall(ball.x, ball.y, null); }
         break;
     }
   }
@@ -996,24 +1277,19 @@ export class GameEngine {
     }
   }
 
-  // --- Main Fixed-Timestep Update ---
+  // ==================== MAIN FIXED-TIMESTEP UPDATE ====================
   step(dt) {
     if (this.status !== 'playing') return;
     this.time += dt;
     const speedMult = this.getSpeedMultiplier();
     this.suddenDeathLevel = this.time >= 75 ? Math.min(3, Math.floor((this.time - 75) / 30) + 1) : 0;
 
-    // Tick active buffs & debuffs
     for (const k of ['wide', 'haste', 'pierce', 'shield', 'laser', 'armor', 'ballSlow', 'paddleSlow', 'blind', 'shrink']) {
       if (this.effects[k] > 0) this.effects[k] = Math.max(0, this.effects[k] - dt);
     }
     this.paddle.slowTimer = this.effects.paddleSlow;
-
-    // Smoothly interpolate paddle width (wide / shrink / base)
-    const targetW = this._getTargetPaddleWidth();
-    this.paddle.w += (targetW - this.paddle.w) * Math.min(1, dt * 10);
-    const halfW = this.paddle.w / 2;
-    this.paddle.x = Math.max(halfW, Math.min(COLS - halfW, this.paddle.x));
+    this.pitPushAnim = Math.max(0, this.pitPushAnim - dt * 7.0);
+    this.bombFlash = Math.max(0, this.bombFlash - dt * 2.8);
 
     if (this.tetrisChainTimer > 0) {
       this.tetrisChainTimer -= dt;
@@ -1070,7 +1346,56 @@ export class GameEngine {
       }
     }
 
-    // 2) Reload timers for main & companion orbs
+    const prevCompleteHeight = this.getCompleteStats().height;
+
+    if (this.matchup === 'breakout') {
+      this._stepBreakout(dt, speedMult);
+    } else {
+      this._stepShooter(dt, speedMult);
+    }
+
+    // Check attacker victory & frontline pushback
+    const stats = this.getCompleteStats();
+    if (stats.count === 0) {
+      const msg = this.matchup === 'shooter'
+        ? '모든 적 요새 벽돌을 완파했습니다! (0개 달성)'
+        : '모든 Complete 벽돌을 파괴했습니다! (0개 달성)';
+      this._endGame(this.attackerSide, msg);
+      return;
+    }
+    if (stats.height < prevCompleteHeight) {
+      this._spawnPopup(COLS / 2, stats.height + 0.8, '전선 돌파!', '#38bdf8', 'pit', 1.1);
+    }
+
+    // Update FX
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) this.particles.splice(i, 1);
+    }
+    for (let i = this.popups.length - 1; i >= 0; i--) {
+      const pop = this.popups[i];
+      pop.y += pop.vy * dt; pop.life -= dt;
+      if (pop.life <= 0) this.popups.splice(i, 1);
+    }
+    for (let i = this.lightningArcs.length - 1; i >= 0; i--) {
+      this.lightningArcs[i].alpha -= dt * 4.5;
+      if (this.lightningArcs[i].alpha <= 0) this.lightningArcs.splice(i, 1);
+    }
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 8) + dt * 4;
+      sw.alpha -= dt * 2.4;
+      if (sw.alpha <= 0) this.shockwaves.splice(i, 1);
+    }
+  }
+
+  _stepBreakout(dt, speedMult) {
+    const targetW = this._getTargetPaddleWidth();
+    this.paddle.w += (targetW - this.paddle.w) * Math.min(1, dt * 10);
+    const halfW = this.paddle.w / 2;
+    this.paddle.x = Math.max(halfW, Math.min(COLS - halfW, this.paddle.x));
+
     if (this.reloadTimer > 0) {
       this.reloadTimer -= dt;
       if (this.reloadTimer <= 0) this._spawnMainBall(false);
@@ -1082,27 +1407,21 @@ export class GameEngine {
         this.companionReloadTimer -= dt;
         if (this.companionReloadTimer <= 0) this._spawnCompanionBall();
       }
-    } else {
-      this.companionReloadTimer = 0;
-    }
+    } else this.companionReloadTimer = 0;
 
-    // 3) Twin Laser Cannon auto-fire during 'laser' buff
     if (this.effects.laser > 0) {
       this.laserCooldown -= dt;
       if (this.laserCooldown <= 0) {
         this.laserCooldown = 0.42;
-        const leftX = Math.max(0.2, this.paddle.x - this.paddle.w / 2 + 0.2);
-        const rightX = Math.min(COLS - 0.2, this.paddle.x + this.paddle.w / 2 - 0.2);
-        this.lasers.push({ x: leftX, y: PADDLE_Y - 0.4, vy: -26.0 });
-        this.lasers.push({ x: rightX, y: PADDLE_Y - 0.4, vy: -26.0 });
+        this.lasers.push({ x: Math.max(0.2, this.paddle.x - this.paddle.w / 2 + 0.2), y: PADDLE_Y - 0.4, vy: -26.0 });
+        this.lasers.push({ x: Math.min(COLS - 0.2, this.paddle.x + this.paddle.w / 2 - 0.2), y: PADDLE_Y - 0.4, vy: -26.0 });
         this.onEvent({ type: 'laser_fire' });
       }
     }
     for (let i = this.lasers.length - 1; i >= 0; i--) {
       const lz = this.lasers[i];
       lz.y += lz.vy * dt;
-      const c = Math.floor(lz.x);
-      const r = Math.floor(lz.y);
+      const c = Math.floor(lz.x), r = Math.floor(lz.y);
       if (r >= 0 && r < ROWS && c >= 0 && c < COLS && this.pitGrid[r][c]) {
         this._damageBrick(r, c, 1, '#f43f5e');
         this.lasers.splice(i, 1);
@@ -1111,16 +1430,10 @@ export class GameEngine {
       if (lz.y < -0.5) this.lasers.splice(i, 1);
     }
 
-    // 4) Update Falling Power-Up Capsules & XP Gems
     for (let i = this.powerups.length - 1; i >= 0; i--) {
       const pu = this.powerups[i];
-      pu.y += pu.vy * dt;
-      pu.phase += dt * 6;
-      if (
-        pu.y >= PADDLE_Y - PADDLE_H / 2 - 0.35 &&
-        pu.y <= PADDLE_Y + PADDLE_H / 2 + 0.45 &&
-        Math.abs(pu.x - this.paddle.x) <= this.paddle.w / 2 + 0.5
-      ) {
+      pu.y += pu.vy * dt; pu.phase += dt * 6;
+      if (pu.y >= PADDLE_Y - PADDLE_H / 2 - 0.35 && pu.y <= PADDLE_Y + PADDLE_H / 2 + 0.45 && Math.abs(pu.x - this.paddle.x) <= this.paddle.w / 2 + 0.5) {
         this._collectPowerup(pu);
         this.powerups.splice(i, 1);
         continue;
@@ -1130,16 +1443,11 @@ export class GameEngine {
 
     for (let i = this.gems.length - 1; i >= 0; i--) {
       const g = this.gems[i];
-      g.y += g.vy * dt;
-      g.phase += dt * 7;
+      g.y += g.vy * dt; g.phase += dt * 7;
       if (g.y > PADDLE_Y - 2.6 && Math.abs(g.x - this.paddle.x) < this.paddle.w * 1.15) {
         g.x += (this.paddle.x - g.x) * Math.min(1, dt * 10);
       }
-      if (
-        g.y >= PADDLE_Y - PADDLE_H / 2 - 0.3 &&
-        g.y <= PADDLE_Y + PADDLE_H / 2 + 0.4 &&
-        Math.abs(g.x - this.paddle.x) <= this.paddle.w / 2 + 0.5
-      ) {
+      if (g.y >= PADDLE_Y - PADDLE_H / 2 - 0.3 && g.y <= PADDLE_Y + PADDLE_H / 2 + 0.4 && Math.abs(g.x - this.paddle.x) <= this.paddle.w / 2 + 0.5) {
         this._collectGem(g);
         this.gems.splice(i, 1);
         continue;
@@ -1147,8 +1455,6 @@ export class GameEngine {
       if (g.y > ROWS + 0.5) this.gems.splice(i, 1);
     }
 
-    // 5) Sub-stepped Ball Physics on pitGrid
-    const prevCompleteHeight = this.getCompleteStats().height;
     let ballSpeedFactor = 1.0;
     if (this.effects.haste > 0) ballSpeedFactor *= 1.38;
     if (this.effects.ballSlow > 0) ballSpeedFactor *= 0.55;
@@ -1190,12 +1496,8 @@ export class GameEngine {
         else if (b.x + b.r > COLS) { b.x = COLS - b.r; b.vx = -Math.abs(b.vx); this.onEvent({ type: 'wall_bounce' }); }
         if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy); this.onEvent({ type: 'wall_bounce' }); }
 
-        // Paddle collision
-        const pTop = PADDLE_Y - PADDLE_H / 2;
-        const pBot = PADDLE_Y + PADDLE_H / 2;
-        const pLeft = this.paddle.x - this.paddle.w / 2;
-        const pRight = this.paddle.x + this.paddle.w / 2;
-
+        const pTop = PADDLE_Y - PADDLE_H / 2, pBot = PADDLE_Y + PADDLE_H / 2;
+        const pLeft = this.paddle.x - this.paddle.w / 2, pRight = this.paddle.x + this.paddle.w / 2;
         if (b.vy > 0 && b.y + b.r >= pTop && b.y - b.r <= pBot && b.x + b.r >= pLeft && b.x - b.r <= pRight) {
           b.y = pTop - b.r - 0.005;
           const offset = Math.max(-1, Math.min(1, (b.x - this.paddle.x) / (this.paddle.w / 2)));
@@ -1204,7 +1506,6 @@ export class GameEngine {
           b.vx = Math.cos(bounceAngle) * spd;
           b.vy = Math.sin(bounceAngle) * spd;
           this.paddle.hitFlash = 1.0;
-
           if ((b.isMain || b.isCompanion) && this.activeImbue && !b.element) {
             b.element = this.activeImbue;
             b.elementCharges = b.isMain ? 3 : 2;
@@ -1214,7 +1515,6 @@ export class GameEngine {
           this.onEvent({ type: 'paddle_bounce' });
         }
 
-        // Floor Energy Shield ('shield' buff!) saves balls from falling!
         if (this.effects.shield > 0 && b.vy > 0 && b.y + b.r >= 21.55) {
           b.y = 21.55 - b.r - 0.02;
           b.vy = -Math.abs(b.vy);
@@ -1225,25 +1525,18 @@ export class GameEngine {
           this.onEvent({ type: 'paddle_bounce' });
         }
 
-        // Complete Brick collision in pitGrid
-        const minC = Math.max(0, Math.floor(b.x - b.r));
-        const maxC = Math.min(COLS - 1, Math.floor(b.x + b.r));
-        const minR = Math.max(0, Math.floor(b.y - b.r));
-        const maxR = Math.min(ROWS - 1, Math.floor(b.y + b.r));
-
+        const minC = Math.max(0, Math.floor(b.x - b.r)), maxC = Math.min(COLS - 1, Math.floor(b.x + b.r));
+        const minR = Math.max(0, Math.floor(b.y - b.r)), maxR = Math.min(ROWS - 1, Math.floor(b.y + b.r));
         let hitCell = null, hitOverlap = Infinity, hitAxis = 'y';
         for (let r = minR; r <= maxR; r++) {
           for (let c = minC; c <= maxC; c++) {
             const cell = this.pitGrid[r][c];
             if (!cell) continue;
-            const closestX = Math.max(c, Math.min(b.x, c + 1));
-            const closestY = Math.max(r, Math.min(b.y, r + 1));
-            const dx = b.x - closestX;
-            const dy = b.y - closestY;
+            const dx = b.x - Math.max(c, Math.min(b.x, c + 1));
+            const dy = b.y - Math.max(r, Math.min(b.y, r + 1));
             const d2 = dx * dx + dy * dy;
             if (d2 < b.r * b.r && d2 < hitOverlap) {
-              hitOverlap = d2;
-              hitCell = { r, c, dx, dy };
+              hitOverlap = d2; hitCell = { r, c, dx, dy };
               hitAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
             }
           }
@@ -1251,30 +1544,20 @@ export class GameEngine {
 
         if (hitCell) {
           const { r, c, dx, dy } = hitCell;
-          // Prevent piercing ball from damaging the exact same cell multiple times in consecutive sub-steps
           const cellKey = `${r},${c}`;
           const isPiercing = globalPierce || b.pierceLeft > 0;
           if (!isPiercing || b.lastPierceKey !== cellKey) {
             b.lastPierceKey = isPiercing ? cellKey : null;
-            const color = globalPierce
-              ? '#e879f9'
-              : (b.fusionColor || (b.element ? ELEMENT_INFO[b.element].color : '#fef08a'));
+            const color = globalPierce ? '#e879f9' : (b.fusionColor || (b.element ? ELEMENT_INFO[b.element].color : '#fef08a'));
             const dmg = b.fusion ? 2 : 1;
             this._damageBrick(r, c, dmg, color, globalPierce);
             this._applyBallSpecialEffect(b, r, c);
 
-            if (globalPierce) {
-              // Timed pierce buff: pass straight through!
-            } else if (b.pierceLeft > 0) {
-              b.pierceLeft--;
-            } else {
-              if (hitAxis === 'x') {
-                b.vx = dx >= 0 ? Math.abs(b.vx) : -Math.abs(b.vx);
-                b.x += dx >= 0 ? 0.04 : -0.04;
-              } else {
-                b.vy = dy >= 0 ? Math.abs(b.vy) : -Math.abs(b.vy);
-                b.y += dy >= 0 ? 0.04 : -0.04;
-              }
+            if (globalPierce) { /* pass through */ }
+            else if (b.pierceLeft > 0) b.pierceLeft--;
+            else {
+              if (hitAxis === 'x') { b.vx = dx >= 0 ? Math.abs(b.vx) : -Math.abs(b.vx); b.x += dx >= 0 ? 0.04 : -0.04; }
+              else { b.vy = dy >= 0 ? Math.abs(b.vy) : -Math.abs(b.vy); b.y += dy >= 0 ? 0.04 : -0.04; }
               const spd = Math.hypot(b.vx, b.vy);
               const minVy = spd * 0.28;
               if (Math.abs(b.vy) < minVy) {
@@ -1284,9 +1567,7 @@ export class GameEngine {
               }
             }
           }
-        } else {
-          b.lastPierceKey = null;
-        }
+        } else b.lastPierceKey = null;
 
         if (b.y - b.r > ROWS + 0.25) {
           const wasMain = b.isMain;
@@ -1294,16 +1575,8 @@ export class GameEngine {
           removed = true;
           if (wasMain) {
             const other = this.balls.find((ob) => !ob.fusion);
-            if (other) {
-              other.isMain = true;
-              other.isCompanion = false;
-              other.ttl = Infinity;
-              other.r = BALL_RADIUS;
-            } else {
-              this.reloadTimer = 1.35;
-              this._applyBallMissPenalty();
-              this.onEvent({ type: 'ball_miss' });
-            }
+            if (other) { other.isMain = true; other.isCompanion = false; other.ttl = Infinity; other.r = BALL_RADIUS; }
+            else { this.reloadTimer = 1.35; this._applyBallMissPenalty(); this.onEvent({ type: 'ball_miss' }); }
           }
           break;
         }
@@ -1312,37 +1585,139 @@ export class GameEngine {
     }
 
     if (this.balls.length === 0 && this.reloadTimer <= 0) this.reloadTimer = 1.0;
+  }
 
-    // 6) Check Breakout victory & frontline pushback
-    const stats = this.getCompleteStats();
-    if (stats.count === 0) {
-      this._endGame('breakout', '모든 Complete 벽돌을 파괴했습니다! (0줄 달성)');
-      return;
-    }
-    if (stats.height < prevCompleteHeight) {
-      this._spawnPopup(COLS / 2, stats.height + 0.8, '전선 돌파!', '#38bdf8', 'pit', 1.1);
+  _stepShooter(dt, speedMult) {
+    const f = this.fighter;
+    if (f.invulnTimer > 0) f.invulnTimer = Math.max(0, f.invulnTimer - dt);
+    const targetTilt = Math.max(-1, Math.min(1, f.vx / 12));
+    f.tilt += (targetTilt - f.tilt) * Math.min(1, dt * 12);
+    f.vx *= 0.85;
+
+    // 1) Auto-fire main weapon & homing missiles (deliberate Raiden cadence!)
+    const slowMult = this.effects.ballSlow > 0 ? 1.65 : 1.0;
+    const baseInterval = f.weapon === 'laser' ? 0.48 : (f.weapon === 'plasma' ? 0.50 : 0.40);
+    const effInterval = (baseInterval * slowMult) / Math.max(0.25, this.fireRateScale);
+    f.fireTimer -= dt;
+    if (f.fireTimer <= 0) {
+      f.fireTimer = effInterval;
+      this._fireRaidenMainWeapon();
     }
 
-    // 7) Update Particles, Popups, Arcs, Shockwaves
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const pt = this.particles[i];
-      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
-      if (pt.life <= 0) this.particles.splice(i, 1);
+    if (f.missileLv > 0) {
+      f.missileTimer -= dt;
+      if (f.missileTimer <= 0) {
+        f.missileTimer = 1.85 * slowMult;
+        this._fireRaidenMissiles();
+      }
     }
-    for (let i = this.popups.length - 1; i >= 0; i--) {
-      const pop = this.popups[i];
-      pop.y += pop.vy * dt; pop.life -= dt;
-      if (pop.life <= 0) this.popups.splice(i, 1);
+
+    // 2) Enemy Turret bricks fire downward red orbs occasionally!
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = this.pitGrid[r][c];
+        if (!cell || !cell.isTurret) continue;
+        cell.fireCd -= dt * speedMult;
+        if (cell.fireCd <= 0) {
+          cell.fireCd = 2.8 + Math.random() * 2.2;
+          if (this.enemyBullets.length < 14) {
+            const dx = f.x - (c + 0.5);
+            const dy = f.y - (r + 0.8);
+            const d = Math.max(0.1, Math.hypot(dx, dy));
+            const spd = 6.2;
+            this.enemyBullets.push({
+              x: c + 0.5, y: r + 0.85,
+              vx: (dx / d) * spd * 0.55,
+              vy: Math.max(4.5, (dy / d) * spd),
+              r: 0.20,
+            });
+          }
+        }
+      }
     }
-    for (let i = this.lightningArcs.length - 1; i >= 0; i--) {
-      this.lightningArcs[i].alpha -= dt * 4.5;
-      if (this.lightningArcs[i].alpha <= 0) this.lightningArcs.splice(i, 1);
+
+    // 3) Update Player Shots (Vulcan, Laser, Plasma homing, Missiles)
+    for (let i = this.playerShots.length - 1; i >= 0; i--) {
+      const sh = this.playerShots[i];
+      if (sh.homing) {
+        // Seek nearest lowest Complete brick!
+        let bestX = null, bestY = -1, bestScore = Infinity;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (!this.pitGrid[r][c]) continue;
+            const d = Math.hypot(c + 0.5 - sh.x, r + 0.5 - sh.y) - r * 0.15;
+            if (d < bestScore) { bestScore = d; bestX = c + 0.5; bestY = r + 0.5; }
+          }
+        }
+        if (bestX !== null) {
+          const dx = bestX - sh.x, dy = bestY - sh.y;
+          const d = Math.max(0.1, Math.hypot(dx, dy));
+          sh.vx += (dx / d) * sh.homing * dt;
+          sh.vy += (dy / d) * sh.homing * dt;
+          const spd = Math.hypot(sh.vx, sh.vy);
+          const cap = sh.kind === 'missile' ? 9.5 : 10.5;
+          if (spd > cap) { sh.vx = (sh.vx / spd) * cap; sh.vy = (sh.vy / spd) * cap; }
+        }
+      }
+
+      sh.x += sh.vx * dt;
+      sh.y += sh.vy * dt;
+
+      const c = Math.floor(sh.x), r = Math.floor(sh.y);
+      if (r >= 0 && r < ROWS && c >= 0 && c < COLS && this.pitGrid[r][c]) {
+        const cellKey = `${r},${c}`;
+        if (sh.lastKey !== cellKey) {
+          sh.lastKey = cellKey;
+          this._damageBrick(r, c, sh.dmg, sh.color);
+          if (sh.splash) this._explodeArea(r, c, 1, 1, 1, '#f59e0b');
+          if (sh.pierce > 0) sh.pierce--;
+          else { this.playerShots.splice(i, 1); continue; }
+        }
+      } else sh.lastKey = null;
+
+      if (sh.y < -0.6 || sh.y > ROWS + 0.6 || sh.x < -0.6 || sh.x > COLS + 0.6) {
+        this.playerShots.splice(i, 1);
+      }
     }
-    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
-      const sw = this.shockwaves[i];
-      sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 8) + dt * 4;
-      sw.alpha -= dt * 2.4;
-      if (sw.alpha <= 0) this.shockwaves.splice(i, 1);
+
+    // 4) Update Enemy Bullets & Fighter Collision
+    for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
+      const eb = this.enemyBullets[i];
+      eb.x += eb.vx * dt;
+      eb.y += eb.vy * dt;
+      if (Math.hypot(eb.x - f.x, eb.y - f.y) < eb.r + f.r * 0.72) {
+        this.enemyBullets.splice(i, 1);
+        this._hitFighter();
+        continue;
+      }
+      if (eb.y > ROWS + 0.5 || eb.x < -0.5 || eb.x > COLS + 0.5) {
+        this.enemyBullets.splice(i, 1);
+      }
+    }
+
+    // 5) Update Raiden Color-Cycling Weapon Crystals, Missiles, Bombs
+    for (let i = this.shooterDrops.length - 1; i >= 0; i--) {
+      const d = this.shooterDrops[i];
+      d.y += d.vy * dt;
+      d.phase += dt * 5;
+      d.x = Math.max(0.6, Math.min(COLS - 0.6, d.x + Math.sin(d.phase) * 0.5 * dt));
+
+      // Signature Raiden Weapon Crystal color cycling (Red -> Blue -> Purple!)
+      if (d.kind === 'weapon') {
+        d.cycleTimer -= dt;
+        if (d.cycleTimer <= 0) {
+          d.cycleTimer = 2.1;
+          d.weaponIdx = (d.weaponIdx + 1) % RAIDEN_WEAPONS.length;
+          d.weapon = RAIDEN_WEAPONS[d.weaponIdx];
+        }
+      }
+
+      if (Math.hypot(d.x - f.x, d.y - f.y) < f.r + 0.55) {
+        this._collectShooterDrop(d);
+        this.shooterDrops.splice(i, 1);
+        continue;
+      }
+      if (d.y > ROWS + 0.5) this.shooterDrops.splice(i, 1);
     }
   }
 
