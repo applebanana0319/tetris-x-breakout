@@ -387,6 +387,35 @@ canvas#rightCanvas {
   margin-top: 1px;
 }
 
+.effects-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+  min-height: 0;
+}
+
+.fx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+
+.fx-pill.buff {
+  background: rgba(16, 185, 129, 0.24);
+}
+
+.fx-pill.debuff {
+  background: rgba(239, 68, 68, 0.26);
+}
+
 /* Tetris Tactical Panel */
 .mini-piece-row {
   display: flex;

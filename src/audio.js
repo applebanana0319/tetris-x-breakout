@@ -144,6 +144,17 @@ export class AudioSynth {
       case 'ball_miss':
         this._tone(240, 95, 0.22, 'sawtooth', 0.08 * pitVol);
         break;
+      case 'powerup':
+        this._tone(587, 784, 0.08, 'triangle', 0.08 * pitVol);
+        this._tone(784, 1175, 0.12, 'triangle', 0.08 * pitVol, 0.06);
+        break;
+      case 'debuff':
+        this._tone(340, 150, 0.16, 'sawtooth', 0.075);
+        this._tone(240, 110, 0.18, 'square', 0.055, 0.08);
+        break;
+      case 'laser_fire':
+        this._tone(960, 420, 0.05, 'sawtooth', 0.032 * pitVol);
+        break;
       case 'game_over': {
         const won = ev.winner === playerSide;
         const seq = won ? [523, 659, 784, 1046] : [392, 349, 311, 261];

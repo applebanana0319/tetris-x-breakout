@@ -36,6 +36,7 @@ const dom = {
   tugMarker: document.getElementById('tugMarker'),
   bricksCountVal: document.getElementById('bricksCountVal'),
   ballsCountVal: document.getElementById('ballsCountVal'),
+  activeEffectsBar: document.getElementById('activeEffectsBar'),
 
   tetrisTacticalCard: document.getElementById('tetrisTacticalCard'),
   pitTacticalCard: document.getElementById('pitTacticalCard'),
@@ -435,6 +436,7 @@ function handleContinuousInput(dt) {
 // --- HUD Sync ---
 let lastHoldRendered = null;
 let lastNextKey = '';
+let lastFxKey = '';
 
 function syncHud() {
   if (!engine) return;
@@ -454,6 +456,18 @@ function syncHud() {
   dom.tugMarker.style.left = `calc(${pct}% - 1.5px)`;
   dom.bricksCountVal.textContent = `${stats.count}`;
   dom.ballsCountVal.textContent = `${engine.balls.length}`;
+
+  const activeFx = engine.getActiveEffectsList();
+  const fxKey = activeFx.map((f) => `${f.id}:${f.time.toFixed(1)}`).join('|');
+  if (fxKey !== lastFxKey) {
+    lastFxKey = fxKey;
+    dom.activeEffectsBar.innerHTML = activeFx
+      .map(
+        (f) =>
+          `<span class="fx-pill ${f.kind}" style="border-color:${f.color}">${f.icon} ${f.name} ${f.time.toFixed(1)}s</span>`
+      )
+      .join('');
+  }
 
   // Sync Tetris HUD (when 1P Tetris OR 2P)
   if (playMode === '2p' || selectedSide === 'tetris') {

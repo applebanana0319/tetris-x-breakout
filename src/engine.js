@@ -1,13 +1,9 @@
 // Core Shared Game Engine for 테트리스 x 벽돌깨기 (1P & 2P Local Versus)
-// Architecture:
-// - tetrisGrid (COLS 10 x ROWS 22): Tetris side workspace (row 0 = floor, row 21 = top).
-//   Completing 1~4 lines CLEARS those lines from tetrisGrid (upper blocks drop down smoothly!)
-//   and PUSHES 1~4 new Complete brick rows into pitGrid (advancing the frontline downward toward Breakout!).
-// - pitGrid (COLS 10 x ROWS 22): Breakout side battlefield (row 0 = ceiling, row 21 = floor, paddle at y = 20.3).
-//   Starts with 4 rows of Complete bricks (row 0..3). Carved holes persist as rows advance so balls penetrate deep!
-// - Win conditions:
-//   * pitGrid Complete bricks reach row >= DEADLINE_ROW (14, i.e., 15 rows high) => TETRIS WINS
-//   * pitGrid Complete brick count === 0 (or Tetris Top-Out) => BREAKOUT WINS
+// Includes:
+// - Separated tetrisGrid (clean clears + D2 2-block Domino) & pitGrid (frontline push + hole penetration)
+// - 6 Breakout Power-Up Drops: wide, multi, haste, pierce (timed), shield, laser
+// - 5 Tetris Timed Debuffs on line clears: armor (2-hit guard), ballSlow, paddleSlow, blind, shrink
+// - 4 Elemental Orbs & 10 Fusion Super Balls
 
 export const COLS = 10;
 export const ROWS = 22;
@@ -16,9 +12,9 @@ export const DEADLINE_ROW = 14;
 export const WIN_HEIGHT = DEADLINE_ROW + 1; // 15
 export const PADDLE_Y = 20.3;
 export const PADDLE_H = 0.48;
+export const BASE_PADDLE_W = 2.45;
 export const BALL_RADIUS = 0.27;
 
-// 7 classic Tetrominoes + D2 (2-block Domino helper piece!)
 export const PIECE_NAMES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'D2'];
 
 const BASE_SHAPES = {
@@ -114,6 +110,27 @@ export const ELEMENT_INFO = {
   phantom: { name: '유령', short: 'GHOST', color: '#e879f9', glow: '#f0abfc', icon: '👻' },
 };
 
+// Breakout Power-Up Items (6 types!)
+export const POWERUP_TYPES = ['wide', 'multi', 'haste', 'pierce', 'shield', 'laser'];
+export const POWERUP_INFO = {
+  wide: { name: '막대 확장', short: 'WIDE', icon: '↔', color: '#10b981', dur: 10.0 },
+  multi: { name: '멀티볼 +2', short: 'BALL+', icon: '✦', color: '#06b6d4', dur: 0 },
+  haste: { name: '볼 가속', short: 'FAST', icon: '⚡', color: '#f59e0b', dur: 8.0 },
+  pierce: { name: '벽돌 관통', short: 'PIERCE', icon: '🗡', color: '#d946ef', dur: 5.5 },
+  shield: { name: '바닥 방벽', short: 'SHIELD', icon: '🛡', color: '#38bdf8', dur: 12.0 },
+  laser: { name: '쌍발 레이저', short: 'LASER', icon: '🔫', color: '#f43f5e', dur: 6.5 },
+};
+
+// Tetris Debuff Skills sent on line clears (5 types!)
+export const DEBUFF_TYPES = ['armor', 'ballSlow', 'paddleSlow', 'blind', 'shrink'];
+export const DEBUFF_INFO = {
+  armor: { name: '철벽 2타 방어', icon: '🧱', color: '#eab308', dur: 8.0 },
+  ballSlow: { name: '볼 감속', icon: '🐢', color: '#60a5fa', dur: 7.0 },
+  paddleSlow: { name: '막대 감속', icon: '🕸', color: '#a855f7', dur: 6.5 },
+  blind: { name: '암흑 장막', icon: '🌑', color: '#94a3b8', dur: 4.8 },
+  shrink: { name: '막대 축소', icon: '🔻', color: '#ef4444', dur: 7.5 },
+};
+
 export const FUSION_RECIPES = {
   'fire+fire': { id: 'inferno', name: '인페르노 폭탄', desc: '광역 5×3 대폭발', color: '#ff3d00' },
   'lightning+lightning': { id: 'thunderstorm', name: '선더스톰', desc: '최대 5연쇄 낙뢰', color: '#0ea5e9' },
@@ -139,7 +156,7 @@ export function getPieceCells(type, rot, x, y) {
 
 export class GameEngine {
   constructor(options = {}) {
-    this.mode = options.mode || '1p'; // '1p' | '2p'
+    this.mode = options.mode || '1p';
     this.playerSide = options.playerSide || 'tetris';
     this.difficulty = options.difficulty || 'normal';
     this.onEvent = options.onEvent || (() => {});
@@ -147,9 +164,6 @@ export class GameEngine {
   }
 
   reset() {
-    // Separated yet linked grids!
-    // tetrisGrid: Tetris builds & clears cleanly (upper blocks drop on clear)
-    // pitGrid: Complete bricks pushed from Tetris into Breakout (holes persist for ball penetration!)
     this.tetrisGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
     this.pitGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
     this.time = 0;
@@ -157,7 +171,6 @@ export class GameEngine {
     this.winner = null;
     this.winReason = '';
 
-    // Initial 4 Complete rows in pitGrid (row 0..3)
     for (let r = 0; r < INITIAL_COMPLETE_ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         this.pitGrid[r][c] = {
@@ -165,6 +178,7 @@ export class GameEngine {
           colorId: (r * 2 + Math.floor(c / 2)) % 8,
           hp: 1,
           maxHp: 1,
+          armorHit: 0, // tracks 2-hit guard during Tetris 'armor' debuff
           hitFlash: 0,
           squash: 0,
           seed: Math.random(),
@@ -187,18 +201,39 @@ export class GameEngine {
     this.tetrisChainTimer = 0;
     this.tetrisLinesTotal = 0;
     this.tetrisDanger = false;
-    this.lineClearFlashes = []; // visual flash beams on Tetris clear
+    this.lineClearFlashes = [];
 
     // Breakout state
     this.paddle = {
       x: COLS / 2,
-      w: 2.45,
+      w: BASE_PADDLE_W,
       slowTimer: 0,
       hitFlash: 0,
       vx: 0,
     };
     this.balls = [];
     this.gems = [];
+    this.powerups = []; // falling Breakout power-up capsules
+    this.lasers = [];   // upward laser bolts from 'laser' buff
+    this.laserCooldown = 0;
+
+    // Active timed buffs (Breakout) & debuffs (from Tetris)
+    this.effects = {
+      // Breakout Buffs
+      wide: 0,
+      haste: 0,
+      pierce: 0,
+      shield: 0,
+      shieldSaves: 0,
+      laser: 0,
+      // Tetris Debuffs
+      armor: 0,
+      ballSlow: 0,
+      paddleSlow: 0,
+      blind: 0,
+      shrink: 0,
+    };
+
     this.xp = 0;
     this.xpMax = 6;
     this.elementSlots = [];
@@ -208,6 +243,8 @@ export class GameEngine {
     this.companionReloadTimer = 0;
     this.bricksBrokenTotal = 0;
     this.fusionsUsed = 0;
+    this.itemsCollected = 0;
+    this.debuffsSent = 0;
     this.ballIdSeq = 1;
 
     // Visual FX
@@ -226,7 +263,6 @@ export class GameEngine {
 
   _drawFromBag() {
     if (this.bag.length === 0) {
-      // 9-piece bag: 7 classic Tetrominoes + 2 handy 2-block Domino pieces (D2)!
       this.bag = ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'D2', 'D2'];
       for (let i = this.bag.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -236,7 +272,6 @@ export class GameEngine {
     return this.bag.pop();
   }
 
-  // --- Board Stats (reads pitGrid Complete fortress) ---
   getCompleteStats() {
     let count = 0;
     let maxRow = -1;
@@ -259,7 +294,25 @@ export class GameEngine {
     return 1.0 + Math.min(0.55, (this.time - 75) / 140);
   }
 
-  // --- Tetris Core (operates on tetrisGrid) ---
+  // Returns list of currently active timed buffs & debuffs for HUD display
+  getActiveEffectsList() {
+    const list = [];
+    for (const k of ['wide', 'haste', 'pierce', 'shield', 'laser']) {
+      if (this.effects[k] > 0) {
+        const info = POWERUP_INFO[k];
+        list.push({ id: k, kind: 'buff', icon: info.icon, name: info.name, color: info.color, time: this.effects[k] });
+      }
+    }
+    for (const k of DEBUFF_TYPES) {
+      if (this.effects[k] > 0) {
+        const info = DEBUFF_INFO[k];
+        list.push({ id: k, kind: 'debuff', icon: info.icon, name: info.name, color: info.color, time: this.effects[k] });
+      }
+    }
+    return list;
+  }
+
+  // --- Tetris Core ---
   isValidPosition(type, rot, x, y) {
     const cells = getPieceCells(type, rot, x, y);
     for (const [cx, cy] of cells) {
@@ -272,9 +325,7 @@ export class GameEngine {
   getGhostY() {
     if (!this.activePiece) return 0;
     let gy = this.activePiece.y;
-    while (this.isValidPosition(this.activePiece.type, this.activePiece.rot, this.activePiece.x, gy - 1)) {
-      gy--;
-    }
+    while (this.isValidPosition(this.activePiece.type, this.activePiece.rot, this.activePiece.x, gy - 1)) gy--;
     return gy;
   }
 
@@ -403,55 +454,68 @@ export class GameEngine {
     }
     this.onEvent({ type: 'tetris_lock' });
     this._resolveLineCompletions();
-    if (this.status === 'playing') {
-      this._spawnNextPiece();
+    if (this.status === 'playing') this._spawnNextPiece();
+  }
+
+  _triggerTetrisDebuffs(count, bonusDur, puyoPopY, frontY) {
+    // Pick unique random debuffs from DEBUFF_TYPES (preferring ones not currently active)
+    const inactive = DEBUFF_TYPES.filter((d) => this.effects[d] <= 0.5);
+    const pool = inactive.length >= count ? [...inactive] : [...DEBUFF_TYPES];
+    const applied = [];
+
+    for (let i = 0; i < count && pool.length > 0; i++) {
+      const idx = Math.floor(Math.random() * pool.length);
+      const debuff = pool.splice(idx, 1)[0];
+      const info = DEBUFF_INFO[debuff];
+      this.effects[debuff] = Math.max(this.effects[debuff], info.dur + bonusDur);
+
+      // Opposing buff cancellations for tactical counterplay!
+      if (debuff === 'shrink') this.effects.wide = 0;
+      if (debuff === 'ballSlow') this.effects.haste = 0;
+
+      applied.push(info);
+      this.debuffsSent++;
+    }
+
+    if (applied.length > 0) {
+      const text = applied.map((a) => `${a.icon} ${a.name}!`).join(' + ');
+      this._spawnPopup(COLS / 2, Math.min(18, puyoPopY + 1.1), `방해: ${text}`, applied[0].color, 'puyo', 1.05);
+      this._spawnPopup(COLS / 2, Math.min(PADDLE_Y - 2, frontY + 1.3), `디버프! ${text}`, applied[0].color, 'pit', 1.12);
+      this.onEvent({ type: 'debuff', debuffs: applied });
     }
   }
 
   _resolveLineCompletions() {
-    // 1) Find all full rows in tetrisGrid
     const clearedRows = [];
     for (let r = 0; r < ROWS; r++) {
-      if (this.tetrisGrid[r].every((cell) => cell !== null)) {
-        clearedRows.push(r);
-      }
+      if (this.tetrisGrid[r].every((cell) => cell !== null)) clearedRows.push(r);
     }
     const k = clearedRows.length;
     if (k === 0) return;
 
-    // Update Puyo Chain
     this.tetrisChain = this.tetrisChainTimer > 0 ? this.tetrisChain + 1 : 1;
     this.tetrisChainTimer = 9.0;
     this.tetrisLinesTotal += k;
 
-    // Capture row color snapshots before clearing so the sent Complete rows mirror the colors!
     const clearedColorRows = clearedRows.map((r) => this.tetrisGrid[r].map((cell) => cell.colorId));
 
-    // Visual flash on cleared Tetris rows
     for (const r of clearedRows) {
       this.lineClearFlashes.push({ r, alpha: 1.0 });
-      for (let c = 0; c < COLS; c++) {
-        this._spawnParticles(c + 0.5, r + 0.5, '#ffbe0b', 3, 'puyo');
-      }
+      for (let c = 0; c < COLS; c++) this._spawnParticles(c + 0.5, r + 0.5, '#ffbe0b', 3, 'puyo');
     }
 
-    // 2) CLEAR completed rows from tetrisGrid & drop upper blocks DOWN cleanly!
+    // 1) Clear completed rows from tetrisGrid & drop upper blocks down
     const removedSet = new Set(clearedRows);
     const remaining = [];
     for (let r = 0; r < ROWS; r++) {
       if (!removedSet.has(r)) remaining.push(this.tetrisGrid[r]);
     }
-    while (remaining.length < ROWS) {
-      remaining.push(Array(COLS).fill(null));
-    }
+    while (remaining.length < ROWS) remaining.push(Array(COLS).fill(null));
     this.tetrisGrid = remaining;
 
-    // 3) PUSH k brand-new Complete rows into pitGrid at row 0..k-1,
-    // shifting ALL existing pitGrid rows (preserving every hole Breakout carved!) DOWN by +k rows!
+    // 2) Push k new Complete rows into pitGrid at row 0..k-1
     const nextPit = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-    for (let r = 0; r < ROWS - k; r++) {
-      nextPit[r + k] = this.pitGrid[r];
-    }
+    for (let r = 0; r < ROWS - k; r++) nextPit[r + k] = this.pitGrid[r];
 
     for (let i = 0; i < k; i++) {
       const colors = clearedColorRows[i];
@@ -468,6 +532,7 @@ export class GameEngine {
           colorId: colors ? colors[c] : (i + c) % 8,
           hp,
           maxHp: hp,
+          armorHit: 0,
           hitFlash: 0.5,
           squash: 1.0,
           seed: Math.random(),
@@ -477,31 +542,36 @@ export class GameEngine {
     }
     this.pitGrid = nextPit;
 
-    // Push any penetrating balls downward by +k so they don't clip into newly shifted bricks
     for (const b of this.balls) {
-      if (b.y < DEADLINE_ROW + 2) {
-        b.y = Math.min(PADDLE_Y - 1.0, b.y + k);
-      }
+      if (b.y < DEADLINE_ROW + 2) b.y = Math.min(PADDLE_Y - 1.0, b.y + k);
     }
     this._ejectOverlappingBalls();
 
-    // Puyo Chain >= 2 bonus: auto-repair carved holes inside pitGrid
-    if (this.tetrisChain >= 2) {
-      this._repairRandomHoles(Math.min(this.tetrisChain - 1, 3));
-    }
+    if (this.tetrisChain >= 2) this._repairRandomHoles(Math.min(this.tetrisChain - 1, 3));
 
-    // Special 3-line & 4-line Gimmicks
     const stats = this.getCompleteStats();
     const frontY = Math.max(1, stats.height);
     const puyoPopY = Math.max(2, clearedRows[clearedRows.length - 1] + 1);
 
-    if (k === 3) {
-      this.paddle.slowTimer = 3.2;
-      this._spawnPopup(COLS / 2, puyoPopY, '3줄! 오자마 감속!', '#f59e0b', 'puyo', 1.15);
-      this._spawnPopup(COLS / 2, frontY + 0.5, '오자마 감속!', '#f59e0b', 'pit', 1.15);
-      this.shakePit = Math.max(this.shakePit, 0.35);
-    } else if (k >= 4) {
-      this.paddle.slowTimer = 2.4;
+    // Trigger Tetris Timed Debuffs!
+    if (k === 1) {
+      if (this.tetrisChain >= 2 || Math.random() < 0.65) {
+        this._triggerTetrisDebuffs(1, 0, puyoPopY, frontY);
+      }
+      const label = this.tetrisChain >= 2 ? `${this.tetrisChain} CHAIN! (+1줄)` : 'LINE PUSH! (+1줄)';
+      this._spawnPopup(COLS / 2, puyoPopY, label, this.tetrisChain >= 2 ? '#ffbe0b' : '#2ec4b6', 'puyo', 1.0);
+      this.shakePit = Math.max(this.shakePit, 0.16);
+    } else if (k === 2) {
+      this._triggerTetrisDebuffs(1, 1.5, puyoPopY, frontY);
+      this._spawnPopup(COLS / 2, puyoPopY, 'DOUBLE! (+2줄)', '#ffbe0b', 'puyo', 1.12);
+      this.shakePit = Math.max(this.shakePit, 0.24);
+    } else if (k === 3) {
+      this._triggerTetrisDebuffs(2, 1.0, puyoPopY, frontY);
+      this._spawnPopup(COLS / 2, puyoPopY, 'TRIPLE! (+3줄)', '#f59e0b', 'puyo', 1.2);
+      this.shakePit = Math.max(this.shakePit, 0.4);
+    } else {
+      // 4-line TETRIS FEVER: 2 strong debuffs + Repel Shockwave!
+      this._triggerTetrisDebuffs(2, 2.0, puyoPopY, frontY);
       for (const b of this.balls) {
         if (b.y < stats.height + 1.5) {
           b.y = Math.min(PADDLE_Y - 1.5, stats.height + 1.2);
@@ -511,14 +581,7 @@ export class GameEngine {
       this.shockwaves.push({ x: COLS / 2, y: frontY, r: 0.5, maxR: 8.5, alpha: 1, color: '#ffbe0b', view: 'pit' });
       this.shakeTetris = 0.45;
       this.shakePit = 0.7;
-      this._spawnPopup(COLS / 2, puyoPopY, 'TETRIS FEVER!!', '#ff4d6d', 'puyo', 1.4);
-      this._spawnPopup(COLS / 2, frontY + 0.8, 'TETRIS FEVER!! (+4줄)', '#ff4d6d', 'pit', 1.35);
-    } else {
-      const label = this.tetrisChain >= 2 ? `${this.tetrisChain} CHAIN! (+${k}줄)` : (k === 2 ? 'DOUBLE! (+2줄)' : 'LINE PUSH! (+1줄)');
-      const col = this.tetrisChain >= 2 ? '#ffbe0b' : '#2ec4b6';
-      this._spawnPopup(COLS / 2, puyoPopY, label, col, 'puyo', k === 2 ? 1.12 : 1.0);
-      this._spawnPopup(COLS / 2, frontY + 0.5, `+${k}줄 전선 압박!`, col, 'pit', k === 2 ? 1.12 : 0.98);
-      this.shakePit = Math.max(this.shakePit, 0.16);
+      this._spawnPopup(COLS / 2, puyoPopY, 'TETRIS FEVER!! (+4줄)', '#ff4d6d', 'puyo', 1.38);
     }
 
     for (let c = 0; c < COLS; c++) {
@@ -527,7 +590,6 @@ export class GameEngine {
 
     this.onEvent({ type: 'tetris_complete', lines: k, chain: this.tetrisChain });
 
-    // Check Tetris Victory condition!
     if (stats.height >= WIN_HEIGHT) {
       this._endGame('tetris', `Complete 벽돌이 데드라인(${WIN_HEIGHT}줄)을 돌파했습니다!`);
     }
@@ -550,6 +612,7 @@ export class GameEngine {
         colorId: (r + c) % 8,
         hp: 1,
         maxHp: 1,
+        armorHit: 0,
         hitFlash: 0.6,
         squash: 1.0,
         seed: Math.random(),
@@ -572,29 +635,37 @@ export class GameEngine {
     }
   }
 
-  // --- Breakout Core (operates on pitGrid) ---
+  // --- Breakout Core ---
+  _getPaddleSpeedFactor() {
+    return this.effects.paddleSlow > 0 ? 0.48 : 1.0;
+  }
+
+  _getTargetPaddleWidth() {
+    if (this.effects.wide > 0 && this.effects.shrink <= 0) return 3.85;
+    if (this.effects.shrink > 0 && this.effects.wide <= 0) return 1.48;
+    return BASE_PADDLE_W;
+  }
+
   setPaddleTargetX(targetX, dt, maxSpeed = 55) {
     if (this.status !== 'playing') return;
     const halfW = this.paddle.w / 2;
     const clamped = Math.max(halfW, Math.min(COLS - halfW, targetX));
-    const slowMult = this.paddle.slowTimer > 0 ? 0.68 : 1.0;
-    const step = maxSpeed * slowMult * dt;
+    const step = maxSpeed * this._getPaddleSpeedFactor() * dt;
     const diff = clamped - this.paddle.x;
     if (Math.abs(diff) <= step) {
       this.paddle.vx = diff / Math.max(dt, 0.001);
       this.paddle.x = clamped;
     } else {
       const dir = Math.sign(diff);
-      this.paddle.vx = dir * maxSpeed * slowMult;
+      this.paddle.vx = dir * maxSpeed * this._getPaddleSpeedFactor();
       this.paddle.x += dir * step;
     }
   }
 
   movePaddleByDir(dir, dt, speed = 26.0) {
     if (this.status !== 'playing') return;
-    const slowMult = this.paddle.slowTimer > 0 ? 0.68 : 1.0;
     const halfW = this.paddle.w / 2;
-    const nextX = this.paddle.x + dir * speed * slowMult * dt;
+    const nextX = this.paddle.x + dir * speed * this._getPaddleSpeedFactor() * dt;
     const clamped = Math.max(halfW, Math.min(COLS - halfW, nextX));
     this.paddle.vx = (clamped - this.paddle.x) / Math.max(dt, 0.001);
     this.paddle.x = clamped;
@@ -667,6 +738,40 @@ export class GameEngine {
     this._spawnPopup(this.paddle.x, PADDLE_Y - 1.2, '재장전! (적 벽돌 강화)', '#ef4444', 'pit', 0.95);
   }
 
+  _collectPowerup(pu) {
+    const info = POWERUP_INFO[pu.type];
+    this.itemsCollected++;
+    this._spawnParticles(pu.x, PADDLE_Y, info.color, 12, 'pit');
+    this._spawnPopup(pu.x, PADDLE_Y - 1.1, `${info.icon} ${info.name}!`, info.color, 'pit', 1.15);
+    this.onEvent({ type: 'powerup', powerup: pu.type });
+
+    switch (pu.type) {
+      case 'wide':
+        this.effects.shrink = 0; // cleanse shrink debuff!
+        this.effects.wide = info.dur;
+        break;
+      case 'multi':
+        this._spawnBabyBall(this.paddle.x - 0.3, PADDLE_Y - 0.6, this.activeImbue);
+        this._spawnBabyBall(this.paddle.x + 0.3, PADDLE_Y - 0.6, this.activeImbue);
+        break;
+      case 'haste':
+        this.effects.ballSlow = 0; // cleanse ballSlow debuff!
+        this.effects.haste = info.dur;
+        break;
+      case 'pierce':
+        this.effects.pierce = info.dur;
+        break;
+      case 'shield':
+        this.effects.shield = info.dur;
+        this.effects.shieldSaves = 3;
+        break;
+      case 'laser':
+        this.effects.laser = info.dur;
+        this.laserCooldown = 0.05;
+        break;
+    }
+  }
+
   triggerFusion() {
     if (this.status !== 'playing' || this.elementSlots.length < 2) return false;
     const [e1, e2] = this.elementSlots;
@@ -705,7 +810,7 @@ export class GameEngine {
   }
 
   _spawnBabyBall(x, y, element = null) {
-    if (this.balls.length >= 10) return;
+    if (this.balls.length >= 12) return;
     const angle = (-Math.PI / 2) + (Math.random() - 0.5) * 1.4;
     const speed = 14.2 * this.getSpeedMultiplier();
     this.balls.push({
@@ -713,22 +818,36 @@ export class GameEngine {
       x, y,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
-      r: BALL_RADIUS * 0.78,
+      r: BALL_RADIUS * 0.8,
       isMain: false,
       isCompanion: false,
       element,
       elementCharges: element ? 2 : 0,
       fusion: null,
       pierceLeft: 0,
-      ttl: 8.5,
+      ttl: 10.0,
       trail: [],
     });
   }
 
-  _damageBrick(r, c, dmg = 1, sourceColor = '#ffffff') {
+  _damageBrick(r, c, dmg = 1, sourceColor = '#ffffff', ignoreArmor = false) {
     if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
     const cell = this.pitGrid[r][c];
     if (!cell) return false;
+
+    // Tetris 'armor' debuff (2-hit guard!): first hit absorbs 1 damage & flashes GUARD!
+    if (!ignoreArmor && this.effects.armor > 0 && dmg === 1) {
+      if (cell.armorHit < 1) {
+        cell.armorHit = 1;
+        cell.hitFlash = 0.85;
+        this._spawnPopup(c + 0.5, r + 0.5, '방어!', '#eab308', 'pit', 0.78);
+        this._spawnParticles(c + 0.5, r + 0.5, '#eab308', 4, 'pit');
+        this.onEvent({ type: 'brick_hit', r, c, hp: cell.hp });
+        return false;
+      } else {
+        cell.armorHit = 0; // 2nd hit breaks through!
+      }
+    }
 
     cell.hp -= dmg;
     cell.hitFlash = 1.0;
@@ -741,7 +860,17 @@ export class GameEngine {
       this.bricksBrokenTotal++;
       this.onEvent({ type: 'brick_break', r, c });
 
-      if (cell.maxHp >= 2 || Math.random() < 0.58) {
+      // Drop Power-Up Capsule (16% normal, 55% armored)
+      if (this.powerups.length < 3 && (cell.maxHp >= 3 ? Math.random() < 0.55 : Math.random() < 0.16)) {
+        const type = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+        this.powerups.push({
+          x: c + 0.5,
+          y: r + 0.5,
+          vy: 4.7,
+          type,
+          phase: Math.random() * Math.PI * 2,
+        });
+      } else if (cell.maxHp >= 2 || Math.random() < 0.55) {
         this.gems.push({
           x: c + 0.5,
           y: r + 0.5,
@@ -817,7 +946,7 @@ export class GameEngine {
     for (let dr = -ry; dr <= ry; dr++) {
       for (let dc = -rx; dc <= rx; dc++) {
         if (dr === 0 && dc === 0) continue;
-        this._damageBrick(cr + dr, cc + dc, dmg, color);
+        this._damageBrick(cr + dr, cc + dc, dmg, color, true);
       }
     }
     this.shakePit = Math.max(this.shakePit, 0.22);
@@ -843,7 +972,7 @@ export class GameEngine {
       const [nr, nc] = best;
       visited.add(`${nr},${nc}`);
       this.lightningArcs.push({ x1: curC + 0.5, y1: curR + 0.5, x2: nc + 0.5, y2: nr + 0.5, alpha: 1.0, color });
-      this._damageBrick(nr, nc, dmg, color);
+      this._damageBrick(nr, nc, dmg, color, true);
       curR = nr; curC = nc;
     }
     this.onEvent({ type: 'lightning' });
@@ -874,11 +1003,22 @@ export class GameEngine {
     const speedMult = this.getSpeedMultiplier();
     this.suddenDeathLevel = this.time >= 75 ? Math.min(3, Math.floor((this.time - 75) / 30) + 1) : 0;
 
+    // Tick active buffs & debuffs
+    for (const k of ['wide', 'haste', 'pierce', 'shield', 'laser', 'armor', 'ballSlow', 'paddleSlow', 'blind', 'shrink']) {
+      if (this.effects[k] > 0) this.effects[k] = Math.max(0, this.effects[k] - dt);
+    }
+    this.paddle.slowTimer = this.effects.paddleSlow;
+
+    // Smoothly interpolate paddle width (wide / shrink / base)
+    const targetW = this._getTargetPaddleWidth();
+    this.paddle.w += (targetW - this.paddle.w) * Math.min(1, dt * 10);
+    const halfW = this.paddle.w / 2;
+    this.paddle.x = Math.max(halfW, Math.min(COLS - halfW, this.paddle.x));
+
     if (this.tetrisChainTimer > 0) {
       this.tetrisChainTimer -= dt;
       if (this.tetrisChainTimer <= 0) this.tetrisChain = 0;
     }
-    if (this.paddle.slowTimer > 0) this.paddle.slowTimer = Math.max(0, this.paddle.slowTimer - dt);
     if (this.paddle.hitFlash > 0) this.paddle.hitFlash = Math.max(0, this.paddle.hitFlash - dt * 4);
     if (this.imbueTimer > 0) {
       this.imbueTimer -= dt;
@@ -887,7 +1027,6 @@ export class GameEngine {
     this.shakeTetris = Math.max(0, this.shakeTetris - dt * 2.2);
     this.shakePit = Math.max(0, this.shakePit - dt * 2.2);
 
-    // Animate cells in both grids
     let maxTetrisRow = -1;
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
@@ -900,6 +1039,7 @@ export class GameEngine {
         if (pc) {
           if (pc.hitFlash > 0) pc.hitFlash = Math.max(0, pc.hitFlash - dt * 4.5);
           if (pc.squash > 0) pc.squash = Math.max(0, pc.squash - dt * 5.0);
+          if (this.effects.armor <= 0 && pc.armorHit > 0) pc.armorHit = 0;
         }
       }
     }
@@ -946,7 +1086,48 @@ export class GameEngine {
       this.companionReloadTimer = 0;
     }
 
-    // 3) Update XP Gems
+    // 3) Twin Laser Cannon auto-fire during 'laser' buff
+    if (this.effects.laser > 0) {
+      this.laserCooldown -= dt;
+      if (this.laserCooldown <= 0) {
+        this.laserCooldown = 0.42;
+        const leftX = Math.max(0.2, this.paddle.x - this.paddle.w / 2 + 0.2);
+        const rightX = Math.min(COLS - 0.2, this.paddle.x + this.paddle.w / 2 - 0.2);
+        this.lasers.push({ x: leftX, y: PADDLE_Y - 0.4, vy: -26.0 });
+        this.lasers.push({ x: rightX, y: PADDLE_Y - 0.4, vy: -26.0 });
+        this.onEvent({ type: 'laser_fire' });
+      }
+    }
+    for (let i = this.lasers.length - 1; i >= 0; i--) {
+      const lz = this.lasers[i];
+      lz.y += lz.vy * dt;
+      const c = Math.floor(lz.x);
+      const r = Math.floor(lz.y);
+      if (r >= 0 && r < ROWS && c >= 0 && c < COLS && this.pitGrid[r][c]) {
+        this._damageBrick(r, c, 1, '#f43f5e');
+        this.lasers.splice(i, 1);
+        continue;
+      }
+      if (lz.y < -0.5) this.lasers.splice(i, 1);
+    }
+
+    // 4) Update Falling Power-Up Capsules & XP Gems
+    for (let i = this.powerups.length - 1; i >= 0; i--) {
+      const pu = this.powerups[i];
+      pu.y += pu.vy * dt;
+      pu.phase += dt * 6;
+      if (
+        pu.y >= PADDLE_Y - PADDLE_H / 2 - 0.35 &&
+        pu.y <= PADDLE_Y + PADDLE_H / 2 + 0.45 &&
+        Math.abs(pu.x - this.paddle.x) <= this.paddle.w / 2 + 0.5
+      ) {
+        this._collectPowerup(pu);
+        this.powerups.splice(i, 1);
+        continue;
+      }
+      if (pu.y > ROWS + 0.5) this.powerups.splice(i, 1);
+    }
+
     for (let i = this.gems.length - 1; i >= 0; i--) {
       const g = this.gems[i];
       g.y += g.vy * dt;
@@ -966,9 +1147,13 @@ export class GameEngine {
       if (g.y > ROWS + 0.5) this.gems.splice(i, 1);
     }
 
-    // 4) Sub-stepped Ball Physics on pitGrid
+    // 5) Sub-stepped Ball Physics on pitGrid
     const prevCompleteHeight = this.getCompleteStats().height;
-    const targetSpeed = 15.0 * speedMult;
+    let ballSpeedFactor = 1.0;
+    if (this.effects.haste > 0) ballSpeedFactor *= 1.38;
+    if (this.effects.ballSlow > 0) ballSpeedFactor *= 0.55;
+    const targetSpeed = 15.0 * speedMult * ballSpeedFactor;
+    const globalPierce = this.effects.pierce > 0;
 
     for (let i = this.balls.length - 1; i >= 0; i--) {
       const b = this.balls[i];
@@ -984,13 +1169,13 @@ export class GameEngine {
       const curSpd = Math.hypot(b.vx, b.vy);
       const desired = b.fusion ? targetSpeed * 1.15 : targetSpeed;
       if (curSpd > 0.001) {
-        const blend = curSpd + (desired - curSpd) * Math.min(1, dt * 2.5);
+        const blend = curSpd + (desired - curSpd) * Math.min(1, dt * 4.5);
         b.vx = (b.vx / curSpd) * blend;
         b.vy = (b.vy / curSpd) * blend;
       }
 
       b.trail.push({ x: b.x, y: b.y });
-      if (b.trail.length > (b.fusion ? 14 : 9)) b.trail.shift();
+      if (b.trail.length > (b.fusion || globalPierce || this.effects.haste > 0 ? 14 : 9)) b.trail.shift();
 
       const dist = Math.hypot(b.vx * dt, b.vy * dt);
       const subSteps = Math.max(1, Math.ceil(dist / 0.14));
@@ -1005,6 +1190,7 @@ export class GameEngine {
         else if (b.x + b.r > COLS) { b.x = COLS - b.r; b.vx = -Math.abs(b.vx); this.onEvent({ type: 'wall_bounce' }); }
         if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy); this.onEvent({ type: 'wall_bounce' }); }
 
+        // Paddle collision
         const pTop = PADDLE_Y - PADDLE_H / 2;
         const pBot = PADDLE_Y + PADDLE_H / 2;
         const pLeft = this.paddle.x - this.paddle.w / 2;
@@ -1028,7 +1214,18 @@ export class GameEngine {
           this.onEvent({ type: 'paddle_bounce' });
         }
 
-        // Complete Brick collision in pitGrid (Circle vs AABB)
+        // Floor Energy Shield ('shield' buff!) saves balls from falling!
+        if (this.effects.shield > 0 && b.vy > 0 && b.y + b.r >= 21.55) {
+          b.y = 21.55 - b.r - 0.02;
+          b.vy = -Math.abs(b.vy);
+          this.effects.shieldSaves = Math.max(0, this.effects.shieldSaves - 1);
+          if (this.effects.shieldSaves <= 0) this.effects.shield = 0;
+          this._spawnParticles(b.x, 21.5, '#38bdf8', 10, 'pit');
+          this._spawnPopup(b.x, 20.8, '🛡 방벽 세이브!', '#38bdf8', 'pit', 0.9);
+          this.onEvent({ type: 'paddle_bounce' });
+        }
+
+        // Complete Brick collision in pitGrid
         const minC = Math.max(0, Math.floor(b.x - b.r));
         const maxC = Math.min(COLS - 1, Math.floor(b.x + b.r));
         const minR = Math.max(0, Math.floor(b.y - b.r));
@@ -1054,29 +1251,41 @@ export class GameEngine {
 
         if (hitCell) {
           const { r, c, dx, dy } = hitCell;
-          const color = b.fusionColor || (b.element ? ELEMENT_INFO[b.element].color : '#fef08a');
-          const dmg = b.fusion ? 2 : 1;
-          this._damageBrick(r, c, dmg, color);
-          this._applyBallSpecialEffect(b, r, c);
+          // Prevent piercing ball from damaging the exact same cell multiple times in consecutive sub-steps
+          const cellKey = `${r},${c}`;
+          const isPiercing = globalPierce || b.pierceLeft > 0;
+          if (!isPiercing || b.lastPierceKey !== cellKey) {
+            b.lastPierceKey = isPiercing ? cellKey : null;
+            const color = globalPierce
+              ? '#e879f9'
+              : (b.fusionColor || (b.element ? ELEMENT_INFO[b.element].color : '#fef08a'));
+            const dmg = b.fusion ? 2 : 1;
+            this._damageBrick(r, c, dmg, color, globalPierce);
+            this._applyBallSpecialEffect(b, r, c);
 
-          if (b.pierceLeft > 0) {
-            b.pierceLeft--;
-          } else {
-            if (hitAxis === 'x') {
-              b.vx = dx >= 0 ? Math.abs(b.vx) : -Math.abs(b.vx);
-              b.x += dx >= 0 ? 0.04 : -0.04;
+            if (globalPierce) {
+              // Timed pierce buff: pass straight through!
+            } else if (b.pierceLeft > 0) {
+              b.pierceLeft--;
             } else {
-              b.vy = dy >= 0 ? Math.abs(b.vy) : -Math.abs(b.vy);
-              b.y += dy >= 0 ? 0.04 : -0.04;
-            }
-            const spd = Math.hypot(b.vx, b.vy);
-            const minVy = spd * 0.28;
-            if (Math.abs(b.vy) < minVy) {
-              b.vy = (b.vy >= 0 ? 1 : -1) * minVy;
-              const remVx = Math.sqrt(Math.max(0.01, spd * spd - b.vy * b.vy));
-              b.vx = (b.vx >= 0 ? 1 : -1) * remVx;
+              if (hitAxis === 'x') {
+                b.vx = dx >= 0 ? Math.abs(b.vx) : -Math.abs(b.vx);
+                b.x += dx >= 0 ? 0.04 : -0.04;
+              } else {
+                b.vy = dy >= 0 ? Math.abs(b.vy) : -Math.abs(b.vy);
+                b.y += dy >= 0 ? 0.04 : -0.04;
+              }
+              const spd = Math.hypot(b.vx, b.vy);
+              const minVy = spd * 0.28;
+              if (Math.abs(b.vy) < minVy) {
+                b.vy = (b.vy >= 0 ? 1 : -1) * minVy;
+                const remVx = Math.sqrt(Math.max(0.01, spd * spd - b.vy * b.vy));
+                b.vx = (b.vx >= 0 ? 1 : -1) * remVx;
+              }
             }
           }
+        } else {
+          b.lastPierceKey = null;
         }
 
         if (b.y - b.r > ROWS + 0.25) {
@@ -1104,7 +1313,7 @@ export class GameEngine {
 
     if (this.balls.length === 0 && this.reloadTimer <= 0) this.reloadTimer = 1.0;
 
-    // 5) Check Breakout victory & frontline pushback
+    // 6) Check Breakout victory & frontline pushback
     const stats = this.getCompleteStats();
     if (stats.count === 0) {
       this._endGame('breakout', '모든 Complete 벽돌을 파괴했습니다! (0줄 달성)');
@@ -1114,7 +1323,7 @@ export class GameEngine {
       this._spawnPopup(COLS / 2, stats.height + 0.8, '전선 돌파!', '#38bdf8', 'pit', 1.1);
     }
 
-    // 6) Update Particles, Popups, Arcs, Shockwaves
+    // 7) Update Particles, Popups, Arcs, Shockwaves
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
       pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
@@ -1139,7 +1348,7 @@ export class GameEngine {
 
   _spawnParticles(x, y, color, count, view = 'both') {
     for (let i = 0; i < count; i++) {
-      if (this.particles.length > 200) break;
+      if (this.particles.length > 210) break;
       const a = Math.random() * Math.PI * 2;
       const spd = 1.5 + Math.random() * 5.2;
       this.particles.push({
@@ -1154,7 +1363,7 @@ export class GameEngine {
     this.popups.push({
       x: Math.max(1.5, Math.min(COLS - 1.5, x)),
       y, vy: 0.85, text, color, view, scale,
-      life: 1.05, maxLife: 1.05,
+      life: 1.1, maxLife: 1.1,
     });
   }
 

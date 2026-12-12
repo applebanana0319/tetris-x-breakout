@@ -5,15 +5,15 @@
 import { COLS, ROWS, PADDLE_Y, getPieceCells } from './engine.js';
 
 const TETRIS_DIFF = {
-  easy: { interval: 0.42, noise: 0.30, hardDrop: 0.45, useHold: false },
-  normal: { interval: 0.185, noise: 0.08, hardDrop: 0.85, useHold: false },
-  hard: { interval: 0.125, noise: 0.0, hardDrop: 1.0, useHold: true },
+  easy: { interval: 1.15, noise: 0.48, hardDrop: 0.22, useHold: false },
+  normal: { interval: 0.24, noise: 0.10, hardDrop: 0.82, useHold: false },
+  hard: { interval: 0.135, noise: 0.0, hardDrop: 1.0, useHold: true },
 };
 
 const BREAKOUT_DIFF = {
-  easy: { maxSpeed: 10.5, jitter: 0.62, retarget: 0.18, fusionDelay: 1.7 },
-  normal: { maxSpeed: 16.5, jitter: 0.24, retarget: 0.07, fusionDelay: 0.55 },
-  hard: { maxSpeed: 24.5, jitter: 0.07, retarget: 0.025, fusionDelay: 0.16 },
+  easy: { maxSpeed: 2.6, jitter: 1.65, retarget: 0.85, fusionDelay: 6.0, chaseItems: false },
+  normal: { maxSpeed: 14.5, jitter: 0.32, retarget: 0.10, fusionDelay: 0.7, chaseItems: true },
+  hard: { maxSpeed: 23.0, jitter: 0.08, retarget: 0.03, fusionDelay: 0.18, chaseItems: true },
 };
 
 export class TetrisBot {
@@ -234,15 +234,29 @@ export class BreakoutBot {
       return x + (Math.random() - 0.5) * this.cfg.jitter * 2 + (Math.random() - 0.5) * 0.55;
     }
 
-    let bestGem = null;
-    let highestY = -1;
-    for (const g of engine.gems) {
-      if (g.y > highestY && g.y < PADDLE_Y + 0.3) {
-        highestY = g.y;
-        bestGem = g;
+    if (this.cfg.chaseItems && engine.powerups && engine.powerups.length > 0) {
+      let bestPu = null;
+      let highestPuY = -1;
+      for (const pu of engine.powerups) {
+        if (pu.y > highestPuY && pu.y < PADDLE_Y + 0.3) {
+          highestPuY = pu.y;
+          bestPu = pu;
+        }
       }
+      if (bestPu) return bestPu.x;
     }
-    if (bestGem) return bestGem.x;
+
+    if (this.cfg.chaseItems) {
+      let bestGem = null;
+      let highestY = -1;
+      for (const g of engine.gems) {
+        if (g.y > highestY && g.y < PADDLE_Y + 0.3) {
+          highestY = g.y;
+          bestGem = g;
+        }
+      }
+      if (bestGem) return bestGem.x;
+    }
     if (engine.balls.length > 0) return engine.balls[0].x * 0.65 + (COLS / 2) * 0.35;
     return COLS / 2;
   }
