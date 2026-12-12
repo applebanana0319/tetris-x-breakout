@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>테트리스 × 벽돌깨기</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161b26'/><circle cx='11' cy='16' r='7' fill='%2338bdf8'/><circle cx='21' cy='16' r='7' fill='%23f59e0b'/></svg>" />
+  <meta name="description" content="뿌요뿌요 테마 테트리스와 BALL x PIT 테마 벽돌깨기가 실시간으로 격돌하는 1인용/2인용 웹 대전 게임" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <section id="arenaLayout" class="arena-layout" aria-label="듀얼 대전 보드">
+      <!-- LEFT ARENA -->
+      <div id="leftCabinet" class="board-cabinet theme-puyo">
+        <div class="cabinet-header">
+          <span id="leftFactionTitle" class="faction-tag">🟢 테트리스</span>
+          <span id="leftRoleBadge" class="role-badge you">YOU (플레이어)</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="leftCanvas" width="300" height="660"></canvas>
+        </div>
+        <div id="leftControlsHint" class="cabinet-footer"></div>
+      </div>
+
+      <!-- CENTER: TUG-OF-WAR HUD & TACTICAL PANELS -->
+      <aside class="center-hud" aria-label="전황 HUD">
+        <div class="hud-card brand-card">
+          <h1 class="brand-title">
+            <span class="brand-puyo">테트리스</span>
+            <span class="brand-x">×</span>
+            <span class="brand-pit">벽돌깨기</span>
+          </h1>
+          <div class="timer-row">
+            <span id="timerDisplay">00:00</span>
+            <span id="sdBadge" class="sd-badge">가속 x1.3</span>
+          </div>
+        </div>
+
+        <div class="hud-card">
+          <div class="section-label">
+            <span>전선 줄다리기</span>
+            <span id="frontHeightText">4 / 15줄</span>
+          </div>
+          <div class="tug-bar-track">
+            <div id="tugBarFill" class="tug-bar-fill"></div>
+            <div id="tugMarker" class="tug-marker"></div>
+          </div>
+          <div class="tug-labels">
+            <span>🔥 0줄 (벽돌 승)</span>
+            <span>🟢 15줄 (테트 승)</span>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div id="bricksCountVal" class="stat-val">40</div>
+              <div class="stat-lbl">Complete 벽돌</div>
+            </div>
+            <div class="stat-box">
+              <div id="ballsCountVal" class="stat-val">2</div>
+              <div class="stat-lbl">활성 마법 공</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TETRIS TACTICAL CARD -->
+        <div id="tetrisTacticalCard" class="hud-card">
+          <div class="section-label">
+            <span>테트리스 전술</span>
+            <span id="linesTotalText">0줄 완성</span>
+          </div>
+          <div class="mini-piece-row">
+            <div class="mini-box">
+              <span class="mini-box-title">HOLD</span>
+              <canvas id="holdCanvas" width="76" height="54"></canvas>
+            </div>
+            <div class="mini-box">
+              <span class="mini-box-title">NEXT</span>
+              <div class="next-strip">
+                <canvas id="nextCanvas0" width="76" height="44"></canvas>
+                <canvas id="nextCanvas1" width="76" height="36"></canvas>
+                <canvas id="nextCanvas2" width="76" height="36"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="chain-meter">
+            <span>연쇄 CHAIN</span>
+            <span id="chainDisplay" class="chain-val">0 CHAIN</span>
+          </div>
+          <div class="gimmick-hint">
+            • 2칸 핑크 블록 포함! 줄 완성 시 적 전선 압박<br />
+            • 3줄: 적 패들 감속 · 4줄: 철갑 + 충격파<br />
+            • 2 CHAIN+: 적 보드 뚫린 구멍 자동 수복!
+          </div>
+        </div>
+
+        <!-- BREAKOUT TACTICAL CARD -->
+        <div id="pitTacticalCard" class="hud-card" style="display: none;">
+          <div class="section-label">
+            <span>마법 공 &amp; 퓨전</span>
+            <span id="xpText">XP 0/6</span>
+          </div>
+          <div class="xp-track">
+            <div id="xpFill" class="xp-fill"></div>
+          </div>
+          <div class="slot-row">
+            <div id="elemSlot0" class="elem-slot">슬롯 1</div>
+            <div class="slot-plus">×</div>
+            <div id="elemSlot1" class="elem-slot">슬롯 2</div>
+          </div>
+          <button id="fusionBtn" class="fusion-btn" type="button" disabled>
+            보석을 모아 퓨전 충전
+          </button>
+          <div class="gimmick-hint">
+            • 앞줄에 구멍을 뚫어 뒤쪽으로 공 침투!<br />
+            • 떨어지는 보석 획득 → 속성 충전<br />
+            • 슬롯 2개 완성 시 퓨전 슈퍼볼 발사!
+          </div>
+        </div>
+
+        <!-- GLOBAL ACTIONS -->
+        <div class="hud-card">
+          <div class="action-row">
+            <button id="btnPause" class="icon-btn" type="button" title="일시정지 (P)">⏸ 정지</button>
+            <button id="btnMute" class="icon-btn" type="button" title="음소거 (M)">🔊 소리</button>
+            <button id="btnRestart" class="icon-btn" type="button" title="재시작 (R)">↻ 재시작</button>
+            <button id="btnMenu" class="icon-btn" type="button" title="메뉴">⚙ 메뉴</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT ARENA (BOT in 1P / PLAYER 2 in 2P) -->
+      <div id="rightCabinet" class="board-cabinet theme-pit">
+        <div class="cabinet-header">
+          <span id="rightFactionTitle" class="faction-tag">🔥 벽돌깨기</span>
+          <span id="botRoleBadge" class="role-badge bot">BOT · 보통</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="rightCanvas" width="300" height="660"></canvas>
+        </div>
+        <div id="rightBotStats" class="bot-mini-stats">
+          <span id="botStatLeft">파괴: 0개</span>
+          <span id="botStatRight">퓨전: 0회</span>
+        </div>
+        <div id="rightControlsHint" class="cabinet-footer" style="display: none;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TITLE / MODE & FACTION SELECT OVERLAY -->
+  <div id="titleOverlay" class="overlay">
+    <div class="modal-box">
+      <h2 class="modal-title">
+        <span class="brand-puyo">테트리스</span>
+        <span class="brand-x">×</span>
+        <span class="brand-pit">벽돌깨기</span>
+      </h2>
+      <p class="modal-sub">
+        완성된 줄이 상대 진영의 Complete 벽돌 전선으로 쏟아지는 실시간 공방전!<br />
+        1인용(vs 봇) 또는 2인용 로컬 대전을 선택해 시작하세요. (초기 벽돌 4줄 시작)
+      </p>
+
+      <div class="mode-tabs" role="tablist" aria-label="플레이 모드">
+        <button id="tabMode1P" class="mode-tab selected" type="button">👤 1인용 (vs 봇)</button>
+        <button id="tabMode2P" class="mode-tab" type="button">👥 2인용 (로컬 대전)</button>
+      </div>
+
+      <div id="onePOptions">
+        <div class="faction-grid">
+          <button id="pickTetris" class="faction-card puyo-card selected" type="button">
+            <div class="fc-head">
+              <span>🟢 테트리스</span>
+              <span class="fc-tag">쌓기 · 전선 밀기</span>
+            </div>
+            <p class="fc-desc">블록(<b>2칸 블록 포함</b>)으로 줄을 완성해 <b>상대 전선을 15줄</b>까지 밀어내면 승리!</p>
+            <ul class="fc-perks">
+              <li>완성 줄은 내 보드에서 사라지고 적에게 Complete 추가</li>
+              <li>2~4줄 강화 벽돌 · 3줄 감속 · 4줄 충격파</li>
+              <li>연속 완성(CHAIN) 시 적 보드 구멍 자동 수복</li>
+            </ul>
+          </button>
+
+          <button id="pickBreakout" class="faction-card pit-card" type="button">
+            <div class="fc-head">
+              <span>🔥 벽돌깨기</span>
+              <span class="fc-tag">파괴 · 구멍 침투</span>
+            </div>
+            <p class="fc-desc">고속 패들과 마법 공으로 구멍에 침투해 <b>Complete 벽돌을 0개</b>로 만들면 승리!</p>
+            <ul class="fc-perks">
+              <li>듀얼 마법 오브 + 구멍 후방 연쇄 침투</li>
+              <li>XP 보석 수집 → 화염/번개/분열/유령 속성</li>
+              <li>2속성 합체 <b>10종 FUSION 슈퍼볼</b> 발사</li>
+            </ul>
+          </button>
+        </div>
+
+        <div class="diff-row">
+          <span class="diff-label">적 봇 난이도</span>
+          <button class="diff-btn" data-diff="easy" type="button">쉬움</button>
+          <button class="diff-btn selected" data-diff="normal" type="button">보통</button>
+          <button class="diff-btn" data-diff="hard" type="button">어려움</button>
+        </div>
+      </div>
+
+      <div id="twoPOptions" class="two-p-banner" style="display: none;">
+        <div><b>🟢 1P 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드</div>
+        <div style="margin-top: 6px;"><b>🔥 2P 벽돌깨기 (우측 보드)</b>: <b>← / →</b> 또는 <b>우측 보드 마우스</b> 이동 · <b>↑ / Enter / 우Shift / 클릭</b> 퓨전 발사!</div>
+      </div>
+
+      <button id="btnStartGame" class="primary-btn" type="button">▶ 전투 시작</button>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="modal-box" style="max-width: 380px;">
+      <h2 class="modal-title" style="font-size: 24px;">⏸ 일시정지</h2>
+      <p class="modal-sub">전투가 잠시 멈췄습니다.</p>
+      <div class="result-actions">
+        <button id="btnResume" class="primary-btn" type="button">계속하기</button>
+        <button id="btnPauseMenu" class="secondary-btn" type="button">메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div id="resultOverlay" class="overlay hidden">
+    <div class="modal-box" style="max-width: 500px;">
+      <h2 id="resultHeading" class="modal-title">VICTORY!</h2>
+      <p id="resultReason" class="modal-sub"></p>
+      <div class="result-stats">
+        <div class="stat-box">
+          <div id="resTime" class="stat-val">00:00</div>
+          <div class="stat-lbl">전투 시간</div>
+        </div>
+        <div class="stat-box">
+          <div id="resLines" class="stat-val">0</div>
+          <div class="stat-lbl">완성 줄</div>
+        </div>
+        <div class="stat-box">
+          <div id="resBroken" class="stat-val">0</div>
+          <div class="stat-lbl">파괴 벽돌</div>
+        </div>
+        <div class="stat-box">
+          <div id="resFusions" class="stat-val">0</div>
+          <div class="stat-lbl">퓨전 발동</div>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button id="btnPlayAgain" class="primary-btn" type="button">↻ 다시 도전</button>
+        <button id="btnSwitchSide" class="secondary-btn" type="button">⇄ 진영 바꾸기</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

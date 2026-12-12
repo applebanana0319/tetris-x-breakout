@@ -1,0 +1,3871 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>테트리스 × 벽돌깨기</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161b26'/><circle cx='11' cy='16' r='7' fill='%2338bdf8'/><circle cx='21' cy='16' r='7' fill='%23f59e0b'/></svg>" />
+  <meta name="description" content="뿌요뿌요 테마 테트리스와 BALL x PIT 테마 벽돌깨기가 실시간으로 격돌하는 1인용/2인용 웹 대전 게임" />
+  <style>
+:root {
+  --bg-stage: #111318;
+  --panel-bg: #1a1e26;
+  --panel-border: #2c3340;
+  --text-main: #f3f5f8;
+  --text-muted: #98a2b3;
+
+  --puyo-frame: #fff8eb;
+  --puyo-border: #3a86ff;
+  --puyo-accent: #ff4d6d;
+  --puyo-gold: #ffbe0b;
+
+  --pit-frame: #1c161d;
+  --pit-border: #b45309;
+  --pit-accent: #f59e0b;
+  --pit-danger: #ef4444;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 0%, #1d222d 0%, #101218 75%);
+  color: var(--text-main);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+  overflow-x: hidden;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+/* Main 3-Column Dual Arena Layout */
+.arena-layout {
+  display: grid;
+  grid-template-columns: auto 232px auto;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 1120px;
+}
+
+/* Board Cabinet Frames */
+.board-cabinet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 12px;
+  border-radius: 16px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.board-cabinet.theme-puyo {
+  background: linear-gradient(180deg, #fffdf7 0%, #eaf6ff 100%);
+  border: 3px solid #60a5fa;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+  color: #1e293b;
+}
+
+.board-cabinet.theme-pit {
+  background: linear-gradient(180deg, #211a20 0%, #130f14 100%);
+  border: 3px solid #92400e;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(251, 191, 36, 0.25);
+  color: #fef3c7;
+}
+
+.cabinet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  gap: 8px;
+}
+
+.faction-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.role-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+}
+
+.theme-puyo .role-badge.you {
+  background: #3a86ff;
+  color: #ffffff;
+}
+.theme-puyo .role-badge.bot {
+  background: #e2e8f0;
+  color: #334155;
+}
+.theme-pit .role-badge.you {
+  background: #d97706;
+  color: #fffbeb;
+}
+.theme-pit .role-badge.bot {
+  background: #2f262e;
+  color: #d6d3d1;
+  border: 1px solid #574852;
+}
+
+.canvas-wrap {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.theme-puyo .canvas-wrap {
+  border: 2px solid #93c5fd;
+  box-shadow: inset 0 0 12px rgba(59, 130, 246, 0.15);
+}
+
+.theme-pit .canvas-wrap {
+  border: 2px solid #57361a;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+}
+
+canvas#leftCanvas {
+  display: block;
+  width: 300px;
+  height: 660px;
+  max-height: 76vh;
+  max-width: calc(76vh * 10 / 22);
+  cursor: crosshair;
+}
+
+canvas#rightCanvas {
+  display: block;
+  width: 236px;
+  height: 519px;
+  max-height: 64vh;
+  max-width: calc(64vh * 10 / 22);
+}
+
+.arena-layout.mode-2p canvas#rightCanvas {
+  width: 300px;
+  height: 660px;
+  max-height: 76vh;
+  max-width: calc(76vh * 10 / 22);
+  cursor: crosshair;
+}
+
+.arena-layout.mode-2p .gimmick-hint {
+  display: none;
+}
+
+.arena-layout.mode-2p .next-strip canvas:nth-child(3) {
+  display: none;
+}
+
+.mode-tabs {
+  display: inline-flex;
+  background: #10141c;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.mode-tab {
+  padding: 8px 18px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mode-tab.selected {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4);
+}
+
+.two-p-banner {
+  background: #11151f;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #e2e8f0;
+  text-align: left;
+}
+
+.cabinet-footer {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.88;
+  text-align: center;
+}
+
+.key-chip {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+
+.theme-puyo .key-chip {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+.theme-pit .key-chip {
+  background: #2b2124;
+  color: #fde68a;
+  border: 1px solid #78350f;
+}
+
+/* Center HUD Column */
+.center-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 232px;
+}
+
+.hud-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.brand-card {
+  text-align: center;
+  padding: 10px;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.brand-puyo { color: #38bdf8; }
+.brand-x { color: #94a3b8; font-size: 13px; }
+.brand-pit { color: #f59e0b; }
+
+.timer-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.sd-badge {
+  display: none;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #dc2626;
+  color: #fff;
+  animation: pulseFast 0.9s infinite alternate;
+}
+
+.sd-badge.active { display: inline-block; }
+
+@keyframes pulseFast {
+  from { opacity: 0.65; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1.04); }
+}
+
+/* Frontline Tug-of-War Gauge */
+.section-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tug-bar-track {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b45309 0%, #334155 50%, #2563eb 100%);
+  overflow: hidden;
+  border: 1px solid #475569;
+}
+
+.tug-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #3b82f6);
+  width: 27%;
+  transition: width 0.2s ease;
+}
+
+.tug-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #fef08a;
+  box-shadow: 0 0 6px #fef08a;
+  left: 27%;
+  transition: left 0.2s ease;
+}
+
+.tug-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.stat-box {
+  background: #12151c;
+  border: 1px solid #262c38;
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.stat-val {
+  font-size: 16px;
+  font-weight: 900;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+
+.stat-lbl {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+/* Tetris Tactical Panel */
+.mini-piece-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.mini-box {
+  flex: 1;
+  background: #eff8ff;
+  border: 2px solid #93c5fd;
+  border-radius: 10px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mini-box-title {
+  font-size: 10px;
+  font-weight: 900;
+  color: #1d4ed8;
+  letter-spacing: 0.05em;
+}
+
+.next-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+.chain-meter {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #12151c;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.chain-val {
+  color: #ffbe0b;
+  font-size: 14px;
+}
+
+/* Breakout Tactical Panel (BALL x PIT) */
+.xp-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #0f1117;
+  border: 1px solid #334155;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.xp-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #38bdf8, #facc15);
+  transition: width 0.18s ease;
+}
+
+.slot-row {
+  display: grid;
+  grid-template-columns: 1fr 22px 1fr;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.elem-slot {
+  height: 44px;
+  border-radius: 10px;
+  background: #121016;
+  border: 2px dashed #473943;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #78716c;
+  transition: all 0.2s ease;
+}
+
+.elem-slot.filled {
+  border-style: solid;
+  color: #fff;
+  box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.12);
+}
+
+.slot-plus {
+  text-align: center;
+  font-weight: 900;
+  color: #94a3b8;
+  font-size: 15px;
+}
+
+.fusion-btn {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 2px solid #44403c;
+  background: #231f24;
+  color: #a8a29e;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: not-allowed;
+  transition: all 0.18s ease;
+}
+
+.fusion-btn.ready {
+  cursor: pointer;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border-color: #fef08a;
+  color: #fffbeb;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.55);
+  animation: pulseFast 0.8s infinite alternate;
+}
+
+.fusion-btn.ready:hover {
+  filter: brightness(1.1);
+}
+
+.gimmick-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Action Controls */
+.action-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.icon-btn {
+  padding: 7px 6px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #222733;
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.icon-btn:hover {
+  background: #303748;
+}
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+/* Mirror Bot Status Pill */
+.bot-mini-stats {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0 4px;
+}
+
+/* Overlays (Title, Pause, Game Over) */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 11, 16, 0.84);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 16px;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 660px;
+  background: #171b24;
+  border: 1px solid #333c4d;
+  border-radius: 20px;
+  padding: 24px 26px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  text-align: center;
+}
+
+.modal-title {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.modal-sub {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+
+.faction-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.faction-card {
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 14px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.faction-card:hover {
+  transform: translateY(-2px);
+}
+
+.faction-card.puyo-card {
+  background: linear-gradient(155deg, #f0f9ff 0%, #fff7ed 100%);
+  color: #1e293b;
+  border-color: #93c5fd;
+}
+
+.faction-card.puyo-card.selected {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.45), 0 10px 24px rgba(37, 99, 235, 0.25);
+}
+
+.faction-card.pit-card {
+  background: linear-gradient(155deg, #241b22 0%, #140f15 100%);
+  color: #fef3c7;
+  border-color: #78350f;
+}
+
+.faction-card.pit-card.selected {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.45), 0 10px 24px rgba(217, 119, 6, 0.28);
+}
+
+.fc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+.fc-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.puyo-card .fc-tag { background: #3a86ff; color: #fff; }
+.pit-card .fc-tag { background: #d97706; color: #fffbeb; }
+
+.fc-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0 0 8px;
+  opacity: 0.9;
+}
+
+.fc-perks {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.diff-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.diff-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.diff-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #334155;
+  background: #1e2430;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.diff-btn.selected {
+  background: #f59e0b;
+  border-color: #fde68a;
+  color: #111827;
+}
+
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 34px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.45);
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.primary-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.primary-btn.pit-mode {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #111827;
+  box-shadow: 0 8px 22px rgba(217, 119, 6, 0.45);
+}
+
+.secondary-btn {
+  padding: 11px 20px;
+  border-radius: 12px;
+  border: 1px solid #475569;
+  background: #232936;
+  color: #e2e8f0;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 16px 0 20px;
+}
+
+.result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Responsive Narrow Layout */
+@media (max-width: 880px) {
+  .arena-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .center-hud {
+    width: 100%;
+    max-width: 340px;
+    order: -1;
+  }
+  .faction-grid {
+    grid-template-columns: 1fr;
+  }
+  .result-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <section id="arenaLayout" class="arena-layout" aria-label="듀얼 대전 보드">
+      <!-- LEFT ARENA -->
+      <div id="leftCabinet" class="board-cabinet theme-puyo">
+        <div class="cabinet-header">
+          <span id="leftFactionTitle" class="faction-tag">🟢 테트리스</span>
+          <span id="leftRoleBadge" class="role-badge you">YOU (플레이어)</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="leftCanvas" width="300" height="660"></canvas>
+        </div>
+        <div id="leftControlsHint" class="cabinet-footer"></div>
+      </div>
+
+      <!-- CENTER: TUG-OF-WAR HUD & TACTICAL PANELS -->
+      <aside class="center-hud" aria-label="전황 HUD">
+        <div class="hud-card brand-card">
+          <h1 class="brand-title">
+            <span class="brand-puyo">테트리스</span>
+            <span class="brand-x">×</span>
+            <span class="brand-pit">벽돌깨기</span>
+          </h1>
+          <div class="timer-row">
+            <span id="timerDisplay">00:00</span>
+            <span id="sdBadge" class="sd-badge">가속 x1.3</span>
+          </div>
+        </div>
+
+        <div class="hud-card">
+          <div class="section-label">
+            <span>전선 줄다리기</span>
+            <span id="frontHeightText">4 / 15줄</span>
+          </div>
+          <div class="tug-bar-track">
+            <div id="tugBarFill" class="tug-bar-fill"></div>
+            <div id="tugMarker" class="tug-marker"></div>
+          </div>
+          <div class="tug-labels">
+            <span>🔥 0줄 (벽돌 승)</span>
+            <span>🟢 15줄 (테트 승)</span>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div id="bricksCountVal" class="stat-val">40</div>
+              <div class="stat-lbl">Complete 벽돌</div>
+            </div>
+            <div class="stat-box">
+              <div id="ballsCountVal" class="stat-val">2</div>
+              <div class="stat-lbl">활성 마법 공</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TETRIS TACTICAL CARD -->
+        <div id="tetrisTacticalCard" class="hud-card">
+          <div class="section-label">
+            <span>테트리스 전술</span>
+            <span id="linesTotalText">0줄 완성</span>
+          </div>
+          <div class="mini-piece-row">
+            <div class="mini-box">
+              <span class="mini-box-title">HOLD</span>
+              <canvas id="holdCanvas" width="76" height="54"></canvas>
+            </div>
+            <div class="mini-box">
+              <span class="mini-box-title">NEXT</span>
+              <div class="next-strip">
+                <canvas id="nextCanvas0" width="76" height="44"></canvas>
+                <canvas id="nextCanvas1" width="76" height="36"></canvas>
+                <canvas id="nextCanvas2" width="76" height="36"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="chain-meter">
+            <span>연쇄 CHAIN</span>
+            <span id="chainDisplay" class="chain-val">0 CHAIN</span>
+          </div>
+          <div class="gimmick-hint">
+            • 2칸 핑크 블록 포함! 줄 완성 시 적 전선 압박<br />
+            • 3줄: 적 패들 감속 · 4줄: 철갑 + 충격파<br />
+            • 2 CHAIN+: 적 보드 뚫린 구멍 자동 수복!
+          </div>
+        </div>
+
+        <!-- BREAKOUT TACTICAL CARD -->
+        <div id="pitTacticalCard" class="hud-card" style="display: none;">
+          <div class="section-label">
+            <span>마법 공 &amp; 퓨전</span>
+            <span id="xpText">XP 0/6</span>
+          </div>
+          <div class="xp-track">
+            <div id="xpFill" class="xp-fill"></div>
+          </div>
+          <div class="slot-row">
+            <div id="elemSlot0" class="elem-slot">슬롯 1</div>
+            <div class="slot-plus">×</div>
+            <div id="elemSlot1" class="elem-slot">슬롯 2</div>
+          </div>
+          <button id="fusionBtn" class="fusion-btn" type="button" disabled>
+            보석을 모아 퓨전 충전
+          </button>
+          <div class="gimmick-hint">
+            • 앞줄에 구멍을 뚫어 뒤쪽으로 공 침투!<br />
+            • 떨어지는 보석 획득 → 속성 충전<br />
+            • 슬롯 2개 완성 시 퓨전 슈퍼볼 발사!
+          </div>
+        </div>
+
+        <!-- GLOBAL ACTIONS -->
+        <div class="hud-card">
+          <div class="action-row">
+            <button id="btnPause" class="icon-btn" type="button" title="일시정지 (P)">⏸ 정지</button>
+            <button id="btnMute" class="icon-btn" type="button" title="음소거 (M)">🔊 소리</button>
+            <button id="btnRestart" class="icon-btn" type="button" title="재시작 (R)">↻ 재시작</button>
+            <button id="btnMenu" class="icon-btn" type="button" title="메뉴">⚙ 메뉴</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT ARENA (BOT in 1P / PLAYER 2 in 2P) -->
+      <div id="rightCabinet" class="board-cabinet theme-pit">
+        <div class="cabinet-header">
+          <span id="rightFactionTitle" class="faction-tag">🔥 벽돌깨기</span>
+          <span id="botRoleBadge" class="role-badge bot">BOT · 보통</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="rightCanvas" width="300" height="660"></canvas>
+        </div>
+        <div id="rightBotStats" class="bot-mini-stats">
+          <span id="botStatLeft">파괴: 0개</span>
+          <span id="botStatRight">퓨전: 0회</span>
+        </div>
+        <div id="rightControlsHint" class="cabinet-footer" style="display: none;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TITLE / MODE & FACTION SELECT OVERLAY -->
+  <div id="titleOverlay" class="overlay">
+    <div class="modal-box">
+      <h2 class="modal-title">
+        <span class="brand-puyo">테트리스</span>
+        <span class="brand-x">×</span>
+        <span class="brand-pit">벽돌깨기</span>
+      </h2>
+      <p class="modal-sub">
+        완성된 줄이 상대 진영의 Complete 벽돌 전선으로 쏟아지는 실시간 공방전!<br />
+        1인용(vs 봇) 또는 2인용 로컬 대전을 선택해 시작하세요. (초기 벽돌 4줄 시작)
+      </p>
+
+      <div class="mode-tabs" role="tablist" aria-label="플레이 모드">
+        <button id="tabMode1P" class="mode-tab selected" type="button">👤 1인용 (vs 봇)</button>
+        <button id="tabMode2P" class="mode-tab" type="button">👥 2인용 (로컬 대전)</button>
+      </div>
+
+      <div id="onePOptions">
+        <div class="faction-grid">
+          <button id="pickTetris" class="faction-card puyo-card selected" type="button">
+            <div class="fc-head">
+              <span>🟢 테트리스</span>
+              <span class="fc-tag">쌓기 · 전선 밀기</span>
+            </div>
+            <p class="fc-desc">블록(<b>2칸 블록 포함</b>)으로 줄을 완성해 <b>상대 전선을 15줄</b>까지 밀어내면 승리!</p>
+            <ul class="fc-perks">
+              <li>완성 줄은 내 보드에서 사라지고 적에게 Complete 추가</li>
+              <li>2~4줄 강화 벽돌 · 3줄 감속 · 4줄 충격파</li>
+              <li>연속 완성(CHAIN) 시 적 보드 구멍 자동 수복</li>
+            </ul>
+          </button>
+
+          <button id="pickBreakout" class="faction-card pit-card" type="button">
+            <div class="fc-head">
+              <span>🔥 벽돌깨기</span>
+              <span class="fc-tag">파괴 · 구멍 침투</span>
+            </div>
+            <p class="fc-desc">고속 패들과 마법 공으로 구멍에 침투해 <b>Complete 벽돌을 0개</b>로 만들면 승리!</p>
+            <ul class="fc-perks">
+              <li>듀얼 마법 오브 + 구멍 후방 연쇄 침투</li>
+              <li>XP 보석 수집 → 화염/번개/분열/유령 속성</li>
+              <li>2속성 합체 <b>10종 FUSION 슈퍼볼</b> 발사</li>
+            </ul>
+          </button>
+        </div>
+
+        <div class="diff-row">
+          <span class="diff-label">적 봇 난이도</span>
+          <button class="diff-btn" data-diff="easy" type="button">쉬움</button>
+          <button class="diff-btn selected" data-diff="normal" type="button">보통</button>
+          <button class="diff-btn" data-diff="hard" type="button">어려움</button>
+        </div>
+      </div>
+
+      <div id="twoPOptions" class="two-p-banner" style="display: none;">
+        <div><b>🟢 1P 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드</div>
+        <div style="margin-top: 6px;"><b>🔥 2P 벽돌깨기 (우측 보드)</b>: <b>← / →</b> 또는 <b>우측 보드 마우스</b> 이동 · <b>↑ / Enter / 우Shift / 클릭</b> 퓨전 발사!</div>
+      </div>
+
+      <button id="btnStartGame" class="primary-btn" type="button">▶ 전투 시작</button>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="modal-box" style="max-width: 380px;">
+      <h2 class="modal-title" style="font-size: 24px;">⏸ 일시정지</h2>
+      <p class="modal-sub">전투가 잠시 멈췄습니다.</p>
+      <div class="result-actions">
+        <button id="btnResume" class="primary-btn" type="button">계속하기</button>
+        <button id="btnPauseMenu" class="secondary-btn" type="button">메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div id="resultOverlay" class="overlay hidden">
+    <div class="modal-box" style="max-width: 500px;">
+      <h2 id="resultHeading" class="modal-title">VICTORY!</h2>
+      <p id="resultReason" class="modal-sub"></p>
+      <div class="result-stats">
+        <div class="stat-box">
+          <div id="resTime" class="stat-val">00:00</div>
+          <div class="stat-lbl">전투 시간</div>
+        </div>
+        <div class="stat-box">
+          <div id="resLines" class="stat-val">0</div>
+          <div class="stat-lbl">완성 줄</div>
+        </div>
+        <div class="stat-box">
+          <div id="resBroken" class="stat-val">0</div>
+          <div class="stat-lbl">파괴 벽돌</div>
+        </div>
+        <div class="stat-box">
+          <div id="resFusions" class="stat-val">0</div>
+          <div class="stat-lbl">퓨전 발동</div>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button id="btnPlayAgain" class="primary-btn" type="button">↻ 다시 도전</button>
+        <button id="btnSwitchSide" class="secondary-btn" type="button">⇄ 진영 바꾸기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+(() => {
+  'use strict';
+
+  // ===== src/engine.js =====
+// Core Shared Game Engine for 테트리스 x 벽돌깨기 (1P & 2P Local Versus)
+// Architecture:
+// - tetrisGrid (COLS 10 x ROWS 22): Tetris side workspace (row 0 = floor, row 21 = top).
+//   Completing 1~4 lines CLEARS those lines from tetrisGrid (upper blocks drop down smoothly!)
+//   and PUSHES 1~4 new Complete brick rows into pitGrid (advancing the frontline downward toward Breakout!).
+// - pitGrid (COLS 10 x ROWS 22): Breakout side battlefield (row 0 = ceiling, row 21 = floor, paddle at y = 20.3).
+//   Starts with 4 rows of Complete bricks (row 0..3). Carved holes persist as rows advance so balls penetrate deep!
+// - Win conditions:
+//   * pitGrid Complete bricks reach row >= DEADLINE_ROW (14, i.e., 15 rows high) => TETRIS WINS
+//   * pitGrid Complete brick count === 0 (or Tetris Top-Out) => BREAKOUT WINS
+
+const COLS = 10;
+const ROWS = 22;
+const INITIAL_COMPLETE_ROWS = 4;
+const DEADLINE_ROW = 14;
+const WIN_HEIGHT = DEADLINE_ROW + 1; // 15
+const PADDLE_Y = 20.3;
+const PADDLE_H = 0.48;
+const BALL_RADIUS = 0.27;
+
+// 7 classic Tetrominoes + D2 (2-block Domino helper piece!)
+const PIECE_NAMES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'D2'];
+
+const BASE_SHAPES = {
+  I: [
+    [[0, 2], [1, 2], [2, 2], [3, 2]],
+    [[2, 3], [2, 2], [2, 1], [2, 0]],
+    [[0, 1], [1, 1], [2, 1], [3, 1]],
+    [[1, 3], [1, 2], [1, 1], [1, 0]],
+  ],
+  O: [
+    [[1, 2], [2, 2], [1, 1], [2, 1]],
+    [[1, 2], [2, 2], [1, 1], [2, 1]],
+    [[1, 2], [2, 2], [1, 1], [2, 1]],
+    [[1, 2], [2, 2], [1, 1], [2, 1]],
+  ],
+  T: [
+    [[1, 2], [0, 1], [1, 1], [2, 1]],
+    [[1, 2], [1, 1], [2, 1], [1, 0]],
+    [[0, 1], [1, 1], [2, 1], [1, 0]],
+    [[1, 2], [0, 1], [1, 1], [1, 0]],
+  ],
+  S: [
+    [[1, 2], [2, 2], [0, 1], [1, 1]],
+    [[1, 2], [1, 1], [2, 1], [2, 0]],
+    [[1, 1], [2, 1], [0, 0], [1, 0]],
+    [[0, 2], [0, 1], [1, 1], [1, 0]],
+  ],
+  Z: [
+    [[0, 2], [1, 2], [1, 1], [2, 1]],
+    [[2, 2], [1, 1], [2, 1], [1, 0]],
+    [[0, 1], [1, 1], [1, 0], [2, 0]],
+    [[1, 2], [0, 1], [1, 1], [0, 0]],
+  ],
+  J: [
+    [[0, 2], [0, 1], [1, 1], [2, 1]],
+    [[1, 2], [2, 2], [1, 1], [1, 0]],
+    [[0, 1], [1, 1], [2, 1], [2, 0]],
+    [[1, 2], [1, 1], [0, 0], [1, 0]],
+  ],
+  L: [
+    [[2, 2], [0, 1], [1, 1], [2, 1]],
+    [[1, 2], [1, 1], [1, 0], [2, 0]],
+    [[0, 1], [1, 1], [2, 1], [0, 0]],
+    [[0, 2], [1, 2], [1, 1], [1, 0]],
+  ],
+  D2: [
+    [[1, 1], [2, 1]],
+    [[1, 2], [1, 1]],
+    [[1, 1], [2, 1]],
+    [[1, 2], [1, 1]],
+  ],
+};
+
+const KICKS_JLSTZ = {
+  '0>1': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+  '1>0': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+  '1>2': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+  '2>1': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+  '2>3': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+  '3>2': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+  '3>0': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+  '0>3': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+};
+
+const KICKS_I = {
+  '0>1': [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]],
+  '1>0': [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]],
+  '1>2': [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]],
+  '2>1': [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]],
+  '2>3': [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]],
+  '3>2': [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]],
+  '3>0': [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]],
+  '0>3': [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]],
+};
+
+const KICKS_D2 = {
+  '0>1': [[0, 0], [1, 0], [-1, 0], [0, -1], [0, 1]],
+  '1>0': [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -1]],
+  '1>2': [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -1]],
+  '2>1': [[0, 0], [1, 0], [-1, 0], [0, -1], [0, 1]],
+  '2>3': [[0, 0], [1, 0], [-1, 0], [0, -1], [0, 1]],
+  '3>2': [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -1]],
+  '3>0': [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -1]],
+  '0>3': [[0, 0], [1, 0], [-1, 0], [0, -1], [0, 1]],
+};
+
+const ELEMENTS = ['fire', 'lightning', 'split', 'phantom'];
+
+const ELEMENT_INFO = {
+  fire: { name: '화염', short: 'FIRE', color: '#ff5722', glow: '#ff9800', icon: '🔥' },
+  lightning: { name: '번개', short: 'ZAP', color: '#38bdf8', glow: '#7dd3fc', icon: '⚡' },
+  split: { name: '분열', short: 'SPLIT', color: '#4ade80', glow: '#86efac', icon: '✳' },
+  phantom: { name: '유령', short: 'GHOST', color: '#e879f9', glow: '#f0abfc', icon: '👻' },
+};
+
+const FUSION_RECIPES = {
+  'fire+fire': { id: 'inferno', name: '인페르노 폭탄', desc: '광역 5×3 대폭발', color: '#ff3d00' },
+  'lightning+lightning': { id: 'thunderstorm', name: '선더스톰', desc: '최대 5연쇄 낙뢰', color: '#0ea5e9' },
+  'split+split': { id: 'swarm_nova', name: '스웜 노바', desc: '미니볼 4개 대분열', color: '#22c55e' },
+  'phantom+phantom': { id: 'void_piercer', name: '보이드 관통탄', desc: '6연속 벽돌 관통', color: '#d946ef' },
+  'fire+lightning': { id: 'plasma_storm', name: '플라즈마 폭풍', desc: '폭발 + 3연쇄 감전', color: '#facc15' },
+  'fire+split': { id: 'cluster_bomb', name: '클러스터 폭탄', desc: '폭발성 미니볼 분열', color: '#fb923c' },
+  'fire+phantom': { id: 'magma_drill', name: '마그마 드릴', desc: '관통하며 연쇄 폭발', color: '#f43f5e' },
+  'lightning+split': { id: 'arc_swarm', name: '아크 스웜', desc: '감전 미니볼 분열', color: '#2dd4bf' },
+  'lightning+phantom': { id: 'holy_laser', name: '성광 레이저', desc: '관통 + 주변 감전', color: '#fef08a' },
+  'phantom+split': { id: 'ghost_volley', name: '고스트 볼리', desc: '관통하며 미니볼 생성', color: '#c084fc' },
+};
+
+function getFusionRecipe(e1, e2) {
+  const key = [e1, e2].sort().join('+');
+  return FUSION_RECIPES[key] || FUSION_RECIPES['fire+lightning'];
+}
+
+function getPieceCells(type, rot, x, y) {
+  const shape = BASE_SHAPES[type][((rot % 4) + 4) % 4];
+  return shape.map(([dx, dy]) => [x + dx, y + dy]);
+}
+
+class GameEngine {
+  constructor(options = {}) {
+    this.mode = options.mode || '1p'; // '1p' | '2p'
+    this.playerSide = options.playerSide || 'tetris';
+    this.difficulty = options.difficulty || 'normal';
+    this.onEvent = options.onEvent || (() => {});
+    this.reset();
+  }
+
+  reset() {
+    // Separated yet linked grids!
+    // tetrisGrid: Tetris builds & clears cleanly (upper blocks drop on clear)
+    // pitGrid: Complete bricks pushed from Tetris into Breakout (holes persist for ball penetration!)
+    this.tetrisGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    this.pitGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    this.time = 0;
+    this.status = 'playing';
+    this.winner = null;
+    this.winReason = '';
+
+    // Initial 4 Complete rows in pitGrid (row 0..3)
+    for (let r = 0; r < INITIAL_COMPLETE_ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        this.pitGrid[r][c] = {
+          state: 'complete',
+          colorId: (r * 2 + Math.floor(c / 2)) % 8,
+          hp: 1,
+          maxHp: 1,
+          hitFlash: 0,
+          squash: 0,
+          seed: Math.random(),
+          isOjama: false,
+        };
+      }
+    }
+
+    // Tetris state
+    this.bag = [];
+    this.nextQueue = [];
+    for (let i = 0; i < 4; i++) this.nextQueue.push(this._drawFromBag());
+    this.holdPiece = null;
+    this.holdUsed = false;
+    this.activePiece = null;
+    this.fallTimer = 0;
+    this.lockTimer = 0;
+    this.lockResets = 0;
+    this.tetrisChain = 0;
+    this.tetrisChainTimer = 0;
+    this.tetrisLinesTotal = 0;
+    this.tetrisDanger = false;
+    this.lineClearFlashes = []; // visual flash beams on Tetris clear
+
+    // Breakout state
+    this.paddle = {
+      x: COLS / 2,
+      w: 2.45,
+      slowTimer: 0,
+      hitFlash: 0,
+      vx: 0,
+    };
+    this.balls = [];
+    this.gems = [];
+    this.xp = 0;
+    this.xpMax = 6;
+    this.elementSlots = [];
+    this.activeImbue = null;
+    this.imbueTimer = 0;
+    this.reloadTimer = 0;
+    this.companionReloadTimer = 0;
+    this.bricksBrokenTotal = 0;
+    this.fusionsUsed = 0;
+    this.ballIdSeq = 1;
+
+    // Visual FX
+    this.particles = [];
+    this.popups = [];
+    this.lightningArcs = [];
+    this.shockwaves = [];
+    this.shakeTetris = 0;
+    this.shakePit = 0;
+    this.suddenDeathLevel = 0;
+
+    this._spawnNextPiece();
+    this._spawnMainBall(false, -0.25);
+    this._spawnCompanionBall(0.28);
+  }
+
+  _drawFromBag() {
+    if (this.bag.length === 0) {
+      // 9-piece bag: 7 classic Tetrominoes + 2 handy 2-block Domino pieces (D2)!
+      this.bag = ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'D2', 'D2'];
+      for (let i = this.bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]];
+      }
+    }
+    return this.bag.pop();
+  }
+
+  // --- Board Stats (reads pitGrid Complete fortress) ---
+  getCompleteStats() {
+    let count = 0;
+    let maxRow = -1;
+    let totalHp = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = this.pitGrid[r][c];
+        if (cell) {
+          count++;
+          totalHp += cell.hp;
+          if (r > maxRow) maxRow = r;
+        }
+      }
+    }
+    return { count, totalHp, height: maxRow + 1, maxRow };
+  }
+
+  getSpeedMultiplier() {
+    if (this.time < 75) return 1.0;
+    return 1.0 + Math.min(0.55, (this.time - 75) / 140);
+  }
+
+  // --- Tetris Core (operates on tetrisGrid) ---
+  isValidPosition(type, rot, x, y) {
+    const cells = getPieceCells(type, rot, x, y);
+    for (const [cx, cy] of cells) {
+      if (cx < 0 || cx >= COLS || cy < 0 || cy >= ROWS) return false;
+      if (this.tetrisGrid[cy][cx] !== null) return false;
+    }
+    return true;
+  }
+
+  getGhostY() {
+    if (!this.activePiece) return 0;
+    let gy = this.activePiece.y;
+    while (this.isValidPosition(this.activePiece.type, this.activePiece.rot, this.activePiece.x, gy - 1)) {
+      gy--;
+    }
+    return gy;
+  }
+
+  _spawnNextPiece() {
+    const type = this.nextQueue.shift();
+    this.nextQueue.push(this._drawFromBag());
+    const colorId = PIECE_NAMES.indexOf(type);
+    const spawnX = 3;
+    const spawnY = 18;
+    this.activePiece = { type, rot: 0, x: spawnX, y: spawnY, colorId };
+    this.fallTimer = 0;
+    this.lockTimer = 0;
+    this.lockResets = 0;
+    this.holdUsed = false;
+
+    if (!this.isValidPosition(type, 0, spawnX, spawnY)) {
+      if (this.isValidPosition(type, 0, spawnX, spawnY + 1)) {
+        this.activePiece.y = spawnY + 1;
+      } else {
+        this._endGame('breakout', '테트리스 진영 천장 초과 (TOP OUT!)');
+      }
+    }
+  }
+
+  movePiece(dx) {
+    if (this.status !== 'playing' || !this.activePiece) return false;
+    const p = this.activePiece;
+    if (this.isValidPosition(p.type, p.rot, p.x + dx, p.y)) {
+      p.x += dx;
+      this._resetLockIfGrounded();
+      this.onEvent({ type: 'tetris_move' });
+      return true;
+    }
+    return false;
+  }
+
+  rotatePiece(dir = 1) {
+    if (this.status !== 'playing' || !this.activePiece) return false;
+    const p = this.activePiece;
+    const oldRot = p.rot;
+    const newRot = (((oldRot + dir) % 4) + 4) % 4;
+    if (p.type === 'O') return true;
+    const key = `${oldRot}>${newRot}`;
+    const kicks = p.type === 'I' ? KICKS_I[key] : (p.type === 'D2' ? KICKS_D2[key] : KICKS_JLSTZ[key]);
+    for (const [kx, ky] of kicks) {
+      if (this.isValidPosition(p.type, newRot, p.x + kx, p.y + ky)) {
+        p.x += kx;
+        p.y += ky;
+        p.rot = newRot;
+        this._resetLockIfGrounded();
+        this.onEvent({ type: 'tetris_rotate' });
+        return true;
+      }
+    }
+    return false;
+  }
+
+  softDropStep() {
+    if (this.status !== 'playing' || !this.activePiece) return false;
+    const p = this.activePiece;
+    if (this.isValidPosition(p.type, p.rot, p.x, p.y - 1)) {
+      p.y -= 1;
+      this.fallTimer = 0;
+      return true;
+    }
+    return false;
+  }
+
+  hardDrop() {
+    if (this.status !== 'playing' || !this.activePiece) return;
+    const p = this.activePiece;
+    let dropped = 0;
+    while (this.isValidPosition(p.type, p.rot, p.x, p.y - 1)) {
+      p.y -= 1;
+      dropped++;
+    }
+    this.onEvent({ type: 'tetris_hard_drop', dropped });
+    this._lockActivePiece();
+  }
+
+  holdActivePiece() {
+    if (this.status !== 'playing' || !this.activePiece || this.holdUsed) return false;
+    const currentType = this.activePiece.type;
+    if (this.holdPiece === null) {
+      this.holdPiece = currentType;
+      this._spawnNextPiece();
+    } else {
+      const swapped = this.holdPiece;
+      this.holdPiece = currentType;
+      const colorId = PIECE_NAMES.indexOf(swapped);
+      this.activePiece = { type: swapped, rot: 0, x: 3, y: 18, colorId };
+      this.fallTimer = 0;
+      this.lockTimer = 0;
+      this.lockResets = 0;
+    }
+    this.holdUsed = true;
+    this.onEvent({ type: 'tetris_hold' });
+    return true;
+  }
+
+  _resetLockIfGrounded() {
+    if (!this.activePiece) return;
+    const p = this.activePiece;
+    if (!this.isValidPosition(p.type, p.rot, p.x, p.y - 1) && this.lockResets < 12) {
+      this.lockTimer = 0;
+      this.lockResets++;
+    }
+  }
+
+  _lockActivePiece() {
+    const p = this.activePiece;
+    if (!p) return;
+    const cells = getPieceCells(p.type, p.rot, p.x, p.y);
+    for (const [cx, cy] of cells) {
+      if (cy >= 0 && cy < ROWS && cx >= 0 && cx < COLS) {
+        this.tetrisGrid[cy][cx] = {
+          state: 'unfinished',
+          colorId: p.colorId,
+          hp: 1,
+          maxHp: 1,
+          hitFlash: 0,
+          squash: 1.0,
+          seed: Math.random(),
+        };
+      }
+    }
+    this.onEvent({ type: 'tetris_lock' });
+    this._resolveLineCompletions();
+    if (this.status === 'playing') {
+      this._spawnNextPiece();
+    }
+  }
+
+  _resolveLineCompletions() {
+    // 1) Find all full rows in tetrisGrid
+    const clearedRows = [];
+    for (let r = 0; r < ROWS; r++) {
+      if (this.tetrisGrid[r].every((cell) => cell !== null)) {
+        clearedRows.push(r);
+      }
+    }
+    const k = clearedRows.length;
+    if (k === 0) return;
+
+    // Update Puyo Chain
+    this.tetrisChain = this.tetrisChainTimer > 0 ? this.tetrisChain + 1 : 1;
+    this.tetrisChainTimer = 9.0;
+    this.tetrisLinesTotal += k;
+
+    // Capture row color snapshots before clearing so the sent Complete rows mirror the colors!
+    const clearedColorRows = clearedRows.map((r) => this.tetrisGrid[r].map((cell) => cell.colorId));
+
+    // Visual flash on cleared Tetris rows
+    for (const r of clearedRows) {
+      this.lineClearFlashes.push({ r, alpha: 1.0 });
+      for (let c = 0; c < COLS; c++) {
+        this._spawnParticles(c + 0.5, r + 0.5, '#ffbe0b', 3, 'puyo');
+      }
+    }
+
+    // 2) CLEAR completed rows from tetrisGrid & drop upper blocks DOWN cleanly!
+    const removedSet = new Set(clearedRows);
+    const remaining = [];
+    for (let r = 0; r < ROWS; r++) {
+      if (!removedSet.has(r)) remaining.push(this.tetrisGrid[r]);
+    }
+    while (remaining.length < ROWS) {
+      remaining.push(Array(COLS).fill(null));
+    }
+    this.tetrisGrid = remaining;
+
+    // 3) PUSH k brand-new Complete rows into pitGrid at row 0..k-1,
+    // shifting ALL existing pitGrid rows (preserving every hole Breakout carved!) DOWN by +k rows!
+    const nextPit = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    for (let r = 0; r < ROWS - k; r++) {
+      nextPit[r + k] = this.pitGrid[r];
+    }
+
+    for (let i = 0; i < k; i++) {
+      const colors = clearedColorRows[i];
+      for (let c = 0; c < COLS; c++) {
+        let hp = 1;
+        let isOjama = false;
+        if (k === 2) hp = (c + i) % 3 === 0 ? 2 : 1;
+        else if (k === 3) { hp = (c + i) % 2 === 0 ? 2 : 1; isOjama = c % 3 === 1; }
+        else if (k >= 4) { hp = i === 0 ? 3 : 2; isOjama = true; }
+        if (this.tetrisChain >= 3 && hp < 3 && (c + i) % 3 === 0) hp++;
+
+        nextPit[i][c] = {
+          state: 'complete',
+          colorId: colors ? colors[c] : (i + c) % 8,
+          hp,
+          maxHp: hp,
+          hitFlash: 0.5,
+          squash: 1.0,
+          seed: Math.random(),
+          isOjama,
+        };
+      }
+    }
+    this.pitGrid = nextPit;
+
+    // Push any penetrating balls downward by +k so they don't clip into newly shifted bricks
+    for (const b of this.balls) {
+      if (b.y < DEADLINE_ROW + 2) {
+        b.y = Math.min(PADDLE_Y - 1.0, b.y + k);
+      }
+    }
+    this._ejectOverlappingBalls();
+
+    // Puyo Chain >= 2 bonus: auto-repair carved holes inside pitGrid
+    if (this.tetrisChain >= 2) {
+      this._repairRandomHoles(Math.min(this.tetrisChain - 1, 3));
+    }
+
+    // Special 3-line & 4-line Gimmicks
+    const stats = this.getCompleteStats();
+    const frontY = Math.max(1, stats.height);
+    const puyoPopY = Math.max(2, clearedRows[clearedRows.length - 1] + 1);
+
+    if (k === 3) {
+      this.paddle.slowTimer = 3.2;
+      this._spawnPopup(COLS / 2, puyoPopY, '3줄! 오자마 감속!', '#f59e0b', 'puyo', 1.15);
+      this._spawnPopup(COLS / 2, frontY + 0.5, '오자마 감속!', '#f59e0b', 'pit', 1.15);
+      this.shakePit = Math.max(this.shakePit, 0.35);
+    } else if (k >= 4) {
+      this.paddle.slowTimer = 2.4;
+      for (const b of this.balls) {
+        if (b.y < stats.height + 1.5) {
+          b.y = Math.min(PADDLE_Y - 1.5, stats.height + 1.2);
+          b.vy = Math.abs(b.vy);
+        }
+      }
+      this.shockwaves.push({ x: COLS / 2, y: frontY, r: 0.5, maxR: 8.5, alpha: 1, color: '#ffbe0b', view: 'pit' });
+      this.shakeTetris = 0.45;
+      this.shakePit = 0.7;
+      this._spawnPopup(COLS / 2, puyoPopY, 'TETRIS FEVER!!', '#ff4d6d', 'puyo', 1.4);
+      this._spawnPopup(COLS / 2, frontY + 0.8, 'TETRIS FEVER!! (+4줄)', '#ff4d6d', 'pit', 1.35);
+    } else {
+      const label = this.tetrisChain >= 2 ? `${this.tetrisChain} CHAIN! (+${k}줄)` : (k === 2 ? 'DOUBLE! (+2줄)' : 'LINE PUSH! (+1줄)');
+      const col = this.tetrisChain >= 2 ? '#ffbe0b' : '#2ec4b6';
+      this._spawnPopup(COLS / 2, puyoPopY, label, col, 'puyo', k === 2 ? 1.12 : 1.0);
+      this._spawnPopup(COLS / 2, frontY + 0.5, `+${k}줄 전선 압박!`, col, 'pit', k === 2 ? 1.12 : 0.98);
+      this.shakePit = Math.max(this.shakePit, 0.16);
+    }
+
+    for (let c = 0; c < COLS; c++) {
+      this._spawnParticles(c + 0.5, Math.max(0.5, frontY - 0.5), '#ffbe0b', 3, 'pit');
+    }
+
+    this.onEvent({ type: 'tetris_complete', lines: k, chain: this.tetrisChain });
+
+    // Check Tetris Victory condition!
+    if (stats.height >= WIN_HEIGHT) {
+      this._endGame('tetris', `Complete 벽돌이 데드라인(${WIN_HEIGHT}줄)을 돌파했습니다!`);
+    }
+  }
+
+  _repairRandomHoles(count) {
+    const stats = this.getCompleteStats();
+    if (stats.height <= 0) return;
+    const holes = [];
+    for (let r = 0; r < stats.height; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (this.pitGrid[r][c] === null) holes.push([r, c]);
+      }
+    }
+    for (let i = 0; i < count && holes.length > 0; i++) {
+      const idx = Math.floor(Math.random() * holes.length);
+      const [r, c] = holes.splice(idx, 1)[0];
+      this.pitGrid[r][c] = {
+        state: 'complete',
+        colorId: (r + c) % 8,
+        hp: 1,
+        maxHp: 1,
+        hitFlash: 0.6,
+        squash: 1.0,
+        seed: Math.random(),
+        isOjama: false,
+      };
+      this._spawnParticles(c + 0.5, r + 0.5, '#2ec4b6', 6, 'pit');
+    }
+  }
+
+  _ejectOverlappingBalls() {
+    for (const b of this.balls) {
+      const c = Math.floor(b.x);
+      const r = Math.floor(b.y);
+      if (r >= 0 && r < ROWS && c >= 0 && c < COLS && this.pitGrid[r][c]) {
+        let nr = r + 1;
+        while (nr < ROWS - 2 && this.pitGrid[nr][c]) nr++;
+        b.y = Math.min(PADDLE_Y - 0.8, nr + 0.5);
+        b.vy = Math.abs(b.vy);
+      }
+    }
+  }
+
+  // --- Breakout Core (operates on pitGrid) ---
+  setPaddleTargetX(targetX, dt, maxSpeed = 55) {
+    if (this.status !== 'playing') return;
+    const halfW = this.paddle.w / 2;
+    const clamped = Math.max(halfW, Math.min(COLS - halfW, targetX));
+    const slowMult = this.paddle.slowTimer > 0 ? 0.68 : 1.0;
+    const step = maxSpeed * slowMult * dt;
+    const diff = clamped - this.paddle.x;
+    if (Math.abs(diff) <= step) {
+      this.paddle.vx = diff / Math.max(dt, 0.001);
+      this.paddle.x = clamped;
+    } else {
+      const dir = Math.sign(diff);
+      this.paddle.vx = dir * maxSpeed * slowMult;
+      this.paddle.x += dir * step;
+    }
+  }
+
+  movePaddleByDir(dir, dt, speed = 26.0) {
+    if (this.status !== 'playing') return;
+    const slowMult = this.paddle.slowTimer > 0 ? 0.68 : 1.0;
+    const halfW = this.paddle.w / 2;
+    const nextX = this.paddle.x + dir * speed * slowMult * dt;
+    const clamped = Math.max(halfW, Math.min(COLS - halfW, nextX));
+    this.paddle.vx = (clamped - this.paddle.x) / Math.max(dt, 0.001);
+    this.paddle.x = clamped;
+  }
+
+  _spawnMainBall(withPenalty = false, angleOffset = null) {
+    const offset = angleOffset !== null ? angleOffset : (Math.random() - 0.5) * 0.6;
+    const angle = (-Math.PI / 2) + offset;
+    const speed = 15.2 * this.getSpeedMultiplier();
+    this.balls.push({
+      id: this.ballIdSeq++,
+      x: this.paddle.x,
+      y: PADDLE_Y - PADDLE_H / 2 - BALL_RADIUS - 0.05,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      r: BALL_RADIUS,
+      isMain: true,
+      isCompanion: false,
+      element: this.activeImbue,
+      elementCharges: this.activeImbue ? 3 : 0,
+      fusion: null,
+      pierceLeft: this.activeImbue === 'phantom' ? 3 : 0,
+      ttl: Infinity,
+      trail: [],
+    });
+    if (withPenalty) this._applyBallMissPenalty();
+    this.onEvent({ type: 'ball_launch' });
+  }
+
+  _spawnCompanionBall(angleOffset = null) {
+    const offset = angleOffset !== null ? angleOffset : (Math.random() - 0.5) * 0.7;
+    const angle = (-Math.PI / 2) + offset;
+    const speed = 14.6 * this.getSpeedMultiplier();
+    this.balls.push({
+      id: this.ballIdSeq++,
+      x: this.paddle.x + (offset >= 0 ? 0.35 : -0.35),
+      y: PADDLE_Y - PADDLE_H / 2 - BALL_RADIUS - 0.08,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      r: BALL_RADIUS * 0.9,
+      isMain: false,
+      isCompanion: true,
+      element: this.activeImbue,
+      elementCharges: this.activeImbue ? 2 : 0,
+      fusion: null,
+      pierceLeft: this.activeImbue === 'phantom' ? 2 : 0,
+      ttl: Infinity,
+      trail: [],
+    });
+  }
+
+  _applyBallMissPenalty() {
+    const stats = this.getCompleteStats();
+    if (stats.count === 0) return;
+    const candidates = [];
+    for (let r = Math.max(0, stats.height - 2); r < stats.height; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = this.pitGrid[r][c];
+        if (cell && cell.hp < 3) candidates.push([r, c, cell]);
+      }
+    }
+    for (let i = 0; i < 2 && candidates.length > 0; i++) {
+      const idx = Math.floor(Math.random() * candidates.length);
+      const [r, c, cell] = candidates.splice(idx, 1)[0];
+      cell.hp++;
+      cell.maxHp = Math.max(cell.maxHp, cell.hp);
+      cell.hitFlash = 0.6;
+      this._spawnParticles(c + 0.5, r + 0.5, '#f59e0b', 5, 'pit');
+    }
+    this._spawnPopup(this.paddle.x, PADDLE_Y - 1.2, '재장전! (적 벽돌 강화)', '#ef4444', 'pit', 0.95);
+  }
+
+  triggerFusion() {
+    if (this.status !== 'playing' || this.elementSlots.length < 2) return false;
+    const [e1, e2] = this.elementSlots;
+    const recipe = getFusionRecipe(e1, e2);
+    this.elementSlots = [];
+    this.fusionsUsed++;
+
+    const angle = (-Math.PI / 2) + (Math.random() - 0.5) * 0.45;
+    const speed = 16.8 * this.getSpeedMultiplier();
+    const pierceMap = { void_piercer: 6, magma_drill: 4, holy_laser: 4, ghost_volley: 4 };
+
+    this.balls.push({
+      id: this.ballIdSeq++,
+      x: this.paddle.x,
+      y: PADDLE_Y - PADDLE_H / 2 - 0.35,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      r: BALL_RADIUS * 1.22,
+      isMain: false,
+      isCompanion: false,
+      element: null,
+      elementCharges: 0,
+      fusion: recipe.id,
+      fusionColor: recipe.color,
+      pierceLeft: pierceMap[recipe.id] || 0,
+      splitCharges: (recipe.id === 'swarm_nova' || recipe.id === 'cluster_bomb' || recipe.id === 'arc_swarm' || recipe.id === 'ghost_volley') ? 2 : 0,
+      ttl: 9.5,
+      trail: [],
+    });
+
+    this.shockwaves.push({ x: this.paddle.x, y: PADDLE_Y - 0.3, r: 0.3, maxR: 4.0, alpha: 1, color: recipe.color, view: 'pit' });
+    this.shakePit = Math.max(this.shakePit, 0.35);
+    this._spawnPopup(this.paddle.x, PADDLE_Y - 1.4, `FUSION: ${recipe.name}!`, recipe.color, 'pit', 1.2);
+    this.onEvent({ type: 'fusion', recipe });
+    return true;
+  }
+
+  _spawnBabyBall(x, y, element = null) {
+    if (this.balls.length >= 10) return;
+    const angle = (-Math.PI / 2) + (Math.random() - 0.5) * 1.4;
+    const speed = 14.2 * this.getSpeedMultiplier();
+    this.balls.push({
+      id: this.ballIdSeq++,
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      r: BALL_RADIUS * 0.78,
+      isMain: false,
+      isCompanion: false,
+      element,
+      elementCharges: element ? 2 : 0,
+      fusion: null,
+      pierceLeft: 0,
+      ttl: 8.5,
+      trail: [],
+    });
+  }
+
+  _damageBrick(r, c, dmg = 1, sourceColor = '#ffffff') {
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+    const cell = this.pitGrid[r][c];
+    if (!cell) return false;
+
+    cell.hp -= dmg;
+    cell.hitFlash = 1.0;
+
+    this._spawnPopup(c + 0.5, r + 0.5, `-${dmg}`, sourceColor, 'pit', 0.85);
+    this._spawnParticles(c + 0.5, r + 0.5, sourceColor, cell.hp <= 0 ? 10 : 4, 'pit');
+
+    if (cell.hp <= 0) {
+      this.pitGrid[r][c] = null;
+      this.bricksBrokenTotal++;
+      this.onEvent({ type: 'brick_break', r, c });
+
+      if (cell.maxHp >= 2 || Math.random() < 0.58) {
+        this.gems.push({
+          x: c + 0.5,
+          y: r + 0.5,
+          vy: 5.8 + Math.random() * 1.5,
+          value: cell.maxHp >= 2 ? 2 : 1,
+          color: cell.maxHp >= 2 ? '#facc15' : '#38bdf8',
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+      return true;
+    } else {
+      this.onEvent({ type: 'brick_hit', r, c, hp: cell.hp });
+      return false;
+    }
+  }
+
+  _applyBallSpecialEffect(ball, hitR, hitC) {
+    if (ball.element) {
+      if (ball.element === 'fire') this._explodeArea(hitR, hitC, 1, 1, 1, '#ff5722');
+      else if (ball.element === 'lightning') this._chainLightning(hitR, hitC, 2, 1, '#38bdf8');
+      else if (ball.element === 'split') {
+        this._spawnBabyBall(ball.x, ball.y, null);
+        this._spawnBabyBall(ball.x, ball.y, null);
+      }
+      ball.elementCharges = (ball.elementCharges || 1) - 1;
+      if (ball.elementCharges <= 0) ball.element = null;
+    }
+
+    if (!ball.fusion) return;
+    switch (ball.fusion) {
+      case 'inferno': this._explodeArea(hitR, hitC, 2, 1, 1, '#ff3d00'); break;
+      case 'thunderstorm': this._chainLightning(hitR, hitC, 5, 1, '#0ea5e9'); break;
+      case 'swarm_nova':
+        if (ball.splitCharges > 0) {
+          ball.splitCharges--;
+          for (let i = 0; i < 3; i++) this._spawnBabyBall(ball.x, ball.y, null);
+        }
+        break;
+      case 'plasma_storm':
+        this._explodeArea(hitR, hitC, 1, 1, 1, '#facc15');
+        this._chainLightning(hitR, hitC, 3, 1, '#38bdf8');
+        break;
+      case 'cluster_bomb':
+        this._explodeArea(hitR, hitC, 1, 1, 1, '#fb923c');
+        if (ball.splitCharges > 0) {
+          ball.splitCharges--;
+          this._spawnBabyBall(ball.x, ball.y, 'fire');
+          this._spawnBabyBall(ball.x, ball.y, 'fire');
+        }
+        break;
+      case 'magma_drill': this._explodeArea(hitR, hitC, 1, 1, 1, '#f43f5e'); break;
+      case 'arc_swarm':
+        this._chainLightning(hitR, hitC, 2, 1, '#2dd4bf');
+        if (ball.splitCharges > 0) {
+          ball.splitCharges--;
+          this._spawnBabyBall(ball.x, ball.y, 'lightning');
+          this._spawnBabyBall(ball.x, ball.y, 'lightning');
+        }
+        break;
+      case 'holy_laser': this._chainLightning(hitR, hitC, 3, 1, '#fef08a'); break;
+      case 'ghost_volley':
+        if (ball.splitCharges > 0) {
+          ball.splitCharges--;
+          this._spawnBabyBall(ball.x, ball.y, null);
+          this._spawnBabyBall(ball.x, ball.y, null);
+        }
+        break;
+    }
+  }
+
+  _explodeArea(cr, cc, rx, ry, dmg, color) {
+    this.shockwaves.push({ x: cc + 0.5, y: cr + 0.5, r: 0.2, maxR: Math.max(rx, ry) + 0.9, alpha: 0.9, color, view: 'pit' });
+    for (let dr = -ry; dr <= ry; dr++) {
+      for (let dc = -rx; dc <= rx; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        this._damageBrick(cr + dr, cc + dc, dmg, color);
+      }
+    }
+    this.shakePit = Math.max(this.shakePit, 0.22);
+    this.onEvent({ type: 'explosion' });
+  }
+
+  _chainLightning(cr, cc, jumps, dmg, color) {
+    let curR = cr, curC = cc;
+    const visited = new Set([`${cr},${cc}`]);
+    for (let j = 0; j < jumps; j++) {
+      let best = null, bestDist = Infinity;
+      for (let r = Math.max(0, curR - 2); r <= Math.min(ROWS - 1, curR + 2); r++) {
+        for (let c = Math.max(0, curC - 3); c <= Math.min(COLS - 1, curC + 3); c++) {
+          const key = `${r},${c}`;
+          if (visited.has(key)) continue;
+          if (this.pitGrid[r][c]) {
+            const d = Math.hypot(r - curR, c - curC);
+            if (d < bestDist) { bestDist = d; best = [r, c]; }
+          }
+        }
+      }
+      if (!best) break;
+      const [nr, nc] = best;
+      visited.add(`${nr},${nc}`);
+      this.lightningArcs.push({ x1: curC + 0.5, y1: curR + 0.5, x2: nc + 0.5, y2: nr + 0.5, alpha: 1.0, color });
+      this._damageBrick(nr, nc, dmg, color);
+      curR = nr; curC = nc;
+    }
+    this.onEvent({ type: 'lightning' });
+  }
+
+  _collectGem(gem) {
+    this.xp += gem.value;
+    this._spawnParticles(gem.x, PADDLE_Y, gem.color, 6, 'pit');
+    this.onEvent({ type: 'gem_pickup' });
+
+    if (this.xp >= this.xpMax) {
+      this.xp -= this.xpMax;
+      const elem = ELEMENTS[Math.floor(Math.random() * ELEMENTS.length)];
+      if (this.elementSlots.length < 2) this.elementSlots.push(elem);
+      else { this.elementSlots[0] = this.elementSlots[1]; this.elementSlots[1] = elem; }
+      this.activeImbue = elem;
+      this.imbueTimer = 8.0;
+      const info = ELEMENT_INFO[elem];
+      this._spawnPopup(this.paddle.x, PADDLE_Y - 1.0, `${info.icon} ${info.name} 충전!`, info.color, 'pit', 1.05);
+      this.onEvent({ type: 'element_gain', element: elem });
+    }
+  }
+
+  // --- Main Fixed-Timestep Update ---
+  step(dt) {
+    if (this.status !== 'playing') return;
+    this.time += dt;
+    const speedMult = this.getSpeedMultiplier();
+    this.suddenDeathLevel = this.time >= 75 ? Math.min(3, Math.floor((this.time - 75) / 30) + 1) : 0;
+
+    if (this.tetrisChainTimer > 0) {
+      this.tetrisChainTimer -= dt;
+      if (this.tetrisChainTimer <= 0) this.tetrisChain = 0;
+    }
+    if (this.paddle.slowTimer > 0) this.paddle.slowTimer = Math.max(0, this.paddle.slowTimer - dt);
+    if (this.paddle.hitFlash > 0) this.paddle.hitFlash = Math.max(0, this.paddle.hitFlash - dt * 4);
+    if (this.imbueTimer > 0) {
+      this.imbueTimer -= dt;
+      if (this.imbueTimer <= 0) this.activeImbue = null;
+    }
+    this.shakeTetris = Math.max(0, this.shakeTetris - dt * 2.2);
+    this.shakePit = Math.max(0, this.shakePit - dt * 2.2);
+
+    // Animate cells in both grids
+    let maxTetrisRow = -1;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const tc = this.tetrisGrid[r][c];
+        if (tc) {
+          if (tc.squash > 0) tc.squash = Math.max(0, tc.squash - dt * 5.0);
+          if (r > maxTetrisRow) maxTetrisRow = r;
+        }
+        const pc = this.pitGrid[r][c];
+        if (pc) {
+          if (pc.hitFlash > 0) pc.hitFlash = Math.max(0, pc.hitFlash - dt * 4.5);
+          if (pc.squash > 0) pc.squash = Math.max(0, pc.squash - dt * 5.0);
+        }
+      }
+    }
+    this.tetrisDanger = maxTetrisRow >= 15;
+
+    for (let i = this.lineClearFlashes.length - 1; i >= 0; i--) {
+      this.lineClearFlashes[i].alpha -= dt * 4.0;
+      if (this.lineClearFlashes[i].alpha <= 0) this.lineClearFlashes.splice(i, 1);
+    }
+
+    // 1) Tetris gravity & lock delay
+    if (this.activePiece) {
+      const gravityInterval = Math.max(0.22, 0.72 / speedMult);
+      const p = this.activePiece;
+      if (this.isValidPosition(p.type, p.rot, p.x, p.y - 1)) {
+        this.lockTimer = 0;
+        this.fallTimer += dt;
+        if (this.fallTimer >= gravityInterval) {
+          this.fallTimer -= gravityInterval;
+          p.y -= 1;
+        }
+      } else {
+        this.lockTimer += dt;
+        if (this.lockTimer >= 0.52) {
+          this._lockActivePiece();
+          if (this.status !== 'playing') return;
+        }
+      }
+    }
+
+    // 2) Reload timers for main & companion orbs
+    if (this.reloadTimer > 0) {
+      this.reloadTimer -= dt;
+      if (this.reloadTimer <= 0) this._spawnMainBall(false);
+    }
+    const hasCompanion = this.balls.some((b) => b.isCompanion);
+    if (!hasCompanion) {
+      if (this.companionReloadTimer <= 0) this.companionReloadTimer = 4.5;
+      else {
+        this.companionReloadTimer -= dt;
+        if (this.companionReloadTimer <= 0) this._spawnCompanionBall();
+      }
+    } else {
+      this.companionReloadTimer = 0;
+    }
+
+    // 3) Update XP Gems
+    for (let i = this.gems.length - 1; i >= 0; i--) {
+      const g = this.gems[i];
+      g.y += g.vy * dt;
+      g.phase += dt * 7;
+      if (g.y > PADDLE_Y - 2.6 && Math.abs(g.x - this.paddle.x) < this.paddle.w * 1.15) {
+        g.x += (this.paddle.x - g.x) * Math.min(1, dt * 10);
+      }
+      if (
+        g.y >= PADDLE_Y - PADDLE_H / 2 - 0.3 &&
+        g.y <= PADDLE_Y + PADDLE_H / 2 + 0.4 &&
+        Math.abs(g.x - this.paddle.x) <= this.paddle.w / 2 + 0.5
+      ) {
+        this._collectGem(g);
+        this.gems.splice(i, 1);
+        continue;
+      }
+      if (g.y > ROWS + 0.5) this.gems.splice(i, 1);
+    }
+
+    // 4) Sub-stepped Ball Physics on pitGrid
+    const prevCompleteHeight = this.getCompleteStats().height;
+    const targetSpeed = 15.0 * speedMult;
+
+    for (let i = this.balls.length - 1; i >= 0; i--) {
+      const b = this.balls[i];
+      if (Number.isFinite(b.ttl)) {
+        b.ttl -= dt;
+        if (b.ttl <= 0) {
+          this._spawnParticles(b.x, b.y, b.fusionColor || '#fff', 6, 'pit');
+          this.balls.splice(i, 1);
+          continue;
+        }
+      }
+
+      const curSpd = Math.hypot(b.vx, b.vy);
+      const desired = b.fusion ? targetSpeed * 1.15 : targetSpeed;
+      if (curSpd > 0.001) {
+        const blend = curSpd + (desired - curSpd) * Math.min(1, dt * 2.5);
+        b.vx = (b.vx / curSpd) * blend;
+        b.vy = (b.vy / curSpd) * blend;
+      }
+
+      b.trail.push({ x: b.x, y: b.y });
+      if (b.trail.length > (b.fusion ? 14 : 9)) b.trail.shift();
+
+      const dist = Math.hypot(b.vx * dt, b.vy * dt);
+      const subSteps = Math.max(1, Math.ceil(dist / 0.14));
+      const subDt = dt / subSteps;
+
+      let removed = false;
+      for (let s = 0; s < subSteps; s++) {
+        b.x += b.vx * subDt;
+        b.y += b.vy * subDt;
+
+        if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx); this.onEvent({ type: 'wall_bounce' }); }
+        else if (b.x + b.r > COLS) { b.x = COLS - b.r; b.vx = -Math.abs(b.vx); this.onEvent({ type: 'wall_bounce' }); }
+        if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy); this.onEvent({ type: 'wall_bounce' }); }
+
+        const pTop = PADDLE_Y - PADDLE_H / 2;
+        const pBot = PADDLE_Y + PADDLE_H / 2;
+        const pLeft = this.paddle.x - this.paddle.w / 2;
+        const pRight = this.paddle.x + this.paddle.w / 2;
+
+        if (b.vy > 0 && b.y + b.r >= pTop && b.y - b.r <= pBot && b.x + b.r >= pLeft && b.x - b.r <= pRight) {
+          b.y = pTop - b.r - 0.005;
+          const offset = Math.max(-1, Math.min(1, (b.x - this.paddle.x) / (this.paddle.w / 2)));
+          const bounceAngle = -Math.PI / 2 + offset * ((64 * Math.PI) / 180);
+          const spd = Math.hypot(b.vx, b.vy);
+          b.vx = Math.cos(bounceAngle) * spd;
+          b.vy = Math.sin(bounceAngle) * spd;
+          this.paddle.hitFlash = 1.0;
+
+          if ((b.isMain || b.isCompanion) && this.activeImbue && !b.element) {
+            b.element = this.activeImbue;
+            b.elementCharges = b.isMain ? 3 : 2;
+            if (this.activeImbue === 'phantom') b.pierceLeft = 3;
+          }
+          this._spawnParticles(b.x, pTop, '#facc15', 5, 'pit');
+          this.onEvent({ type: 'paddle_bounce' });
+        }
+
+        // Complete Brick collision in pitGrid (Circle vs AABB)
+        const minC = Math.max(0, Math.floor(b.x - b.r));
+        const maxC = Math.min(COLS - 1, Math.floor(b.x + b.r));
+        const minR = Math.max(0, Math.floor(b.y - b.r));
+        const maxR = Math.min(ROWS - 1, Math.floor(b.y + b.r));
+
+        let hitCell = null, hitOverlap = Infinity, hitAxis = 'y';
+        for (let r = minR; r <= maxR; r++) {
+          for (let c = minC; c <= maxC; c++) {
+            const cell = this.pitGrid[r][c];
+            if (!cell) continue;
+            const closestX = Math.max(c, Math.min(b.x, c + 1));
+            const closestY = Math.max(r, Math.min(b.y, r + 1));
+            const dx = b.x - closestX;
+            const dy = b.y - closestY;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < b.r * b.r && d2 < hitOverlap) {
+              hitOverlap = d2;
+              hitCell = { r, c, dx, dy };
+              hitAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+            }
+          }
+        }
+
+        if (hitCell) {
+          const { r, c, dx, dy } = hitCell;
+          const color = b.fusionColor || (b.element ? ELEMENT_INFO[b.element].color : '#fef08a');
+          const dmg = b.fusion ? 2 : 1;
+          this._damageBrick(r, c, dmg, color);
+          this._applyBallSpecialEffect(b, r, c);
+
+          if (b.pierceLeft > 0) {
+            b.pierceLeft--;
+          } else {
+            if (hitAxis === 'x') {
+              b.vx = dx >= 0 ? Math.abs(b.vx) : -Math.abs(b.vx);
+              b.x += dx >= 0 ? 0.04 : -0.04;
+            } else {
+              b.vy = dy >= 0 ? Math.abs(b.vy) : -Math.abs(b.vy);
+              b.y += dy >= 0 ? 0.04 : -0.04;
+            }
+            const spd = Math.hypot(b.vx, b.vy);
+            const minVy = spd * 0.28;
+            if (Math.abs(b.vy) < minVy) {
+              b.vy = (b.vy >= 0 ? 1 : -1) * minVy;
+              const remVx = Math.sqrt(Math.max(0.01, spd * spd - b.vy * b.vy));
+              b.vx = (b.vx >= 0 ? 1 : -1) * remVx;
+            }
+          }
+        }
+
+        if (b.y - b.r > ROWS + 0.25) {
+          const wasMain = b.isMain;
+          this.balls.splice(i, 1);
+          removed = true;
+          if (wasMain) {
+            const other = this.balls.find((ob) => !ob.fusion);
+            if (other) {
+              other.isMain = true;
+              other.isCompanion = false;
+              other.ttl = Infinity;
+              other.r = BALL_RADIUS;
+            } else {
+              this.reloadTimer = 1.35;
+              this._applyBallMissPenalty();
+              this.onEvent({ type: 'ball_miss' });
+            }
+          }
+          break;
+        }
+      }
+      if (removed) continue;
+    }
+
+    if (this.balls.length === 0 && this.reloadTimer <= 0) this.reloadTimer = 1.0;
+
+    // 5) Check Breakout victory & frontline pushback
+    const stats = this.getCompleteStats();
+    if (stats.count === 0) {
+      this._endGame('breakout', '모든 Complete 벽돌을 파괴했습니다! (0줄 달성)');
+      return;
+    }
+    if (stats.height < prevCompleteHeight) {
+      this._spawnPopup(COLS / 2, stats.height + 0.8, '전선 돌파!', '#38bdf8', 'pit', 1.1);
+    }
+
+    // 6) Update Particles, Popups, Arcs, Shockwaves
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) this.particles.splice(i, 1);
+    }
+    for (let i = this.popups.length - 1; i >= 0; i--) {
+      const pop = this.popups[i];
+      pop.y += pop.vy * dt; pop.life -= dt;
+      if (pop.life <= 0) this.popups.splice(i, 1);
+    }
+    for (let i = this.lightningArcs.length - 1; i >= 0; i--) {
+      this.lightningArcs[i].alpha -= dt * 4.5;
+      if (this.lightningArcs[i].alpha <= 0) this.lightningArcs.splice(i, 1);
+    }
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 8) + dt * 4;
+      sw.alpha -= dt * 2.4;
+      if (sw.alpha <= 0) this.shockwaves.splice(i, 1);
+    }
+  }
+
+  _spawnParticles(x, y, color, count, view = 'both') {
+    for (let i = 0; i < count; i++) {
+      if (this.particles.length > 200) break;
+      const a = Math.random() * Math.PI * 2;
+      const spd = 1.5 + Math.random() * 5.2;
+      this.particles.push({
+        x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+        size: 0.08 + Math.random() * 0.14, color, view,
+        life: 0.25 + Math.random() * 0.35, maxLife: 0.6,
+      });
+    }
+  }
+
+  _spawnPopup(x, y, text, color, view = 'both', scale = 1.0) {
+    this.popups.push({
+      x: Math.max(1.5, Math.min(COLS - 1.5, x)),
+      y, vy: 0.85, text, color, view, scale,
+      life: 1.05, maxLife: 1.05,
+    });
+  }
+
+  _endGame(winner, reason) {
+    if (this.status === 'ended') return;
+    this.status = 'ended';
+    this.winner = winner;
+    this.winReason = reason;
+    this.onEvent({ type: 'game_over', winner, reason });
+  }
+}
+
+
+  // ===== src/audio.js =====
+// Zero-asset Web Audio API Synthesizer for PUYO-TRIS x PIT
+// Distinct sonic identities: bubbly/bright synth for Puyo Tetris, punchy/arcane tones for BALL x PIT
+
+class AudioSynth {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.lastWallTime = 0;
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  setMuted(m) {
+    this.muted = m;
+  }
+
+  _tone(freq, endFreq, dur, type = 'sine', vol = 0.08, delay = 0) {
+    if (this.muted || !this.ctx) return;
+    try {
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    } catch (_) {
+      // ignore audio errors
+    }
+  }
+
+  _noise(dur, vol = 0.06, highpass = 600) {
+    if (this.muted || !this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const bufSize = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+      const buffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.value = highpass;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(now);
+    } catch (_) {}
+  }
+
+  handleEvent(ev, playerSide) {
+    if (this.muted || !this.ctx) return;
+    const isBoth = playerSide === 'both';
+    const isTetrisPlayer = isBoth || playerSide === 'tetris';
+    const tetVol = isBoth ? 0.9 : (isTetrisPlayer ? 1.0 : 0.45);
+    const pitVol = isBoth ? 0.9 : (isTetrisPlayer ? 0.5 : 1.0);
+
+    switch (ev.type) {
+      case 'tetris_move':
+        if (isTetrisPlayer) this._tone(420, 480, 0.04, 'triangle', 0.045);
+        break;
+      case 'tetris_rotate':
+        if (isTetrisPlayer) this._tone(520, 680, 0.06, 'sine', 0.06);
+        break;
+      case 'tetris_hard_drop':
+        this._tone(260, 110, 0.09, 'triangle', 0.08 * tetVol);
+        break;
+      case 'tetris_lock':
+        this._tone(320, 240, 0.06, 'sine', 0.05 * tetVol);
+        break;
+      case 'tetris_hold':
+        if (isTetrisPlayer) {
+          this._tone(440, 580, 0.06, 'sine', 0.05);
+          this._tone(580, 740, 0.07, 'sine', 0.05, 0.05);
+        }
+        break;
+      case 'tetris_complete': {
+        // Bubbly Puyo-style ascending chord!
+        const base = 392 * Math.pow(1.12, Math.min(5, (ev.chain || 1) - 1));
+        const notes = ev.lines >= 4 ? [1, 1.25, 1.5, 2.0, 2.5] : [1, 1.25, 1.5];
+        notes.forEach((mult, idx) => {
+          this._tone(base * mult, base * mult * 1.04, 0.16, 'triangle', 0.095 * tetVol, idx * 0.055);
+        });
+        break;
+      }
+      case 'paddle_bounce':
+        this._tone(210, 340, 0.07, 'square', 0.055 * pitVol);
+        break;
+      case 'wall_bounce': {
+        const t = performance.now();
+        if (t - this.lastWallTime > 45) {
+          this.lastWallTime = t;
+          this._tone(180, 140, 0.04, 'triangle', 0.03 * pitVol);
+        }
+        break;
+      }
+      case 'brick_hit':
+        this._tone(310, 210, 0.06, 'sawtooth', 0.05 * pitVol);
+        break;
+      case 'brick_break':
+        this._tone(540, 280, 0.09, 'square', 0.06 * pitVol);
+        this._noise(0.06, 0.04 * pitVol, 900);
+        break;
+      case 'gem_pickup':
+        this._tone(780, 1180, 0.08, 'sine', 0.055 * pitVol);
+        break;
+      case 'element_gain':
+        this._tone(520, 780, 0.1, 'triangle', 0.07 * pitVol);
+        this._tone(780, 1040, 0.14, 'triangle', 0.07 * pitVol, 0.07);
+        break;
+      case 'fusion':
+        this._tone(220, 880, 0.22, 'sawtooth', 0.085);
+        this._tone(440, 1320, 0.26, 'triangle', 0.08, 0.06);
+        this._noise(0.14, 0.05, 500);
+        break;
+      case 'explosion':
+        this._tone(130, 38, 0.18, 'sawtooth', 0.085 * pitVol);
+        this._noise(0.15, 0.07 * pitVol, 250);
+        break;
+      case 'lightning':
+        this._tone(1100, 380, 0.09, 'sawtooth', 0.05 * pitVol);
+        this._noise(0.05, 0.04 * pitVol, 1800);
+        break;
+      case 'ball_miss':
+        this._tone(240, 95, 0.22, 'sawtooth', 0.08 * pitVol);
+        break;
+      case 'game_over': {
+        const won = ev.winner === playerSide;
+        const seq = won ? [523, 659, 784, 1046] : [392, 349, 311, 261];
+        seq.forEach((f, idx) => {
+          this._tone(f, f, 0.22, won ? 'triangle' : 'sawtooth', 0.09, idx * 0.11);
+        });
+        break;
+      }
+      default:
+        break;
+    }
+  }
+}
+
+
+  // ===== src/renderer.js =====
+// Dual-Theme Canvas Renderer for 테트리스 x 벽돌깨기
+// Renders tetrisGrid (Puyo Puyo theme) and pitGrid (BALL x PIT dark dungeon theme)
+// with 8th bright Bubblegum Pink color for the 2-block Domino helper piece (D2)!
+
+// Puyo Puyo vivid candy jelly colors (I, O, T, S, Z, J, L, D2)
+const PUYO_COLORS = [
+  { main: '#22c1d6', light: '#99f6ff', dark: '#0e7490' }, // I
+  { main: '#ffbe0b', light: '#fff3a1', dark: '#b45309' }, // O
+  { main: '#a855f7', light: '#e9d5ff', dark: '#6b21a8' }, // T
+  { main: '#2ec46c', light: '#bbf7d0', dark: '#15803d' }, // S
+  { main: '#ff4d6d', light: '#ffc2d1', dark: '#be123c' }, // Z
+  { main: '#3a86ff', light: '#bfdbfe', dark: '#1d4ed8' }, // J
+  { main: '#ff7f11', light: '#fed7aa', dark: '#c2410c' }, // L
+  { main: '#f15bb5', light: '#fbcfe8', dark: '#9d174d' }, // D2 (2-block Domino!)
+];
+
+// BALL x PIT dark-fantasy dungeon stone/monolith tints
+const PIT_BRICK_COLORS = [
+  { fill: '#284a54', rim: '#5897a6', rune: '#9be7f5' },
+  { fill: '#574623', rim: '#b8923e', rune: '#fde68a' },
+  { fill: '#472d52', rim: '#9362ab', rune: '#e9d5ff' },
+  { fill: '#284c37', rim: '#519c6e', rune: '#bbf7d0' },
+  { fill: '#5c262c', rim: '#b84c57', rune: '#fecdd3' },
+  { fill: '#273a5c', rim: '#5077ba', rune: '#bfdbfe' },
+  { fill: '#5c3822', rim: '#b87143', rune: '#fed7aa' },
+  { fill: '#572647', rim: '#b55696', rune: '#fbcfe8' },
+];
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+class DualRenderer {
+  constructor() {
+    this.bubbles = Array.from({ length: 14 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.025 + Math.random() * 0.055,
+      spd: 0.015 + Math.random() * 0.025,
+      phase: Math.random() * Math.PI * 2,
+    }));
+  }
+
+  renderBoard(ctx, engine, mode, width, height) {
+    const isPuyo = mode === 'puyo';
+    const cw = width / COLS;
+    const ch = height / ROWS;
+
+    ctx.save();
+
+    // Screen shake
+    const shake = isPuyo ? engine.shakeTetris : engine.shakePit;
+    if (shake > 0.01) {
+      const mag = shake * (width * 0.022);
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    const toScreenX = (x) => x * cw;
+    const toScreenY = (y) => (isPuyo ? height - y * ch : y * ch);
+    const cellRect = (c, r) => ({
+      x: c * cw,
+      y: isPuyo ? height - (r + 1) * ch : r * ch,
+      w: cw,
+      h: ch,
+    });
+
+    if (isPuyo) {
+      this._renderPuyoBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
+    } else {
+      this._renderPitBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
+    }
+
+    // Shared Popups (filtered by view)
+    for (const pop of engine.popups) {
+      if (pop.view !== 'both' && pop.view !== mode) continue;
+      const age = pop.maxLife - pop.life;
+      const alpha = Math.min(1, pop.life * 2.2);
+      const sy = toScreenY(pop.y) - age * (ch * 1.15);
+      const fontSize = Math.max(11, Math.round(cw * 0.54 * pop.scale));
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.font = `900 ${fontSize}px system-ui, -apple-system, sans-serif`;
+      const halfW = ctx.measureText(pop.text).width / 2 + 8;
+      const sx = Math.max(halfW, Math.min(width - halfW, toScreenX(pop.x)));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = Math.max(3, fontSize * 0.22);
+      ctx.strokeStyle = isPuyo ? '#ffffff' : '#09070c';
+      ctx.strokeText(pop.text, sx, sy);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, sx, sy);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  _renderPuyoBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect) {
+    // 1) Bright Puyo sky background + top Pit dimensional rift
+    this._drawPuyoBackground(ctx, engine, width, height, cw, ch);
+
+    // 2) Top enemy paddle silhouette inside the dimensional rift
+    this._drawPaddle(ctx, engine, true, toScreenX, toScreenY, cw, ch);
+
+    // 3) Subtle Top-out danger line at row 18
+    const topOutY = toScreenY(18);
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([5, 5]);
+    ctx.moveTo(0, topOutY);
+    ctx.lineTo(width, topOutY);
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = engine.tetrisDanger ? 'rgba(239, 68, 68, 0.75)' : 'rgba(59, 130, 246, 0.22)';
+    ctx.stroke();
+    ctx.restore();
+
+    // 4) Placed Tetris blocks (from tetrisGrid — clean, unobstructed workspace!)
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = engine.tetrisGrid[r][c];
+        if (!cell) continue;
+        const rect = cellRect(c, r);
+        this._drawPuyoJelly(
+          ctx, rect, cell.colorId, false, 1, 1,
+          cell.squash, engine.time + cell.seed * 6, false, false
+        );
+      }
+    }
+
+    // 5) Golden clear beams when lines vanish and push to Breakout!
+    for (const fl of engine.lineClearFlashes) {
+      const y = height - (fl.r + 1) * ch;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fl.alpha * 0.8);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(0, y, width, ch);
+      ctx.restore();
+    }
+
+    // 6) Ghost & Active falling Tetris piece
+    if (engine.activePiece && engine.status !== 'ended') {
+      const p = engine.activePiece;
+      const ghostCells = getPieceCells(p.type, p.rot, p.x, engine.getGhostY());
+      const activeCells = getPieceCells(p.type, p.rot, p.x, p.y);
+      const pal = PUYO_COLORS[p.colorId % PUYO_COLORS.length];
+
+      for (const [cx, cy] of ghostCells) {
+        if (cy < 0 || cy >= ROWS) continue;
+        const rect = cellRect(cx, cy);
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        drawRoundedRect(ctx, rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4, rect.w * 0.34);
+        ctx.fillStyle = pal.main;
+        ctx.fill();
+        ctx.globalAlpha = 0.7;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = pal.dark;
+        ctx.stroke();
+        ctx.restore();
+      }
+      for (const [cx, cy] of activeCells) {
+        if (cy < 0 || cy >= ROWS) continue;
+        this._drawPuyoJelly(ctx, cellRect(cx, cy), p.colorId, false, 1, 1, 0, engine.time, false, true);
+      }
+    }
+
+    // 7) Puyo particles
+    for (const pt of engine.particles) {
+      if (pt.view !== 'both' && pt.view !== 'puyo') continue;
+      const alpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(toScreenX(pt.x), toScreenY(pt.y), pt.size * cw, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 8) Top-out warning border
+    if (engine.tetrisDanger && engine.status === 'playing') {
+      const pulse = 0.14 + 0.12 * Math.sin(engine.time * 10);
+      ctx.save();
+      ctx.strokeStyle = `rgba(239, 68, 68, ${pulse + 0.35})`;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, width - 8, height - 8);
+      ctx.restore();
+    }
+  }
+
+  _renderPitBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect) {
+    // 1) Dark dungeon pit background
+    this._drawPitBackground(ctx, engine, width, height, cw, ch);
+
+    // 2) Defense Deadline Line at DEADLINE_ROW (row 14 = 15th row!)
+    this._drawDeadline(ctx, engine, width, toScreenY(DEADLINE_ROW));
+
+    // 3) Complete Bricks in pitGrid (descending from ceiling row 0!)
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = engine.pitGrid[r][c];
+        if (!cell) continue;
+        this._drawPitBrick(ctx, cell, cellRect(c, r));
+      }
+    }
+
+    // 4) XP Gems
+    for (const g of engine.gems) {
+      const gx = toScreenX(g.x);
+      const gy = toScreenY(g.y);
+      const r = cw * (g.value >= 2 ? 0.27 : 0.21);
+      const pulse = 1 + Math.sin(g.phase) * 0.14;
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.scale(pulse, pulse);
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.25);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(0, r * 1.25);
+      ctx.lineTo(-r, 0);
+      ctx.closePath();
+      ctx.fillStyle = g.color;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5) Hero Shieldbearer Paddle at bottom
+    this._drawPaddle(ctx, engine, false, toScreenX, toScreenY, cw, ch);
+
+    // 6) Shockwaves & Lightning Arcs
+    for (const sw of engine.shockwaves) {
+      if (sw.view && sw.view !== 'pit' && sw.view !== 'both') continue;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sw.alpha);
+      ctx.beginPath();
+      ctx.arc(toScreenX(sw.x), toScreenY(sw.y), sw.r * cw, 0, Math.PI * 2);
+      ctx.lineWidth = Math.max(2, cw * 0.16 * sw.alpha);
+      ctx.strokeStyle = sw.color;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const arc of engine.lightningArcs) {
+      this._drawLightning(
+        ctx,
+        toScreenX(arc.x1), toScreenY(arc.y1),
+        toScreenX(arc.x2), toScreenY(arc.y2),
+        arc.color, arc.alpha
+      );
+    }
+
+    // 7) Balls & Trails
+    for (const b of engine.balls) {
+      this._drawBall(ctx, b, toScreenX, toScreenY, cw, engine.time);
+    }
+
+    // 8) Pit particles
+    for (const pt of engine.particles) {
+      if (pt.view !== 'both' && pt.view !== 'pit') continue;
+      const alpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pt.color;
+      const sx = toScreenX(pt.x);
+      const sy = toScreenY(pt.y);
+      const sz = pt.size * cw;
+      ctx.fillRect(sx - sz, sy - sz, sz * 2, sz * 2);
+      ctx.restore();
+    }
+  }
+
+  _drawPuyoBackground(ctx, engine, w, h, cw, ch) {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#c8ebff');
+    grad.addColorStop(0.45, '#e8f7ff');
+    grad.addColorStop(1, '#fff9ec');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    for (const bb of this.bubbles) {
+      const bx = ((bb.x + Math.sin(engine.time * 0.6 + bb.phase) * 0.03) % 1) * w;
+      const by = (1 - ((bb.y + engine.time * bb.spd) % 1)) * h;
+      ctx.beginPath();
+      ctx.arc(bx, by, bb.r * w, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(58, 134, 255, 0.035)';
+    for (let c = 0; c < COLS; c += 2) ctx.fillRect(c * cw, 0, cw, h);
+
+    // Top dimensional Pit Rift + live sent-frontline bar
+    const riftH = ch * 2.5;
+    const riftGrad = ctx.createLinearGradient(0, 0, 0, riftH);
+    riftGrad.addColorStop(0, 'rgba(22, 16, 30, 0.92)');
+    riftGrad.addColorStop(0.68, 'rgba(42, 22, 48, 0.52)');
+    riftGrad.addColorStop(1, 'rgba(42, 22, 48, 0)');
+    ctx.fillStyle = riftGrad;
+    ctx.fillRect(0, 0, w, riftH);
+
+    // Frontline progress strip at top of rift so Tetris player sees live push progress!
+    const stats = engine.getCompleteStats();
+    const pct = Math.min(1, stats.height / WIN_HEIGHT);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillRect(8, 6, w - 16, 6);
+    ctx.fillStyle = stats.height >= WIN_HEIGHT - 3 ? '#facc15' : '#38bdf8';
+    ctx.fillRect(8, 6, (w - 16) * pct, 6);
+  }
+
+  _drawPitBackground(ctx, engine, w, h, cw, ch) {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#0d0a10');
+    grad.addColorStop(0.5, '#17121b');
+    grad.addColorStop(1, '#21181e');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(255, 215, 160, 0.035)';
+    ctx.lineWidth = 1;
+    for (let r = 0; r < ROWS; r++) {
+      const y = r * ch;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    const flicker = 0.85 + 0.15 * Math.sin(engine.time * 9.3) * Math.cos(engine.time * 5.7);
+    for (const ty of [h * 0.25, h * 0.65]) {
+      for (const tx of [0, w]) {
+        const tg = ctx.createRadialGradient(tx, ty, 2, tx, ty, w * 0.34);
+        tg.addColorStop(0, `rgba(245, 158, 11, ${0.18 * flicker})`);
+        tg.addColorStop(0.5, `rgba(217, 119, 6, ${0.06 * flicker})`);
+        tg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = tg;
+        ctx.fillRect(0, ty - w * 0.35, w, w * 0.7);
+      }
+    }
+
+    const heroY = PADDLE_Y * ch;
+    const floorGrad = ctx.createRadialGradient(w / 2, heroY, 4, w / 2, heroY, w * 0.55);
+    floorGrad.addColorStop(0, 'rgba(217, 119, 6, 0.14)');
+    floorGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, heroY - ch * 2.2, w, ch * 3);
+  }
+
+  _drawDeadline(ctx, engine, w, dlY) {
+    const stats = engine.getCompleteStats();
+    const close = stats.height >= DEADLINE_ROW - 2;
+    const pulse = 0.55 + 0.45 * Math.sin(engine.time * (close ? 9 : 3));
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([7, 5]);
+    ctx.lineDashOffset = -engine.time * 18;
+    ctx.moveTo(0, dlY);
+    ctx.lineTo(w, dlY);
+    ctx.lineWidth = close ? 2.5 : 1.8;
+    ctx.strokeStyle = `rgba(239, 68, 68, ${0.55 + pulse * 0.4})`;
+    ctx.stroke();
+
+    const fs = Math.max(9, Math.round(w * 0.037));
+    ctx.font = `800 ${fs}px system-ui, sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText('⚠ 방어선 (돌파 시 패배)', w - 6, dlY + 3);
+    ctx.restore();
+  }
+
+  _drawPuyoJelly(ctx, rect, colorId, isComplete, hp, maxHp, squash, t, hitFlash, isActive) {
+    const pal = PUYO_COLORS[colorId % PUYO_COLORS.length];
+    const sq = squash * 0.14;
+    const pad = 1.4;
+    const bx = rect.x + pad - rect.w * sq * 0.5;
+    const bw = rect.w - pad * 2 + rect.w * sq;
+    const bh = rect.h - pad * 2 - rect.h * sq * 0.6;
+    const by = rect.y + (rect.h - bh) - pad;
+    const radius = rect.w * 0.40;
+
+    ctx.save();
+    drawRoundedRect(ctx, bx, by + 1.5, bw, bh, radius);
+    ctx.fillStyle = pal.dark;
+    ctx.fill();
+
+    drawRoundedRect(ctx, bx, by, bw, bh - 1.5, radius);
+    const bodyGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+    bodyGrad.addColorStop(0, hitFlash ? '#ffffff' : pal.light);
+    bodyGrad.addColorStop(0.28, hitFlash ? '#fff7ed' : pal.main);
+    bodyGrad.addColorStop(1, hitFlash ? '#fed7aa' : pal.dark);
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+
+    ctx.lineWidth = isActive ? 1.5 : 1.1;
+    ctx.strokeStyle = colorId === 7 ? '#fef08a' : 'rgba(255,255,255,0.6)';
+    ctx.stroke();
+
+    // Glossy specular shine
+    ctx.beginPath();
+    ctx.ellipse(bx + bw * 0.3, by + bh * 0.23, bw * 0.16, bh * 0.09, -0.4, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fill();
+
+    // Cute Puyo eyes
+    const eyeY = by + bh * 0.52;
+    const eyeSpread = bw * 0.19;
+    const eyeR = Math.max(1.8, bw * 0.12);
+    const blink = Math.sin(t * 1.9) > 0.96 && !hitFlash;
+
+    for (const dir of [-1, 1]) {
+      const ex = bx + bw * 0.5 + dir * eyeSpread;
+      if (blink) {
+        ctx.beginPath();
+        ctx.moveTo(ex - eyeR, eyeY);
+        ctx.lineTo(ex + eyeR, eyeY);
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(ex, eyeY, eyeR, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ex + dir * 0.4, eyeY + 0.4, eyeR * 0.54, 0, Math.PI * 2);
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  _drawPitBrick(ctx, cell, rect) {
+    const pal = PIT_BRICK_COLORS[cell.colorId % PIT_BRICK_COLORS.length];
+    const pad = 1.2;
+    const shakeX = cell.hitFlash > 0 ? (Math.random() - 0.5) * 3 * cell.hitFlash : 0;
+    const x = rect.x + pad + shakeX;
+    const y = rect.y + pad;
+    const w = rect.w - pad * 2;
+    const h = rect.h - pad * 2;
+
+    ctx.save();
+    drawRoundedRect(ctx, x, y, w, h, 3.5);
+    ctx.fillStyle = cell.hitFlash > 0.25 ? '#ffffff' : pal.fill;
+    ctx.fill();
+
+    if (cell.hitFlash <= 0.25) {
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(x + 1, y + 1, w - 2, 2.5);
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.fillRect(x + 1, y + h - 3, w - 2, 2.5);
+    }
+
+    ctx.lineWidth = cell.hp >= 3 ? 2.4 : cell.hp === 2 ? 1.8 : 1.1;
+    ctx.strokeStyle = cell.hitFlash > 0.25
+      ? '#fef08a'
+      : (cell.hp >= 3 ? '#f59e0b' : cell.hp === 2 ? '#cbd5e1' : pal.rim);
+    ctx.stroke();
+
+    if (cell.hitFlash <= 0.25) {
+      const ey = y + h * 0.26;
+      ctx.fillStyle = cell.hp >= 3 ? '#facc15' : pal.rune;
+      ctx.fillRect(x + w * 0.26, ey, Math.max(2, w * 0.12), Math.max(2, h * 0.1));
+      ctx.fillRect(x + w * 0.62, ey, Math.max(2, w * 0.12), Math.max(2, h * 0.1));
+    }
+
+    const fs = Math.max(10, Math.round(w * 0.46));
+    ctx.font = `900 ${fs}px ui-monospace, SFMono-Regular, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = cell.hitFlash > 0.25 ? '#111827' : (cell.hp >= 3 ? '#fef08a' : '#f8fafc');
+    ctx.fillText(`${cell.hp}`, x + w / 2, y + h * 0.64);
+
+    if (cell.hp < cell.maxHp) {
+      this._drawCracks(ctx, x, y, w, h, 'rgba(0, 0, 0, 0.78)');
+    }
+    ctx.restore();
+  }
+
+  _drawCracks(ctx, x, y, w, h, strokeColor) {
+    ctx.save();
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.18, y + h * 0.15);
+    ctx.lineTo(x + w * 0.46, y + h * 0.45);
+    ctx.lineTo(x + w * 0.35, y + h * 0.78);
+    ctx.moveTo(x + w * 0.46, y + h * 0.45);
+    ctx.lineTo(x + w * 0.82, y + h * 0.62);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawPaddle(ctx, engine, isPuyo, toScreenX, toScreenY, cw, ch) {
+    const p = engine.paddle;
+    const px = toScreenX(p.x - p.w / 2);
+    const pw = p.w * cw;
+    const ph = PADDLE_H * ch;
+    const cy = isPuyo ? ch * 1.35 : toScreenY(PADDLE_Y);
+    const py = cy - ph / 2;
+
+    ctx.save();
+    if (isPuyo) ctx.globalAlpha = 0.85;
+
+    if (p.slowTimer > 0) {
+      drawRoundedRect(ctx, px - 4, py - 4, pw + 8, ph + 8, ph * 0.6);
+      ctx.fillStyle = 'rgba(168, 85, 247, 0.35)';
+      ctx.fill();
+    }
+
+    drawRoundedRect(ctx, px, py, pw, ph, ph * 0.45);
+    const pg = ctx.createLinearGradient(px, py, px, py + ph);
+    if (p.hitFlash > 0.2) { pg.addColorStop(0, '#ffffff'); pg.addColorStop(1, '#fde047'); }
+    else if (p.slowTimer > 0) { pg.addColorStop(0, '#c084fc'); pg.addColorStop(1, '#6b21a8'); }
+    else { pg.addColorStop(0, '#f59e0b'); pg.addColorStop(0.5, '#d97706'); pg.addColorStop(1, '#78350f'); }
+    ctx.fillStyle = pg;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = engine.elementSlots.length >= 2 ? '#fef08a' : '#fed7aa';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(toScreenX(p.x), cy, ph * 0.36, 0, Math.PI * 2);
+    ctx.fillStyle = engine.elementSlots.length >= 2
+      ? '#fef08a'
+      : (engine.activeImbue ? ELEMENT_INFO[engine.activeImbue].color : '#38bdf8');
+    ctx.fill();
+
+    if (!isPuyo) {
+      engine.elementSlots.forEach((el, idx) => {
+        const info = ELEMENT_INFO[el];
+        const side = idx === 0 ? -1 : 1;
+        const ox = toScreenX(p.x) + side * (pw * 0.36);
+        const oy = cy - ph * 0.85 + Math.sin(engine.time * 6 + idx * 2) * 2.5;
+        ctx.beginPath();
+        ctx.arc(ox, oy, Math.max(3.5, cw * 0.16), 0, Math.PI * 2);
+        ctx.fillStyle = info.color;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      });
+
+      if (engine.reloadTimer > 0) {
+        const pct = Math.max(0, 1 - engine.reloadTimer / 1.35);
+        ctx.beginPath();
+        ctx.arc(toScreenX(p.x), cy, ph * 0.95, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#facc15';
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  _drawBall(ctx, b, toScreenX, toScreenY, cw, t) {
+    const color = b.fusionColor || (b.element ? ELEMENT_INFO[b.element].color : (b.isMain ? '#fef08a' : '#93c5fd'));
+    const br = b.r * cw;
+
+    ctx.save();
+    for (let i = 0; i < b.trail.length; i++) {
+      const pt = b.trail[i];
+      const frac = (i + 1) / (b.trail.length + 1);
+      ctx.beginPath();
+      ctx.arc(toScreenX(pt.x), toScreenY(pt.y), br * frac * 0.85, 0, Math.PI * 2);
+      ctx.globalAlpha = frac * 0.45;
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    const bx = toScreenX(b.x);
+    const by = toScreenY(b.y);
+    ctx.globalAlpha = 1;
+    const glow = ctx.createRadialGradient(bx, by, br * 0.2, bx, by, br * 2.2);
+    glow.addColorStop(0, color);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(bx, by, br * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = b.fusion ? 2.8 : 2.0;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+
+    if (b.fusion) {
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(t * 8);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(0, 0, br * 1.45, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  _drawLightning(ctx, x1, y1, x2, y2, color, alpha) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    for (let i = 1; i < 4; i++) {
+      const f = i / 4;
+      ctx.lineTo(x1 + (x2 - x1) * f + (Math.random() - 0.5) * 14, y1 + (y2 - y1) * f + (Math.random() - 0.5) * 14);
+    }
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  renderMiniPiece(ctx, pieceType, w, h) {
+    ctx.clearRect(0, 0, w, h);
+    if (!pieceType) return;
+    const idx = PIECE_NAMES.indexOf(pieceType);
+    if (idx < 0) return;
+    const cells = getPieceCells(pieceType, 0, 0, 0);
+    let minX = 99, maxX = -99, minY = 99, maxY = -99;
+    for (const [cx, cy] of cells) {
+      if (cx < minX) minX = cx;
+      if (cx > maxX) maxX = cx;
+      if (cy < minY) minY = cy;
+      if (cy > maxY) maxY = cy;
+    }
+    const pw = maxX - minX + 1;
+    const ph = maxY - minY + 1;
+    const cellSize = Math.min((w - 10) / 4, (h - 10) / 3);
+    const offX = (w - pw * cellSize) / 2;
+    const offY = (h - ph * cellSize) / 2;
+
+    for (const [cx, cy] of cells) {
+      const sx = offX + (cx - minX) * cellSize;
+      const sy = offY + (maxY - cy) * cellSize;
+      this._drawPuyoJelly(
+        ctx,
+        { x: sx, y: sy, w: cellSize, h: cellSize },
+        idx,
+        false,
+        1,
+        1,
+        0,
+        0.5,
+        false,
+        true
+      );
+    }
+  }
+}
+
+
+  // ===== src/bots.js =====
+// Human-like AI Bots for 테트리스 x 벽돌깨기
+// - TetrisBot: Evaluates tetrisGrid placements (including 2-block Domino D2!)
+// - BreakoutBot: Wall-bounce trajectory predictor + XP gem collector + Fusion caster
+
+const TETRIS_DIFF = {
+  easy: { interval: 0.42, noise: 0.30, hardDrop: 0.45, useHold: false },
+  normal: { interval: 0.185, noise: 0.08, hardDrop: 0.85, useHold: false },
+  hard: { interval: 0.125, noise: 0.0, hardDrop: 1.0, useHold: true },
+};
+
+const BREAKOUT_DIFF = {
+  easy: { maxSpeed: 10.5, jitter: 0.62, retarget: 0.18, fusionDelay: 1.7 },
+  normal: { maxSpeed: 16.5, jitter: 0.24, retarget: 0.07, fusionDelay: 0.55 },
+  hard: { maxSpeed: 24.5, jitter: 0.07, retarget: 0.025, fusionDelay: 0.16 },
+};
+
+class TetrisBot {
+  constructor(difficulty = 'normal') {
+    this.setDifficulty(difficulty);
+    this.reset();
+  }
+
+  setDifficulty(diff) {
+    this.cfg = TETRIS_DIFF[diff] || TETRIS_DIFF.normal;
+  }
+
+  reset() {
+    this.lastPieceRef = null;
+    this.plan = null;
+    this.timer = 0.25;
+  }
+
+  update(engine, dt) {
+    if (engine.status !== 'playing' || !engine.activePiece) return;
+
+    if (engine.activePiece !== this.lastPieceRef) {
+      this.lastPieceRef = engine.activePiece;
+      this.plan = this._computePlan(engine);
+      this.timer = this.cfg.interval * 0.85;
+    }
+
+    this.timer -= dt;
+    if (this.timer > 0) return;
+    this.timer = this.cfg.interval;
+
+    if (!this.plan) {
+      engine.hardDrop();
+      return;
+    }
+
+    if (this.plan.doHold && !engine.holdUsed) {
+      this.plan.doHold = false;
+      engine.holdActivePiece();
+      this.lastPieceRef = null;
+      return;
+    }
+
+    const p = engine.activePiece;
+    if (p.rot !== this.plan.rot) {
+      engine.rotatePiece(1);
+      return;
+    }
+    if (p.x < this.plan.x) {
+      if (!engine.movePiece(1)) engine.hardDrop();
+      return;
+    }
+    if (p.x > this.plan.x) {
+      if (!engine.movePiece(-1)) engine.hardDrop();
+      return;
+    }
+
+    if (Math.random() < this.cfg.hardDrop) {
+      engine.hardDrop();
+    } else if (!engine.softDropStep()) {
+      engine.hardDrop();
+    }
+  }
+
+  _computePlan(engine) {
+    const p = engine.activePiece;
+    const candidates = this._evaluatePiece(engine, p.type);
+
+    if (this.cfg.useHold && !engine.holdUsed) {
+      const holdType = engine.holdPiece || engine.nextQueue[0];
+      if (holdType && holdType !== p.type) {
+        const holdCands = this._evaluatePiece(engine, holdType);
+        if (holdCands.length > 0 && candidates.length > 0 && holdCands[0].score > candidates[0].score + 2.2) {
+          return { ...holdCands[0], doHold: true };
+        }
+      }
+    }
+
+    if (candidates.length === 0) return { rot: p.rot, x: p.x, doHold: false };
+
+    let pickIdx = 0;
+    if (this.cfg.noise > 0 && Math.random() < this.cfg.noise) {
+      pickIdx = Math.min(candidates.length - 1, 1 + Math.floor(Math.random() * 2));
+    }
+    return { ...candidates[pickIdx], doHold: false };
+  }
+
+  _evaluatePiece(engine, type) {
+    const results = [];
+    const maxRot = type === 'O' ? 1 : (type === 'I' || type === 'S' || type === 'Z' || type === 'D2' ? 2 : 4);
+
+    for (let rot = 0; rot < maxRot; rot++) {
+      for (let x = -2; x < COLS + 1; x++) {
+        if (!engine.isValidPosition(type, rot, x, 18)) continue;
+        let y = 18;
+        while (engine.isValidPosition(type, rot, x, y - 1)) y--;
+        const score = this._scorePlacement(engine.tetrisGrid, getPieceCells(type, rot, x, y));
+        results.push({ rot, x, y, score });
+      }
+    }
+    results.sort((a, b) => b.score - a.score);
+    return results;
+  }
+
+  _scorePlacement(grid, placedCells) {
+    const occ = Array.from({ length: ROWS }, (_, r) =>
+      Array.from({ length: COLS }, (_, c) => (grid[r][c] ? 1 : 0))
+    );
+    for (const [cx, cy] of placedCells) {
+      if (cy < 0 || cy >= ROWS || cx < 0 || cx >= COLS) return -9999;
+      occ[cy][cx] = 1;
+    }
+
+    let lines = 0;
+    for (let r = 0; r < ROWS; r++) {
+      let full = true;
+      for (let c = 0; c < COLS; c++) {
+        if (!occ[r][c]) { full = false; break; }
+      }
+      if (full) lines++;
+    }
+
+    const colH = Array(COLS).fill(0);
+    let holes = 0;
+    let maxH = 0;
+    for (let c = 0; c < COLS; c++) {
+      let top = -1;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (occ[r][c]) { top = r; break; }
+      }
+      colH[c] = top + 1;
+      if (colH[c] > maxH) maxH = colH[c];
+      if (top >= 0) {
+        for (let r = 0; r < top; r++) {
+          if (!occ[r][c]) holes++;
+        }
+      }
+    }
+
+    let aggH = 0;
+    let bump = 0;
+    for (let c = 0; c < COLS; c++) {
+      aggH += colH[c];
+      if (c > 0) bump += Math.abs(colH[c] - colH[c - 1]);
+    }
+
+    const lineBonus =
+      lines === 1 ? 10.5 :
+      lines === 2 ? 23.0 :
+      lines === 3 ? 42.0 :
+      lines >= 4 ? 72.0 : 0;
+
+    return (
+      lineBonus -
+      aggH * 0.52 -
+      holes * 4.5 -
+      bump * 0.34 -
+      (maxH >= 15 ? (maxH - 14) * 7.0 : 0)
+    );
+  }
+}
+
+class BreakoutBot {
+  constructor(difficulty = 'normal') {
+    this.setDifficulty(difficulty);
+    this.reset();
+  }
+
+  setDifficulty(diff) {
+    this.cfg = BREAKOUT_DIFF[diff] || BREAKOUT_DIFF.normal;
+  }
+
+  reset() {
+    this.targetX = COLS / 2;
+    this.retargetTimer = 0;
+    this.fusionWait = 0;
+  }
+
+  update(engine, dt) {
+    if (engine.status !== 'playing') return;
+
+    if (engine.elementSlots.length >= 2) {
+      this.fusionWait += dt;
+      if (this.fusionWait >= this.cfg.fusionDelay) {
+        this.fusionWait = 0;
+        engine.triggerFusion();
+      }
+    } else {
+      this.fusionWait = 0;
+    }
+
+    this.retargetTimer -= dt;
+    if (this.retargetTimer <= 0) {
+      this.retargetTimer = this.cfg.retarget;
+      this.targetX = this._chooseTargetX(engine);
+    }
+
+    engine.setPaddleTargetX(this.targetX, dt, this.cfg.maxSpeed);
+  }
+
+  _chooseTargetX(engine) {
+    let urgentBall = null;
+    let minTime = Infinity;
+    for (const b of engine.balls) {
+      if (b.vy > 0.2 && b.y < PADDLE_Y) {
+        const t = ((PADDLE_Y - b.y) / b.vy) * (b.isMain ? 0.85 : 1.0);
+        if (t < minTime) { minTime = t; urgentBall = b; }
+      }
+    }
+
+    if (urgentBall) {
+      const dy = Math.max(0, PADDLE_Y - urgentBall.y);
+      let x = urgentBall.x + urgentBall.vx * (dy / Math.max(0.5, urgentBall.vy));
+      while (x < 0 || x > COLS) {
+        if (x < 0) x = -x;
+        if (x > COLS) x = 2 * COLS - x;
+      }
+      return x + (Math.random() - 0.5) * this.cfg.jitter * 2 + (Math.random() - 0.5) * 0.55;
+    }
+
+    let bestGem = null;
+    let highestY = -1;
+    for (const g of engine.gems) {
+      if (g.y > highestY && g.y < PADDLE_Y + 0.3) {
+        highestY = g.y;
+        bestGem = g;
+      }
+    }
+    if (bestGem) return bestGem.x;
+    if (engine.balls.length > 0) return engine.balls[0].x * 0.65 + (COLS / 2) * 0.35;
+    return COLS / 2;
+  }
+}
+
+
+  // ===== src/main.js =====
+// Main Controller for 테트리스 x 벽돌깨기 — 1P (vs Bot) & 2P (Local Versus)
+
+
+
+
+const DIFF_LABELS = { easy: '쉬움', normal: '보통', hard: '어려움' };
+
+const dom = {
+  arenaLayout: document.getElementById('arenaLayout'),
+  leftCabinet: document.getElementById('leftCabinet'),
+  rightCabinet: document.getElementById('rightCabinet'),
+  leftCanvas: document.getElementById('leftCanvas'),
+  rightCanvas: document.getElementById('rightCanvas'),
+  leftFactionTitle: document.getElementById('leftFactionTitle'),
+  leftRoleBadge: document.getElementById('leftRoleBadge'),
+  rightFactionTitle: document.getElementById('rightFactionTitle'),
+  leftControlsHint: document.getElementById('leftControlsHint'),
+  rightControlsHint: document.getElementById('rightControlsHint'),
+  rightBotStats: document.getElementById('rightBotStats'),
+  botRoleBadge: document.getElementById('botRoleBadge'),
+  botStatLeft: document.getElementById('botStatLeft'),
+  botStatRight: document.getElementById('botStatRight'),
+
+  timerDisplay: document.getElementById('timerDisplay'),
+  sdBadge: document.getElementById('sdBadge'),
+  frontHeightText: document.getElementById('frontHeightText'),
+  tugBarFill: document.getElementById('tugBarFill'),
+  tugMarker: document.getElementById('tugMarker'),
+  bricksCountVal: document.getElementById('bricksCountVal'),
+  ballsCountVal: document.getElementById('ballsCountVal'),
+
+  tetrisTacticalCard: document.getElementById('tetrisTacticalCard'),
+  pitTacticalCard: document.getElementById('pitTacticalCard'),
+  linesTotalText: document.getElementById('linesTotalText'),
+  chainDisplay: document.getElementById('chainDisplay'),
+  holdCanvas: document.getElementById('holdCanvas'),
+  nextCanvases: [
+    document.getElementById('nextCanvas0'),
+    document.getElementById('nextCanvas1'),
+    document.getElementById('nextCanvas2'),
+  ],
+
+  xpText: document.getElementById('xpText'),
+  xpFill: document.getElementById('xpFill'),
+  elemSlot0: document.getElementById('elemSlot0'),
+  elemSlot1: document.getElementById('elemSlot1'),
+  fusionBtn: document.getElementById('fusionBtn'),
+
+  btnPause: document.getElementById('btnPause'),
+  btnMute: document.getElementById('btnMute'),
+  btnRestart: document.getElementById('btnRestart'),
+  btnMenu: document.getElementById('btnMenu'),
+
+  titleOverlay: document.getElementById('titleOverlay'),
+  pauseOverlay: document.getElementById('pauseOverlay'),
+  resultOverlay: document.getElementById('resultOverlay'),
+
+  tabMode1P: document.getElementById('tabMode1P'),
+  tabMode2P: document.getElementById('tabMode2P'),
+  onePOptions: document.getElementById('onePOptions'),
+  twoPOptions: document.getElementById('twoPOptions'),
+
+  pickTetris: document.getElementById('pickTetris'),
+  pickBreakout: document.getElementById('pickBreakout'),
+  diffBtns: [...document.querySelectorAll('.diff-btn')],
+  btnStartGame: document.getElementById('btnStartGame'),
+
+  btnResume: document.getElementById('btnResume'),
+  btnPauseMenu: document.getElementById('btnPauseMenu'),
+
+  resultHeading: document.getElementById('resultHeading'),
+  resultReason: document.getElementById('resultReason'),
+  resTime: document.getElementById('resTime'),
+  resLines: document.getElementById('resLines'),
+  resBroken: document.getElementById('resBroken'),
+  resFusions: document.getElementById('resFusions'),
+  btnPlayAgain: document.getElementById('btnPlayAgain'),
+  btnSwitchSide: document.getElementById('btnSwitchSide'),
+};
+
+const leftCtx = dom.leftCanvas.getContext('2d');
+const rightCtx = dom.rightCanvas.getContext('2d');
+const holdCtx = dom.holdCanvas.getContext('2d');
+const nextCtxs = dom.nextCanvases.map((c) => c.getContext('2d'));
+
+const renderer = new DualRenderer();
+const audio = new AudioSynth();
+
+let playMode = '1p'; // '1p' | '2p'
+let selectedSide = 'tetris'; // used in 1P
+let selectedDiff = 'normal';
+let engine = null;
+const tetrisBot = new TetrisBot(selectedDiff);
+const breakoutBot = new BreakoutBot(selectedDiff);
+let inMenu = true;
+
+// Input state
+const keys = {};
+let dasDir = 0;
+let dasTimer = 0;
+let arrTimer = 0;
+let softDropTimer = 0;
+let pointerTargetX = null;
+
+function formatTime(sec) {
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+}
+
+function applyCabinetThemes() {
+  const is2P = playMode === '2p';
+  const leftIsTetris = is2P ? true : selectedSide === 'tetris';
+
+  dom.arenaLayout.classList.toggle('mode-2p', is2P);
+  dom.leftCabinet.className = `board-cabinet ${leftIsTetris ? 'theme-puyo' : 'theme-pit'}`;
+  dom.rightCabinet.className = `board-cabinet ${leftIsTetris ? 'theme-pit' : 'theme-puyo'}`;
+
+  dom.leftFactionTitle.textContent = leftIsTetris ? '🟢 테트리스' : '🔥 벽돌깨기';
+  dom.rightFactionTitle.textContent = leftIsTetris ? '🔥 벽돌깨기' : '🟢 테트리스';
+
+  if (is2P) {
+    dom.leftRoleBadge.textContent = '1P (플레이어)';
+    dom.leftRoleBadge.className = 'role-badge you';
+    dom.botRoleBadge.textContent = '2P (플레이어)';
+    dom.botRoleBadge.className = 'role-badge you';
+
+    dom.tetrisTacticalCard.style.display = 'block';
+    dom.pitTacticalCard.style.display = 'block';
+
+    dom.rightBotStats.style.display = 'none';
+    dom.rightControlsHint.style.display = 'flex';
+    dom.leftControlsHint.innerHTML =
+      '<span class="key-chip">A D</span> 이동 <span class="key-chip">W/E/Q</span> 회전 ' +
+      '<span class="key-chip">S</span> 드롭 <span class="key-chip">Space</span> 하드드롭 <span class="key-chip">C</span> 홀드';
+    dom.rightControlsHint.innerHTML =
+      '<span class="key-chip">← →</span> 또는 <span class="key-chip">마우스</span> 이동 · ' +
+      '<span class="key-chip">↑ / Enter / 클릭</span> 퓨전 발사!';
+  } else {
+    dom.leftRoleBadge.textContent = 'YOU (플레이어)';
+    dom.leftRoleBadge.className = 'role-badge you';
+    dom.botRoleBadge.textContent = `BOT · ${DIFF_LABELS[selectedDiff]}`;
+    dom.botRoleBadge.className = 'role-badge bot';
+
+    dom.tetrisTacticalCard.style.display = leftIsTetris ? 'block' : 'none';
+    dom.pitTacticalCard.style.display = leftIsTetris ? 'none' : 'block';
+
+    dom.rightBotStats.style.display = 'flex';
+    dom.rightControlsHint.style.display = 'none';
+
+    if (leftIsTetris) {
+      dom.leftControlsHint.innerHTML =
+        '<span class="key-chip">←→</span> 이동 <span class="key-chip">↑/X/Z</span> 회전 ' +
+        '<span class="key-chip">↓</span> 드롭 <span class="key-chip">Space</span> 하드드롭 <span class="key-chip">C</span> 홀드';
+    } else {
+      dom.leftControlsHint.innerHTML =
+        '<span class="key-chip">마우스</span> 또는 <span class="key-chip">←→ / A D</span> 고속 패들 이동 · ' +
+        '<span class="key-chip">Space / 클릭</span> 퓨전 발사!';
+    }
+  }
+}
+
+function startNewMatch() {
+  audio.unlock();
+  inMenu = false;
+  dom.titleOverlay.classList.add('hidden');
+  dom.pauseOverlay.classList.add('hidden');
+  dom.resultOverlay.classList.add('hidden');
+
+  applyCabinetThemes();
+
+  tetrisBot.setDifficulty(selectedDiff);
+  breakoutBot.setDifficulty(selectedDiff);
+  tetrisBot.reset();
+  breakoutBot.reset();
+  pointerTargetX = null;
+  dasDir = 0;
+  lastHoldRendered = null;
+  lastNextKey = '';
+
+  const audioSide = playMode === '2p' ? 'both' : selectedSide;
+  engine = new GameEngine({
+    mode: playMode,
+    playerSide: selectedSide,
+    difficulty: selectedDiff,
+    onEvent: (ev) => {
+      audio.handleEvent(ev, audioSide);
+      if (ev.type === 'game_over') showResultModal(ev.winner, ev.reason);
+    },
+  });
+}
+
+function showResultModal(winner, reason) {
+  if (playMode === '2p') {
+    dom.resultHeading.textContent = winner === 'tetris' ? '🟢 1P 테트리스 승리!' : '🔥 2P 벽돌깨기 승리!';
+    dom.resultHeading.style.color = winner === 'tetris' ? '#38bdf8' : '#f59e0b';
+    dom.btnSwitchSide.textContent = '⚙ 메뉴로';
+  } else {
+    const won = winner === selectedSide;
+    dom.resultHeading.textContent = won ? '🏆 VICTORY!' : '💀 DEFEAT...';
+    dom.resultHeading.style.color = won ? '#facc15' : '#f87171';
+    dom.btnSwitchSide.textContent = '⇄ 진영 바꾸기';
+  }
+  dom.resultReason.textContent = reason;
+  dom.resTime.textContent = formatTime(engine.time);
+  dom.resLines.textContent = `${engine.tetrisLinesTotal}줄`;
+  dom.resBroken.textContent = `${engine.bricksBrokenTotal}개`;
+  dom.resFusions.textContent = `${engine.fusionsUsed}회`;
+  dom.resultOverlay.classList.remove('hidden');
+}
+
+function togglePause() {
+  if (inMenu || !engine || engine.status === 'ended') return;
+  if (engine.status === 'playing') {
+    engine.status = 'paused';
+    dom.pauseOverlay.classList.remove('hidden');
+  } else if (engine.status === 'paused') {
+    engine.status = 'playing';
+    dom.pauseOverlay.classList.add('hidden');
+  }
+}
+
+function openTitleMenu() {
+  inMenu = true;
+  if (engine && engine.status === 'playing') engine.status = 'paused';
+  dom.pauseOverlay.classList.add('hidden');
+  dom.resultOverlay.classList.add('hidden');
+  dom.titleOverlay.classList.remove('hidden');
+}
+
+function updateTitleSelectionUI() {
+  const is2P = playMode === '2p';
+  dom.tabMode1P.classList.toggle('selected', !is2P);
+  dom.tabMode2P.classList.toggle('selected', is2P);
+  dom.onePOptions.style.display = is2P ? 'none' : 'block';
+  dom.twoPOptions.style.display = is2P ? 'block' : 'none';
+
+  dom.pickTetris.classList.toggle('selected', selectedSide === 'tetris');
+  dom.pickBreakout.classList.toggle('selected', selectedSide === 'breakout');
+  dom.btnStartGame.classList.toggle('pit-mode', !is2P && selectedSide === 'breakout');
+  dom.diffBtns.forEach((b) => b.classList.toggle('selected', b.dataset.diff === selectedDiff));
+  applyCabinetThemes();
+}
+
+dom.tabMode1P.addEventListener('click', () => { playMode = '1p'; updateTitleSelectionUI(); });
+dom.tabMode2P.addEventListener('click', () => { playMode = '2p'; updateTitleSelectionUI(); });
+dom.pickTetris.addEventListener('click', () => { selectedSide = 'tetris'; updateTitleSelectionUI(); });
+dom.pickBreakout.addEventListener('click', () => { selectedSide = 'breakout'; updateTitleSelectionUI(); });
+dom.diffBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectedDiff = btn.dataset.diff;
+    updateTitleSelectionUI();
+  });
+});
+
+dom.btnStartGame.addEventListener('click', startNewMatch);
+dom.btnPause.addEventListener('click', togglePause);
+dom.btnResume.addEventListener('click', togglePause);
+dom.btnPauseMenu.addEventListener('click', openTitleMenu);
+dom.btnMenu.addEventListener('click', openTitleMenu);
+dom.btnRestart.addEventListener('click', () => { if (!inMenu) startNewMatch(); });
+dom.btnPlayAgain.addEventListener('click', startNewMatch);
+dom.btnSwitchSide.addEventListener('click', () => {
+  if (playMode === '2p') {
+    openTitleMenu();
+  } else {
+    selectedSide = selectedSide === 'tetris' ? 'breakout' : 'tetris';
+    updateTitleSelectionUI();
+    startNewMatch();
+  }
+});
+dom.btnMute.addEventListener('click', () => {
+  audio.setMuted(!audio.muted);
+  dom.btnMute.textContent = audio.muted ? '🔇 음소거' : '🔊 소리';
+});
+dom.fusionBtn.addEventListener('click', () => {
+  audio.unlock();
+  if (engine && engine.status === 'playing' && (playMode === '2p' || selectedSide === 'breakout')) {
+    engine.triggerFusion();
+  }
+});
+
+// --- Keyboard & Pointer Inputs (Supports 1P & Zero-Conflict 2P!) ---
+window.addEventListener('keydown', (e) => {
+  audio.unlock();
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key)) {
+    e.preventDefault();
+  }
+
+  if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
+  if (e.code === 'KeyM') {
+    audio.setMuted(!audio.muted);
+    dom.btnMute.textContent = audio.muted ? '🔇 음소거' : '🔊 소리';
+    return;
+  }
+  if (e.code === 'KeyR' && !inMenu) { startNewMatch(); return; }
+  if (inMenu || !engine || engine.status !== 'playing') return;
+
+  const firstPress = !keys[e.code];
+  keys[e.code] = true;
+  if (!firstPress) return;
+
+  if (playMode === '2p') {
+    // 1P Tetris: WASD + Q/E + Space + ShiftLeft/C
+    if (e.code === 'KeyA') { engine.movePiece(-1); dasDir = -1; dasTimer = 0.14; arrTimer = 0; }
+    else if (e.code === 'KeyD') { engine.movePiece(1); dasDir = 1; dasTimer = 0.14; arrTimer = 0; }
+    else if (e.code === 'KeyW' || e.code === 'KeyE') engine.rotatePiece(1);
+    else if (e.code === 'KeyQ') engine.rotatePiece(-1);
+    else if (e.code === 'KeyS') { engine.softDropStep(); softDropTimer = 0.045; }
+    else if (e.code === 'Space') engine.hardDrop();
+    else if (e.code === 'KeyC' || e.code === 'ShiftLeft') engine.holdActivePiece();
+
+    // 2P Breakout: ArrowLeft/Right + ArrowUp/Enter/ShiftRight for Fusion
+    if (e.code === 'ArrowUp' || e.code === 'Enter' || e.code === 'ShiftRight') {
+      engine.triggerFusion();
+    }
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      pointerTargetX = null;
+    }
+  } else if (selectedSide === 'tetris') {
+    // 1P Tetris (both Arrows and WASD work!)
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') { engine.movePiece(-1); dasDir = -1; dasTimer = 0.14; arrTimer = 0; }
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') { engine.movePiece(1); dasDir = 1; dasTimer = 0.14; arrTimer = 0; }
+    else if (e.code === 'ArrowUp' || e.code === 'KeyX' || e.code === 'KeyW') engine.rotatePiece(1);
+    else if (e.code === 'KeyZ' || e.code === 'KeyQ') engine.rotatePiece(-1);
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') { engine.softDropStep(); softDropTimer = 0.045; }
+    else if (e.code === 'Space') engine.hardDrop();
+    else if (e.code === 'KeyC' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') engine.holdActivePiece();
+  } else {
+    // 1P Breakout
+    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp') engine.triggerFusion();
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD') {
+      pointerTargetX = null;
+    }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+  if (playMode === '2p') {
+    if (e.code === 'KeyA' && dasDir === -1) { dasDir = keys['KeyD'] ? 1 : 0; dasTimer = 0.14; }
+    if (e.code === 'KeyD' && dasDir === 1) { dasDir = keys['KeyA'] ? -1 : 0; dasTimer = 0.14; }
+  } else {
+    if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && dasDir === -1) {
+      dasDir = (keys['ArrowRight'] || keys['KeyD']) ? 1 : 0; dasTimer = 0.14;
+    }
+    if ((e.code === 'ArrowRight' || e.code === 'KeyD') && dasDir === 1) {
+      dasDir = (keys['ArrowLeft'] || keys['KeyA']) ? -1 : 0; dasTimer = 0.14;
+    }
+  }
+});
+
+function handlePointerOnCanvas(canvasEl, clientX) {
+  if (inMenu || !engine || engine.status !== 'playing') return;
+  const isValidBreakoutCanvas =
+    (playMode === '1p' && selectedSide === 'breakout' && canvasEl === dom.leftCanvas) ||
+    (playMode === '2p' && canvasEl === dom.rightCanvas);
+  if (!isValidBreakoutCanvas) return;
+
+  const rect = canvasEl.getBoundingClientRect();
+  pointerTargetX = Math.max(0, Math.min(COLS, ((clientX - rect.left) / rect.width) * COLS));
+}
+
+[dom.leftCanvas, dom.rightCanvas].forEach((cv) => {
+  cv.addEventListener('mousemove', (e) => handlePointerOnCanvas(cv, e.clientX));
+  cv.addEventListener('mousedown', (e) => {
+    audio.unlock();
+    const isBreakoutCanvas =
+      (playMode === '1p' && selectedSide === 'breakout' && cv === dom.leftCanvas) ||
+      (playMode === '2p' && cv === dom.rightCanvas);
+    if (isBreakoutCanvas && engine && engine.status === 'playing') {
+      handlePointerOnCanvas(cv, e.clientX);
+      engine.triggerFusion();
+    }
+  });
+  cv.addEventListener('touchstart', (e) => {
+    audio.unlock();
+    if (e.touches[0]) handlePointerOnCanvas(cv, e.touches[0].clientX);
+  }, { passive: true });
+  cv.addEventListener('touchmove', (e) => {
+    if (e.touches[0]) handlePointerOnCanvas(cv, e.touches[0].clientX);
+  }, { passive: true });
+});
+
+function handleContinuousInput(dt) {
+  if (!engine || engine.status !== 'playing') return;
+
+  // Tetris continuous DAS/ARR & Soft Drop
+  if (playMode === '2p' || selectedSide === 'tetris') {
+    if (dasDir !== 0) {
+      dasTimer -= dt;
+      if (dasTimer <= 0) {
+        arrTimer -= dt;
+        if (arrTimer <= 0) {
+          engine.movePiece(dasDir);
+          arrTimer = 0.036;
+        }
+      }
+    }
+    const softHeld = playMode === '2p' ? keys['KeyS'] : (keys['ArrowDown'] || keys['KeyS']);
+    if (softHeld) {
+      softDropTimer -= dt;
+      if (softDropTimer <= 0) {
+        engine.softDropStep();
+        softDropTimer = 0.04;
+      }
+    }
+  }
+
+  // Breakout continuous high-speed paddle control (26.0 cells/s keyboard, 55.0 cells/s mouse!)
+  if (playMode === '2p' || selectedSide === 'breakout') {
+    let dir = 0;
+    if (playMode === '2p') {
+      if (keys['ArrowLeft']) dir -= 1;
+      if (keys['ArrowRight']) dir += 1;
+    } else {
+      if (keys['ArrowLeft'] || keys['KeyA']) dir -= 1;
+      if (keys['ArrowRight'] || keys['KeyD']) dir += 1;
+    }
+    if (dir !== 0) {
+      pointerTargetX = null;
+      engine.movePaddleByDir(dir, dt, 26.0);
+    } else if (pointerTargetX !== null) {
+      engine.setPaddleTargetX(pointerTargetX, dt, 55.0);
+    }
+  }
+}
+
+// --- HUD Sync ---
+let lastHoldRendered = null;
+let lastNextKey = '';
+
+function syncHud() {
+  if (!engine) return;
+  const stats = engine.getCompleteStats();
+
+  dom.timerDisplay.textContent = formatTime(engine.time);
+  if (engine.suddenDeathLevel > 0) {
+    dom.sdBadge.classList.add('active');
+    dom.sdBadge.textContent = `가속 x${engine.getSpeedMultiplier().toFixed(2)}`;
+  } else {
+    dom.sdBadge.classList.remove('active');
+  }
+
+  dom.frontHeightText.textContent = `${stats.height} / ${WIN_HEIGHT}줄`;
+  const pct = Math.max(0, Math.min(100, (stats.height / WIN_HEIGHT) * 100));
+  dom.tugBarFill.style.width = `${pct}%`;
+  dom.tugMarker.style.left = `calc(${pct}% - 1.5px)`;
+  dom.bricksCountVal.textContent = `${stats.count}`;
+  dom.ballsCountVal.textContent = `${engine.balls.length}`;
+
+  // Sync Tetris HUD (when 1P Tetris OR 2P)
+  if (playMode === '2p' || selectedSide === 'tetris') {
+    dom.linesTotalText.textContent = `${engine.tetrisLinesTotal}줄 완성`;
+    dom.chainDisplay.textContent = engine.tetrisChain > 0 ? `${engine.tetrisChain} CHAIN!` : '0 CHAIN';
+    if (engine.holdPiece !== lastHoldRendered) {
+      lastHoldRendered = engine.holdPiece;
+      renderer.renderMiniPiece(holdCtx, engine.holdPiece, dom.holdCanvas.width, dom.holdCanvas.height);
+    }
+    const nextKey = engine.nextQueue.slice(0, 3).join(',');
+    if (nextKey !== lastNextKey) {
+      lastNextKey = nextKey;
+      for (let i = 0; i < 3; i++) {
+        renderer.renderMiniPiece(nextCtxs[i], engine.nextQueue[i], dom.nextCanvases[i].width, dom.nextCanvases[i].height);
+      }
+    }
+  }
+
+  // Sync Breakout HUD (when 1P Breakout OR 2P)
+  if (playMode === '2p' || selectedSide === 'breakout') {
+    dom.xpText.textContent = `XP ${engine.xp}/${engine.xpMax}`;
+    dom.xpFill.style.width = `${Math.min(100, (engine.xp / engine.xpMax) * 100)}%`;
+
+    [dom.elemSlot0, dom.elemSlot1].forEach((elDom, idx) => {
+      const el = engine.elementSlots[idx];
+      if (el) {
+        const info = ELEMENT_INFO[el];
+        elDom.classList.add('filled');
+        elDom.style.borderColor = info.color;
+        elDom.style.background = `radial-gradient(circle, ${info.color}33 0%, #16131a 100%)`;
+        elDom.innerHTML = `<span style="font-size:16px">${info.icon}</span><span>${info.name}</span>`;
+      } else {
+        elDom.classList.remove('filled');
+        elDom.style.borderColor = '#473943';
+        elDom.style.background = '#121016';
+        elDom.textContent = `슬롯 ${idx + 1}`;
+      }
+    });
+
+    if (engine.elementSlots.length >= 2) {
+      const recipe = getFusionRecipe(engine.elementSlots[0], engine.elementSlots[1]);
+      const keyLabel = playMode === '2p' ? '↑/Enter' : 'SPACE';
+      dom.fusionBtn.disabled = false;
+      dom.fusionBtn.classList.add('ready');
+      dom.fusionBtn.textContent = `⚡ ${recipe.name}! (${keyLabel})`;
+    } else {
+      dom.fusionBtn.disabled = true;
+      dom.fusionBtn.classList.remove('ready');
+      dom.fusionBtn.textContent = '보석을 모아 퓨전 충전';
+    }
+  }
+
+  // Sync 1P right-side Bot mini stats
+  if (playMode === '1p') {
+    if (selectedSide === 'tetris') {
+      dom.botStatLeft.textContent = `파괴: ${engine.bricksBrokenTotal}개`;
+      dom.botStatRight.textContent = `퓨전: ${engine.fusionsUsed}회`;
+    } else {
+      dom.botStatLeft.textContent = `완성: ${engine.tetrisLinesTotal}줄`;
+      dom.botStatRight.textContent = `연쇄: ${engine.tetrisChain} CHAIN`;
+    }
+  }
+}
+
+// --- Background Live Demo on Title Screen ---
+const previewEngine = new GameEngine({ mode: '1p', playerSide: 'tetris', difficulty: 'normal' });
+const previewTBot = new TetrisBot('normal');
+const previewBBot = new BreakoutBot('normal');
+
+let lastTime = performance.now();
+let accum = 0;
+const FIXED_DT = 1 / 60;
+
+function frame(now) {
+  const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  accum += rawDt;
+
+  const active = inMenu ? previewEngine : engine;
+
+  while (accum >= FIXED_DT) {
+    accum -= FIXED_DT;
+    if (inMenu) {
+      previewTBot.update(previewEngine, FIXED_DT);
+      previewBBot.update(previewEngine, FIXED_DT);
+      previewEngine.step(FIXED_DT);
+      if (previewEngine.status === 'ended') {
+        previewEngine.reset();
+        previewTBot.reset();
+        previewBBot.reset();
+      }
+    } else if (engine && engine.status === 'playing') {
+      handleContinuousInput(FIXED_DT);
+      if (playMode === '1p') {
+        if (selectedSide === 'tetris') breakoutBot.update(engine, FIXED_DT);
+        else tetrisBot.update(engine, FIXED_DT);
+      }
+      engine.step(FIXED_DT);
+    }
+  }
+
+  const leftIsTetris = playMode === '2p' ? true : selectedSide === 'tetris';
+  const leftMode = leftIsTetris ? 'puyo' : 'pit';
+  const rightMode = leftIsTetris ? 'pit' : 'puyo';
+
+  if (active) {
+    renderer.renderBoard(leftCtx, active, leftMode, dom.leftCanvas.width, dom.leftCanvas.height);
+    renderer.renderBoard(rightCtx, active, rightMode, dom.rightCanvas.width, dom.rightCanvas.height);
+  }
+  if (!inMenu) syncHud();
+
+  requestAnimationFrame(frame);
+}
+
+updateTitleSelectionUI();
+requestAnimationFrame(frame);
+
+})();
+  </script>
+</body>
+</html>
