@@ -814,18 +814,21 @@ function handlePointerDown(canvasEl, clientX, clientY) {
   else engine.triggerFusion();
 }
 
-window.addEventListener('mouseup', () => { anipangDragStart = null; });
-window.addEventListener('touchend', () => { anipangDragStart = null; });
+// Pointer Events로 마우스·터치·펜 입력을 통합 처리
+// (touchstart + 호환 mousedown이 함께 들어와 탭 한 번이 두 번 처리되던 문제 방지)
+window.addEventListener('pointerup', () => { anipangDragStart = null; });
+window.addEventListener('pointercancel', () => { anipangDragStart = null; });
 
 [dom.leftCanvas, dom.rightCanvas].forEach((cv) => {
-  cv.addEventListener('mousemove', (e) => handlePointerMove(cv, e.clientX, e.clientY));
-  cv.addEventListener('mousedown', (e) => handlePointerDown(cv, e.clientX, e.clientY));
-  cv.addEventListener('touchstart', (e) => {
-    if (e.touches[0]) handlePointerDown(cv, e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
-  cv.addEventListener('touchmove', (e) => {
-    if (e.touches[0]) handlePointerMove(cv, e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
+  cv.addEventListener('pointermove', (e) => handlePointerMove(cv, e.clientX, e.clientY));
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.pointerType !== 'mouse') {
+      // 터치 드래그가 캔버스 밖으로 나가도 pointermove를 계속 받도록 캡처
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* noop */ }
+    }
+    handlePointerDown(cv, e.clientX, e.clientY);
+  });
 });
 
 function handleContinuousInput(dt) {
