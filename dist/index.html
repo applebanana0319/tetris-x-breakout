@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>뿌셔뿌셔 vs 쌓아쌓아</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161b26'/><circle cx='11' cy='16' r='7' fill='%2338bdf8'/><circle cx='21' cy='16' r='7' fill='%23ec4899'/></svg>" />
-  <meta name="description" content="뿌셔뿌셔 vs 쌓아쌓아 — 테트리스 vs 벽돌깨기 · 비행슈팅(라이덴) · 애니팡 1인용/2인용 실시간 공방전 웹 게임" />
+  <meta name="description" content="뿌셔뿌셔 vs 쌓아쌓아 — 테트리스 vs 벽돌깨기 · 비행슈팅(라이덴) · 애니팡, 애니팡 vs 타워디펜스 1인용/2인용 실시간 공방전 웹 게임" />
   <style>
 :root {
   --bg-stage: #111318;
@@ -1228,6 +1228,78 @@ canvas#rightCanvas {
 .matchup-info .faction-card { cursor: default; }
 .matchup-info .faction-card:hover { transform: none; }
 
+/* ===== 타워디펜스 테마 ===== */
+.board-cabinet.theme-td {
+  background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 3px solid #22c55e;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+  color: #14532d;
+}
+
+.theme-td .goal-strip {
+  background: rgba(34, 197, 94, 0.18);
+  color: #166534;
+}
+
+.theme-td .role-badge.you { background: #16a34a; color: #ffffff; }
+.theme-td .role-badge.bot { background: #dcfce7; color: #14532d; border: 1px solid #86efac; }
+
+.theme-td .canvas-wrap {
+  border: 2px solid #22c55e;
+  box-shadow: inset 0 0 12px rgba(34, 197, 94, 0.22);
+}
+
+.theme-td .key-chip {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.td-card {
+  background: linear-gradient(155deg, #f0fdf4 0%, #ecfeff 100%);
+  color: #14532d;
+  border-color: #86efac;
+}
+
+.td-card.selected {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.42), 0 10px 24px rgba(21, 128, 61, 0.24);
+}
+
+.td-card .fc-tag { background: #16a34a; color: #fff; }
+
+.td-gold { color: #facc15; font-weight: 900; }
+
+.td-tower-btns {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.td-tower-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1.5px solid #334155;
+  background: #141a26;
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.td-tower-btn.selected { border-color: #facc15; background: rgba(250, 204, 21, 0.12); }
+.td-tower-btn.poor { opacity: 0.5; }
+.td-tower-btn .tb-cost { color: #facc15; }
+
+.td-meteor-btn.ready {
+  background: linear-gradient(135deg, #fb923c, #ef4444);
+  color: #fff;
+}
+
   </style>
 </head>
 <body>
@@ -1269,7 +1341,7 @@ canvas#rightCanvas {
 
         <div class="hud-card">
           <div class="section-label">
-            <span>승리 전선 게이지</span>
+            <span id="tugTitle">승리 전선 게이지</span>
             <span id="frontHeightText">4 / 15줄</span>
           </div>
           <div class="tug-bar-track">
@@ -1283,7 +1355,7 @@ canvas#rightCanvas {
           <div class="stat-grid">
             <div class="stat-box">
               <div id="bricksCountVal" class="stat-val">40</div>
-              <div class="stat-lbl">남은 Complete 벽돌</div>
+              <div id="bricksCountLbl" class="stat-lbl">남은 Complete 벽돌</div>
             </div>
             <div class="stat-box">
               <div id="secondaryCountVal" class="stat-val">2</div>
@@ -1414,9 +1486,29 @@ canvas#rightCanvas {
           <button id="feverBtn" class="fever-btn" type="button" disabled>
             동물을 맞춰 피버 충전
           </button>
-          <div class="gimmick-hint">
+          <div id="anipangGimmickHint" class="gimmick-hint">
             • 하단 8×5 동물 3매치 → 별탄 연쇄로 다회타격 벽돌 격파!<br />
             • 4매치: ✨줄무늬 팡 · 5/L/T매치: 🌈무지개 팡!
+          </div>
+        </div>
+
+        <!-- TOWER DEFENSE TACTICAL CARD -->
+        <div id="tdTacticalCard" class="hud-card" style="display: none;">
+          <div class="section-label">
+            <span>타워디펜스 건설</span>
+            <span id="tdGoldText" class="td-gold">💰 0G</span>
+          </div>
+          <div id="tdTowerBtns" class="td-tower-btns"></div>
+          <div class="chain-meter" style="margin-top:6px;margin-bottom:8px;">
+            <span>처치 / 합체</span>
+            <span id="tdKillsVal" class="chain-val" style="color:#4ade80;">0마리 · 0회</span>
+          </div>
+          <button id="meteorBtn" class="fever-btn td-meteor-btn" type="button" disabled>
+            몬스터를 처치해 메테오 충전
+          </button>
+          <div class="gimmick-hint">
+            • 골드: 시간 + 몬스터 처치 · 같은 타워 3개 일렬 → +1 합체<br />
+            • Lv.3 이상 합체 · ☄️ 메테오 → 상대 퍼즐 블록 빙결!
           </div>
         </div>
 
@@ -1464,7 +1556,7 @@ canvas#rightCanvas {
 
       <div class="win-summary-bar">
         <span id="winSummaryBuilder">🟢 <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기</span>
-        <span>⚔ <b>뿌셔뿌셔(파괴 진영) 승</b>: 내려오는 벽돌을 <b>0개</b>로 전멸시키기</span>
+        <span id="winSummaryAttacker">⚔ <b>뿌셔뿌셔(파괴 진영) 승</b>: 내려오는 벽돌을 <b>0개</b>로 전멸시키기</span>
       </div>
 
       <div class="step-block">
@@ -1544,11 +1636,11 @@ canvas#rightCanvas {
         </div>
         <div class="stat-box">
           <div id="resLines" class="stat-val">0</div>
-          <div class="stat-lbl">완성 줄</div>
+          <div id="resLinesLbl" class="stat-lbl">완성 줄</div>
         </div>
         <div class="stat-box">
           <div id="resBroken" class="stat-val">0</div>
-          <div class="stat-lbl">파괴 벽돌</div>
+          <div id="resBrokenLbl" class="stat-lbl">파괴 벽돌</div>
         </div>
         <div class="stat-box">
           <div id="resSpecial" class="stat-val">0</div>
@@ -1965,7 +2057,7 @@ class GameEngine {
     this.actionFeed = []; // recent cross-board interaction banners
 
     if (this.builderSide === 'tetris') this._spawnNextPiece();
-    else this._generateTypingWords();
+    else if (this.builderSide === 'typing') this._generateTypingWords();
 
     if (this.attackerSide === 'breakout') {
       this._spawnMainBall(false, -0.25);
@@ -1980,7 +2072,17 @@ class GameEngine {
         : (this.attackerSide === 'anipang'
           ? '⚔ 전투 개시! 테트리스 15줄 돌파 vs 애니팡 0개 격파'
           : '⚔ 전투 개시! 테트리스 15줄 돌파 vs 벽돌깨기 0개 파괴'));
-    this._pushFeed(startBanner, '#facc15');
+    this._pushFeed(this._getStartBanner(startBanner), '#facc15');
+  }
+
+  // 하위 클래스(예: 타워디펜스)가 시작 배너를 바꿀 수 있는 훅
+  _getStartBanner(defaultBanner) {
+    return defaultBanner;
+  }
+
+  // 애니팡 피버 충전 배율 (타워디펜스전은 하위 클래스에서 낮춤)
+  _getAnipangFeverScale() {
+    return 1.0;
   }
 
   _pushFeed(text, color = '#e2e8f0') {
@@ -3087,7 +3189,11 @@ class GameEngine {
       this._spawnPopup(COLS / 2, stats.height + 0.8, '전선 돌파!', '#38bdf8', 'pit', 1.1);
     }
 
-    // Update FX
+    this._stepFx(dt);
+  }
+
+  // 파티클·팝업·번개·충격파 등 시각 효과 갱신 (모든 대결 모드 공용)
+  _stepFx(dt) {
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
       pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
@@ -3495,7 +3601,7 @@ class GameEngine {
 
   // bonusDur > 0: ballSlow 디버프 종료와 상관없이 지정 시간 동안 유지되는 독립 빙결
   _freezeAnipangTiles(count, bonusDur = 0) {
-    if (this.matchup !== 'anipang' || this.anipangGrid.length === 0) return;
+    if (this.attackerSide !== 'anipang' || this.anipangGrid.length === 0) return;
     const { rows, cols } = ANIPANG_BOARD;
     let frozenNow = 0;
     const candidates = [];
@@ -3528,7 +3634,7 @@ class GameEngine {
   }
 
   selectOrSwapAnipang(c, r) {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     const { rows, cols } = ANIPANG_BOARD;
     if (r < 0 || r >= rows || c < 0 || c >= cols) return false;
     this.anipangCursor = { r, c };
@@ -3569,7 +3675,7 @@ class GameEngine {
   }
 
   moveAnipangCursor(dc, dr) {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     const { rows, cols } = ANIPANG_BOARD;
     if (this.anipangSelected) {
       const { r, c } = this.anipangSelected;
@@ -3587,12 +3693,12 @@ class GameEngine {
   }
 
   pressAnipangAction() {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     return this.selectOrSwapAnipang(this.anipangCursor.c, this.anipangCursor.r);
   }
 
   activateAnipangSpecial(r, c) {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     if (this.anipangSwapCd > 0 || this.anipangResolveTimer > 0) return false;
     const tile = this.anipangGrid[r]?.[c];
     if (!tile || !tile.special || tile.frozen > 0) return false;
@@ -3606,7 +3712,7 @@ class GameEngine {
   }
 
   tryAnipangSwap(r1, c1, r2, c2) {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     const { rows, cols } = ANIPANG_BOARD;
     if (r1 < 0 || r1 >= rows || c1 < 0 || c1 >= cols || r2 < 0 || r2 >= rows || c2 < 0 || c2 >= cols) return false;
     if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return false;
@@ -3844,19 +3950,14 @@ class GameEngine {
     }
 
     // Launch Animal Star Projectiles upward into Tetris Complete Bricks!
+    // (타워디펜스 모드는 _emitAnipangAttack을 재정의해 별탄 대신 소환 건물을 만듭니다)
     const shrinkCut = this.effects.shrink > 0 ? 1 : 0;
     const comboBonus = Math.min(3, Math.max(0, this.anipangCombo - 1));
     const baseStars = Math.max(3, Math.min(15, Math.ceil(clearedList.length * 1.45) - shrinkCut)) + comboBonus * 2;
-
-    for (let i = 0; i < baseStars; i++) {
-      const src = clearedList[i % clearedList.length];
-      const pos = this.anipangCellToBoard(src.c, src.r);
-      const aInfo = ANIPANG_ANIMALS[src.tile.animal % ANIPANG_ANIMALS.length];
-      this._launchAnipangStar(pos.x, pos.y, aInfo.color, 1, i * 0.03);
-    }
+    const attackLabel = this._emitAnipangAttack(clearedList, baseStars, comboBonus, isSpecialBurst);
 
     // Charge Fever gauge!
-    const feverGain = clearedList.length * 3.0 + comboBonus * 3.0 + (isSpecialBurst ? 5 : 0);
+    const feverGain = (clearedList.length * 3.0 + comboBonus * 3.0 + (isSpecialBurst ? 5 : 0)) * this._getAnipangFeverScale();
     const prevReady = this.anipangFever >= 100;
     this.anipangFever = Math.min(100, this.anipangFever + feverGain);
     if (!prevReady && this.anipangFever >= 100) {
@@ -3868,8 +3969,8 @@ class GameEngine {
     if (this.anipangCombo >= 2) {
       this._spawnPopup(popPos.x, popPos.y - 0.6, `${this.anipangCombo} COMBO! 🐾`, '#ff7aa2', 'pit', 1.05 + Math.min(0.35, this.anipangCombo * 0.08));
     } else if (isSpecialBurst) {
-      this._spawnPopup(popPos.x, popPos.y - 0.6, `💥 스페셜 팡! (+${baseStars}타)`, '#facc15', 'pit', 1.18);
-      this._pushFeed(`🐾 애니팡 특수 팡 발동! 별 ${baseStars}발 발사`, '#f472b6');
+      this._spawnPopup(popPos.x, popPos.y - 0.6, `💥 스페셜 팡! (${attackLabel})`, '#facc15', 'pit', 1.18);
+      this._pushFeed(`🐾 애니팡 특수 팡 발동! ${attackLabel}`, '#f472b6');
     }
 
     this.onEvent({ type: 'anipang_pop', combo: this.anipangCombo, count: clearedList.length });
@@ -3897,6 +3998,17 @@ class GameEngine {
     }
 
     this.anipangResolveTimer = 0.26;
+  }
+
+  // 매치 결과로 상대에게 가하는 공격 (기본: 벽돌을 향한 별탄 발사). 팝업용 짧은 설명을 반환합니다.
+  _emitAnipangAttack(clearedList, baseStars) {
+    for (let i = 0; i < baseStars; i++) {
+      const src = clearedList[i % clearedList.length];
+      const pos = this.anipangCellToBoard(src.c, src.r);
+      const aInfo = ANIPANG_ANIMALS[src.tile.animal % ANIPANG_ANIMALS.length];
+      this._launchAnipangStar(pos.x, pos.y, aInfo.color, 1, i * 0.03);
+    }
+    return `별 ${baseStars}발`;
   }
 
   _launchAnipangStar(x, y, color, dmg = 1, delay = 0) {
@@ -3928,7 +4040,7 @@ class GameEngine {
   }
 
   triggerAnipangFever() {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     if (this.anipangFever < 100) return false;
     this.anipangFever = 0;
     this.anipangFeversUsed++;
@@ -3960,7 +4072,7 @@ class GameEngine {
   }
 
   findAnipangMoves() {
-    if (this.matchup !== 'anipang' || this.anipangGrid.length === 0) return [];
+    if (this.attackerSide !== 'anipang' || this.anipangGrid.length === 0) return [];
     const { rows, cols } = ANIPANG_BOARD;
     const moves = [];
 
@@ -4283,6 +4395,897 @@ class GameEngine {
 }
 
 
+  // ===== src/td.js =====
+// 애니팡 vs 타워디펜스 대결 엔진
+// - 애니팡 진영: 동물 3매치 → 해당 동물의 "소환 건물" 생성 → 건물이 주기적으로 몬스터를 보내 타워디펜스 기지를 공격
+// - 타워디펜스 진영: 시간 · 몬스터 처치로 골드를 모아 타워 건설 → 몬스터 처치로 방어 게이지 충전
+// - 공통: 같은 종류·같은 레벨 건물(타워) 3개 이상을 가로/세로 일렬로 놓으면 +1 레벨 건물 하나로 합체
+// 승리 조건:
+// - 애니팡: 타워디펜스 기지 HP를 0으로 만들기
+// - 타워디펜스: 방어 게이지(시간 + 처치)를 100%까지 채우기
+
+// ==================== 공통 레벨 · 합체 규칙 ====================
+const TD_MAX_LEVEL = 4;
+// 레벨별 위력 배율 (몬스터 체력 · 타워 공격력 공용). 3개 합체 시 총 위력이 약간 늘어나도록 설계
+const TD_LEVEL_POWER = [1, 2.6, 6.4, 15];
+
+// grid[r][c]에서 (r, c)를 지나는 가로/세로 연속 run(같은 종류·같은 레벨, 3개 이상)을 모두 찾습니다.
+function findMergeRun(grid, r, c, sameFn) {
+  const origin = grid[r]?.[c];
+  if (!origin || origin.lv >= TD_MAX_LEVEL) return [];
+  const rows = grid.length;
+  const cols = grid[0].length;
+  const cells = new Map();
+  const scan = (dr, dc) => {
+    const line = [[r, c]];
+    for (const sign of [-1, 1]) {
+      let nr = r + dr * sign, nc = c + dc * sign;
+      while (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] && sameFn(origin, grid[nr][nc])) {
+        line.push([nr, nc]);
+        nr += dr * sign;
+        nc += dc * sign;
+      }
+    }
+    if (line.length >= 3) for (const [lr, lc] of line) cells.set(`${lr},${lc}`, [lr, lc]);
+  };
+  scan(0, 1);
+  scan(1, 0);
+  return [...cells.values()];
+}
+
+// ==================== 타워디펜스 전장 ====================
+const TD_FIELD_ROWS = 19;      // 0..18행: 전장 (19행 아래는 타워 선택 팔레트)
+const TD_PALETTE_Y = 19.15;    // 팔레트 상단 y
+const TD_PALETTE_H = 2.7;
+
+// 몬스터 이동 경로 (셀 중심 좌표). 상단 포털 → 지그재그 → 좌하단 기지
+const TD_PATH = [
+  { x: 1.5, y: -0.8 },
+  { x: 1.5, y: 2.5 },
+  { x: 8.5, y: 2.5 },
+  { x: 8.5, y: 6.5 },
+  { x: 1.5, y: 6.5 },
+  { x: 1.5, y: 10.5 },
+  { x: 8.5, y: 10.5 },
+  { x: 8.5, y: 14.5 },
+  { x: 4.5, y: 14.5 },
+  { x: 4.5, y: 17.4 },
+];
+const TD_BASE = { x: 4.5, y: 17.6, c0: 3, c1: 5, r0: 17, r1: 18 };
+
+const TD_SEG_LENS = [];
+let tdPathLen = 0;
+for (let i = 1; i < TD_PATH.length; i++) {
+  const len = Math.hypot(TD_PATH[i].x - TD_PATH[i - 1].x, TD_PATH[i].y - TD_PATH[i - 1].y);
+  TD_SEG_LENS.push(len);
+  tdPathLen += len;
+}
+const TD_PATH_LEN = tdPathLen;
+
+function tdPathPoint(dist) {
+  let d = Math.max(0, dist);
+  for (let i = 0; i < TD_SEG_LENS.length; i++) {
+    if (d <= TD_SEG_LENS[i] || i === TD_SEG_LENS.length - 1) {
+      const t = Math.min(1, d / TD_SEG_LENS[i]);
+      const a = TD_PATH[i], b = TD_PATH[i + 1];
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, dir: Math.atan2(b.y - a.y, b.x - a.x) };
+    }
+    d -= TD_SEG_LENS[i];
+  }
+  const last = TD_PATH[TD_PATH.length - 1];
+  return { x: last.x, y: last.y, dir: Math.PI / 2 };
+}
+
+// 경로 · 기지가 지나는 셀은 건설 불가
+const tdBlocked = new Set();
+for (let i = 1; i < TD_PATH.length; i++) {
+  const a = TD_PATH[i - 1], b = TD_PATH[i];
+  const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 4);
+  for (let s = 0; s <= steps; s++) {
+    const x = a.x + ((b.x - a.x) * s) / steps;
+    const y = a.y + ((b.y - a.y) * s) / steps;
+    const r = Math.floor(y), c = Math.floor(x);
+    if (r >= 0) tdBlocked.add(`${r},${c}`);
+  }
+}
+for (let r = TD_BASE.r0; r <= TD_BASE.r1; r++) {
+  for (let c = TD_BASE.c0; c <= TD_BASE.c1; c++) tdBlocked.add(`${r},${c}`);
+}
+function isTdBuildable(c, r) {
+  return r >= 0 && r < TD_FIELD_ROWS && c >= 0 && c < COLS && !tdBlocked.has(`${r},${c}`);
+}
+function isTdPathCell(c, r) {
+  return tdBlocked.has(`${r},${c}`);
+}
+
+// 경로 위 샘플 점 (봇의 사거리 커버리지 계산용)
+const TD_PATH_SAMPLES = [];
+for (let d = 0; d < TD_PATH_LEN; d += 0.5) TD_PATH_SAMPLES.push(tdPathPoint(d));
+
+const TD_TOWER_TYPES = ['archer', 'cannon', 'frost', 'tesla'];
+const TD_TOWER_INFO = {
+  archer: { name: '궁수탑', icon: '🏹', color: '#22c55e', cost: 25, range: 2.6, dmg: 2.0, cd: 0.55, speed: 13, desc: '빠른 단일 공격' },
+  cannon: { name: '대포탑', icon: '💣', color: '#f97316', cost: 40, range: 2.3, dmg: 3.2, cd: 1.35, speed: 8, splash: 1.0, desc: '범위 폭발' },
+  frost: { name: '얼음탑', icon: '❄️', color: '#38bdf8', cost: 35, range: 2.3, dmg: 1.0, cd: 0.9, speed: 10, slow: 0.5, slowDur: 1.6, desc: '이동 둔화' },
+  tesla: { name: '번개탑', icon: '⚡', color: '#a78bfa', cost: 55, range: 2.5, dmg: 2.3, cd: 1.15, chain: 3, desc: '연쇄 번개' },
+};
+
+function tdTowerStats(type, lv) {
+  const info = TD_TOWER_INFO[type];
+  const p = TD_LEVEL_POWER[lv - 1];
+  return {
+    range: info.range + 0.32 * (lv - 1),
+    dmg: info.dmg * p,
+    cd: info.cd * Math.pow(0.9, lv - 1),
+    speed: info.speed,
+    splash: info.splash ? info.splash + 0.15 * (lv - 1) : 0,
+    slow: info.slow ? Math.max(0.25, info.slow - 0.07 * (lv - 1)) : 0,
+    slowDur: info.slowDur ? info.slowDur + 0.3 * (lv - 1) : 0,
+    chain: info.chain ? info.chain + (lv - 1) : 0,
+  };
+}
+
+// 애니팡 동물 인덱스(ANIPANG_ANIMALS 순서)별 몬스터
+const TD_MONSTER_INFO = [
+  { name: '토끼 러너', short: '빠름', hp: 5, speed: 2.5, dmg: 1, bounty: 4, interval: 8.0, count: 1 },
+  { name: '병아리 떼', short: '2마리씩', hp: 3, speed: 2.1, dmg: 1, bounty: 3, interval: 10.0, count: 2 },
+  { name: '곰돌이 탱커', short: '고체력', hp: 16, speed: 1.2, dmg: 2, bounty: 9, interval: 14.0, count: 1 },
+  { name: '개구리 점퍼', short: '둔화 면역', hp: 7, speed: 1.9, dmg: 1, bounty: 5, interval: 10.0, count: 1, slowImmune: true },
+  { name: '고양이 닌자', short: '25% 회피', hp: 7, speed: 2.0, dmg: 1, bounty: 5, interval: 9.0, count: 1, evade: 0.25 },
+];
+
+// 애니팡 소환 건물 슬롯 (5열 × 3행)
+const SUMMON_COLS = 5;
+const SUMMON_ROWS = 3;
+const SUMMON_GRID = { x: 0.25, y: 4.35, w: 9.5, h: 9.6 };
+
+const TD_RULES = {
+  baseHp: 25,
+  startGold: 100,
+  goldPerSec: 3.0,
+  gaugePerSec: 0.22,
+  gaugePerKill: 0.38,    // × 몬스터 레벨
+  meteorPerSec: 0.55,
+  meteorPerKill: 3.0,    // × 몬스터 레벨
+  meteorDmg: 9,
+  maxMonsters: 70,
+  feverScale: 0.35,
+  rowUnlockSec: 40,      // 소환 슬롯 2·3번째 줄이 열리는 간격(초)
+  rushMax: 8,            // 피버 러시 1회 최대 출격 건물 수      // 매치로 얻는 애니팡 피버 배율
+  leakFever: 3,          // 몬스터 돌파 시 애니팡 피버 (× 레벨)
+  overflowFever: 3,      // 슬롯이 가득 차고 같은 동물 건물도 없을 때 얻는 피버
+  chargePerLevel: 3,     // 슬롯이 가득 찼을 때 쌓는 강화 포인트 기준치 (Lv1→2: 3, Lv2→3: 6, Lv3→4: 12)
+};
+
+const sameTower = (a, b) => a.type === b.type && a.lv === b.lv;
+const sameBuilding = (a, b) => a.animal === b.animal && a.lv === b.lv;
+
+class TowerDefenseEngine extends GameEngine {
+  get builderSide() { return 'towerdefense'; }
+  get attackerSide() { return 'anipang'; }
+
+  _getStartBanner() {
+    return '⚔ 전투 개시! 애니팡 기지 함락 vs 타워디펜스 방어 100%';
+  }
+
+  _getAnipangFeverScale() {
+    return TD_RULES.feverScale;
+  }
+
+  reset() {
+    super.reset();
+    // 이 모드에는 Complete 벽돌 전선이 없습니다
+    this.pitGrid = this.pitGrid.map((row) => row.map(() => null));
+
+    this.summonGrid = Array.from({ length: SUMMON_ROWS }, () => Array(SUMMON_COLS).fill(null));
+    this.summonSelected = null; // { r, c }
+    this.buildingsMade = 0;
+    this.buildingMerges = 0;
+    this.monstersSpawned = 0;
+    this.feverRush = 0;
+
+    this.td = {
+      gold: TD_RULES.startGold,
+      baseHp: TD_RULES.baseHp,
+      baseMaxHp: TD_RULES.baseHp,
+      gauge: 0,
+      meteor: 0,
+      towers: Array.from({ length: TD_FIELD_ROWS }, () => Array(COLS).fill(null)),
+      monsters: [],
+      projectiles: [],
+      arcs: [],
+      selectedType: 'archer',
+      cursor: { r: 9, c: 4 },
+      hover: null,
+      kills: 0,
+      leaks: 0,
+      towersBuilt: 0,
+      towerMerges: 0,
+      meteorsUsed: 0,
+      baseFlash: 0,
+      meteorFlash: 0,
+      monsterSeq: 1,
+      dmgScale: 1.0, // 봇 난이도 보정 (사람이 조작하면 1.0)
+    };
+  }
+
+  // getCompleteStats()는 공용 HUD에서 호출되므로 벽돌 대신 몬스터 수를 돌려줍니다
+  getCompleteStats() {
+    return { count: this.td ? this.td.monsters.length : 0, totalHp: 0, height: 0, maxRow: -1 };
+  }
+
+  // 시간이 지나면 소환 슬롯이 한 줄씩 열립니다 (0초: 1줄, 40초: 2줄, 80초: 3줄)
+  getUnlockedSummonRows() {
+    return Math.min(SUMMON_ROWS, 1 + Math.floor(this.time / TD_RULES.rowUnlockSec));
+  }
+
+  countBuildings() {
+    let n = 0;
+    for (const row of this.summonGrid) for (const b of row) if (b) n++;
+    return n;
+  }
+
+  // ==================== 애니팡 → 소환 건물 ====================
+  _emitAnipangAttack(clearedList, baseStars, comboBonus = 0, isSpecialBurst = false) {
+    const counts = new Array(ANIPANG_ANIMALS.length).fill(0);
+    for (const item of clearedList) counts[item.tile.animal % ANIPANG_ANIMALS.length]++;
+    let animal = 0;
+    for (let a = 1; a < counts.length; a++) if (counts[a] > counts[animal]) animal = a;
+    const n = clearedList.length;
+    let lv = n >= 9 ? 3 : (n >= 5 ? 2 : 1);
+    if (isSpecialBurst && lv < 2) lv = 2;
+    if (comboBonus >= 3 && lv < TD_MAX_LEVEL) lv++;
+    const placed = this._placeBuilding(animal, lv);
+    const info = TD_MONSTER_INFO[animal];
+    return placed
+      ? `${ANIPANG_ANIMALS[animal].icon} Lv.${placed.lv} 소환 건물`
+      : `${ANIPANG_ANIMALS[animal].icon} 슬롯 가득 · 건물 강화`;
+  }
+
+  // 같은 동물·같은 레벨 건물과 일렬이 되는 빈 칸을 우선으로 골라 배치합니다. 슬롯이 꽉 차면 즉시 몬스터를 출격시킵니다.
+  _placeBuilding(animal, lv) {
+    let best = null, bestScore = -Infinity;
+    const openRows = this.getUnlockedSummonRows();
+    for (let r = 0; r < openRows; r++) {
+      for (let c = 0; c < SUMMON_COLS; c++) {
+        if (this.summonGrid[r][c]) continue;
+        this.summonGrid[r][c] = { animal, lv };
+        const run = findMergeRun(this.summonGrid, r, c, sameBuilding);
+        this.summonGrid[r][c] = null;
+        let score = run.length >= 3 ? 100 + run.length : 0;
+        for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          const nb = this.summonGrid[r + dr]?.[c + dc];
+          if (nb && sameBuilding(nb, { animal, lv })) score += 6;
+        }
+        score -= r * 0.3 + c * 0.05;
+        if (score > bestScore) { bestScore = score; best = { r, c }; }
+      }
+    }
+    if (!best) return this._chargeExistingBuilding(animal, lv);
+    const info = TD_MONSTER_INFO[animal];
+    this.summonGrid[best.r][best.c] = {
+      animal,
+      lv,
+      timer: 0.6 + Math.random() * 0.6,
+      interval: info.interval * Math.pow(0.88, lv - 1),
+      flash: 1.0,
+      seed: Math.random(),
+    };
+    this.buildingsMade++;
+    const pos = this.summonSlotCenter(best.r, best.c);
+    this._spawnParticles(pos.x, pos.y, ANIPANG_ANIMALS[animal].color, 8, 'pit');
+    this.onEvent({ type: 'building_build' });
+    this._resolveBuildingMerges(best.r, best.c);
+    return this.summonGrid[best.r][best.c] || { lv };
+  }
+
+  // 슬롯이 가득 차면 같은 동물 건물(가장 낮은 레벨)에 강화 포인트를 쌓습니다. 포인트가 차면 Lv+1
+  _chargeExistingBuilding(animal, lv) {
+    let target = null, tr = -1, tc = -1;
+    for (let r = 0; r < SUMMON_ROWS; r++) {
+      for (let c = 0; c < SUMMON_COLS; c++) {
+        const b = this.summonGrid[r][c];
+        if (!b || b.animal !== animal || b.lv >= TD_MAX_LEVEL) continue;
+        if (!target || b.lv < target.lv) { target = b; tr = r; tc = c; }
+      }
+    }
+    if (!target) {
+      this.anipangFever = Math.min(100, this.anipangFever + TD_RULES.overflowFever);
+      this._spawnPopup(COLS / 2, 8.5, '슬롯 가득! 건물을 합체해 자리를 만드세요', '#f472b6', 'pit', 0.88);
+      return null;
+    }
+    target.charge = (target.charge || 0) + lv;
+    const pos = this.summonSlotCenter(tr, tc);
+    target.flash = 0.8;
+    const need = this.getBuildingChargeNeed(target);
+    if (target.charge >= need) {
+      target.charge = 0;
+      target.lv++;
+      target.interval = TD_MONSTER_INFO[animal].interval * Math.pow(0.88, target.lv - 1);
+      this.buildingMerges++;
+      this.shockwaves.push({ x: pos.x, y: pos.y, r: 0.3, maxR: 2.6, alpha: 1, color: '#facc15', view: 'pit' });
+      this._spawnPopup(pos.x, pos.y - 1.0, `⬆ 강화 완료! Lv.${target.lv}`, '#facc15', 'pit', 1.05);
+      this.onEvent({ type: 'building_merge', lv: target.lv });
+      this._resolveBuildingMerges(tr, tc);
+    } else {
+      this._spawnPopup(pos.x, pos.y - 1.0, `강화 ${target.charge}/${need}`, '#f9a8d4', 'pit', 0.8);
+    }
+    return target;
+  }
+
+  getBuildingChargeNeed(b) {
+    return TD_RULES.chargePerLevel * Math.pow(2, b.lv - 1);
+  }
+
+  _resolveBuildingMerges(r, c) {
+    for (let guard = 0; guard < TD_MAX_LEVEL; guard++) {
+      const run = findMergeRun(this.summonGrid, r, c, sameBuilding);
+      if (run.length < 3) return;
+      const origin = this.summonGrid[r][c];
+      for (const [mr, mc] of run) {
+        const p = this.summonSlotCenter(mr, mc);
+        this._spawnParticles(p.x, p.y, '#facc15', 6, 'pit');
+        this.summonGrid[mr][mc] = null;
+      }
+      const lv = Math.min(TD_MAX_LEVEL, origin.lv + 1);
+      const info = TD_MONSTER_INFO[origin.animal];
+      this.summonGrid[r][c] = {
+        animal: origin.animal,
+        lv,
+        timer: 0.4,
+        interval: info.interval * Math.pow(0.88, lv - 1),
+        flash: 1.2,
+        seed: Math.random(),
+      };
+      this.buildingMerges++;
+      const pos = this.summonSlotCenter(r, c);
+      this.shockwaves.push({ x: pos.x, y: pos.y, r: 0.3, maxR: 3.2, alpha: 1, color: '#facc15', view: 'pit' });
+      this._spawnPopup(pos.x, pos.y - 1.0, `✨ ${run.length}개 합체! Lv.${lv}`, '#facc15', 'pit', 1.12);
+      this._pushFeed(`🐾 애니팡 ${ANIPANG_ANIMALS[origin.animal].icon} 소환 건물 합체 → Lv.${lv}`, '#f472b6');
+      this.onEvent({ type: 'building_merge', lv });
+    }
+  }
+
+  summonSlotCenter(r, c) {
+    const sw = SUMMON_GRID.w / SUMMON_COLS;
+    const sh = SUMMON_GRID.h / SUMMON_ROWS;
+    return { x: SUMMON_GRID.x + (c + 0.5) * sw, y: SUMMON_GRID.y + (r + 0.5) * sh };
+  }
+
+  boardToSummonSlot(bx, by) {
+    const { x, y, w, h } = SUMMON_GRID;
+    if (bx < x || bx >= x + w || by < y || by >= y + h) return null;
+    return {
+      r: Math.min(SUMMON_ROWS - 1, Math.floor(((by - y) / h) * SUMMON_ROWS)),
+      c: Math.min(SUMMON_COLS - 1, Math.floor(((bx - x) / w) * SUMMON_COLS)),
+    };
+  }
+
+  // 소환 건물 직접 옮기기: 하나를 고른 뒤 다른 칸을 누르면 자리를 바꿉니다 (합체 유도용)
+  clickSummonSlot(r, c) {
+    if (this.status !== 'playing') return false;
+    if (r < 0 || r >= this.getUnlockedSummonRows() || c < 0 || c >= SUMMON_COLS) return false;
+    const sel = this.summonSelected;
+    if (!sel) {
+      if (!this.summonGrid[r][c]) return false;
+      this.summonSelected = { r, c };
+      this.onEvent({ type: 'anipang_select' });
+      return true;
+    }
+    this.summonSelected = null;
+    if (sel.r === r && sel.c === c) return false;
+    const a = this.summonGrid[sel.r][sel.c];
+    this.summonGrid[sel.r][sel.c] = this.summonGrid[r][c];
+    this.summonGrid[r][c] = a;
+    this.onEvent({ type: 'building_move' });
+    if (this.summonGrid[r][c]) this._resolveBuildingMerges(r, c);
+    if (this.summonGrid[sel.r][sel.c]) this._resolveBuildingMerges(sel.r, sel.c);
+    return true;
+  }
+
+  triggerAnipangFever() {
+    if (this.status !== 'playing') return false;
+    if (this.anipangFever < 100) return false;
+    this.anipangFever = 0;
+    this.anipangFeversUsed++;
+    this.anipangFlash = 1.0;
+    this.shakePit = 0.6;
+    for (const row of this.anipangGrid) for (const t of row) if (t && t.frozen > 0) t.frozen = 0;
+
+    // 피버 러시: 레벨 높은 소환 건물부터 최대 8곳이 즉시 출격 + 필드 몬스터 6초간 가속·보호막
+    const buildings = [];
+    for (const row of this.summonGrid) for (const b of row) if (b) buildings.push(b);
+    buildings.sort((a, b) => b.lv - a.lv);
+    let spawned = 0;
+    for (const b of buildings.slice(0, TD_RULES.rushMax)) {
+      this._spawnMonster(b.animal, b.lv, spawned * 0.15);
+      b.timer = b.interval;
+      b.flash = 1.0;
+      spawned++;
+    }
+    if (spawned === 0) {
+      for (let i = 0; i < 4; i++) this._spawnMonster(Math.floor(Math.random() * ANIPANG_ANIMALS.length), 1, i * 0.25);
+      spawned = 4;
+    }
+    this.feverRush = 6.0;
+    for (const m of this.td.monsters) m.shield = Math.max(m.shield, m.maxHp * 0.3);
+    this._spawnPopup(COLS / 2, 9.5, `🌟 피버 러시! ${spawned}마리 출격`, '#facc15', 'pit', 1.3);
+    this._pushFeed(`🐾 애니팡 🌟 피버 러시! 몬스터 ${spawned}마리 총공격`, '#f472b6');
+    this.onEvent({ type: 'anipang_fever' });
+    return true;
+  }
+
+  _spawnMonster(animal, lv, delay = 0) {
+    if (this.td.monsters.length >= TD_RULES.maxMonsters) return;
+    const info = TD_MONSTER_INFO[animal];
+    const hpScale = TD_LEVEL_POWER[lv - 1] * (1 + Math.max(0, this.time - 90) / 160);
+    for (let i = 0; i < info.count; i++) {
+      const hp = info.hp * hpScale;
+      this.td.monsters.push({
+        id: this.td.monsterSeq++,
+        animal,
+        lv,
+        hp,
+        maxHp: hp,
+        shield: 0,
+        speed: info.speed * (1 + 0.05 * (lv - 1)),
+        dist: -(delay + i * 0.45) * info.speed,
+        slowTimer: 0,
+        slowFactor: 1,
+        hitFlash: 0,
+        x: 1.5,
+        y: -0.8,
+        bob: Math.random() * Math.PI * 2,
+      });
+      this.monstersSpawned++;
+    }
+  }
+
+  // ==================== 타워디펜스 조작 ====================
+  selectTowerType(type) {
+    if (!TD_TOWER_INFO[type]) return false;
+    this.td.selectedType = type;
+    this.onEvent({ type: 'tower_select' });
+    return true;
+  }
+
+  cycleTowerType(dir) {
+    const idx = TD_TOWER_TYPES.indexOf(this.td.selectedType);
+    const next = TD_TOWER_TYPES[(idx + dir + TD_TOWER_TYPES.length) % TD_TOWER_TYPES.length];
+    return this.selectTowerType(next);
+  }
+
+  moveTdCursor(dc, dr) {
+    const cur = this.td.cursor;
+    cur.c = Math.max(0, Math.min(COLS - 1, cur.c + dc));
+    cur.r = Math.max(0, Math.min(TD_FIELD_ROWS - 1, cur.r + dr));
+    return true;
+  }
+
+  tdActionAtCursor() {
+    return this.tryBuildTower(this.td.cursor.c, this.td.cursor.r);
+  }
+
+  // 같은 종류·레벨 타워와 일렬이 되어 합체가 일어나는지 미리 보기
+  previewTowerMerge(c, r, type = this.td.selectedType) {
+    if (!isTdBuildable(c, r) || this.td.towers[r][c]) return 0;
+    this.td.towers[r][c] = { type, lv: 1 };
+    const run = findMergeRun(this.td.towers, r, c, sameTower);
+    this.td.towers[r][c] = null;
+    return run.length;
+  }
+
+  tryBuildTower(c, r, type = this.td.selectedType) {
+    if (this.status !== 'playing') return false;
+    const td = this.td;
+    const info = TD_TOWER_INFO[type];
+    if (!info) return false;
+    if (!isTdBuildable(c, r)) {
+      this._spawnPopup(c + 0.5, r + 0.2, '길 위에는 못 지어요', '#f87171', 'td', 0.8);
+      this.onEvent({ type: 'anipang_invalid' });
+      return false;
+    }
+    if (td.towers[r][c]) {
+      const t = td.towers[r][c];
+      const tInfo = TD_TOWER_INFO[t.type];
+      this._spawnPopup(c + 0.5, r + 0.2, `${tInfo.icon} ${tInfo.name} Lv.${t.lv} · 처치 ${t.kills}`, tInfo.color, 'td', 0.8);
+      return false;
+    }
+    if (td.gold < info.cost) {
+      this._spawnPopup(c + 0.5, r + 0.2, `골드 부족 (${info.cost})`, '#facc15', 'td', 0.8);
+      this.onEvent({ type: 'anipang_invalid' });
+      return false;
+    }
+    td.gold -= info.cost;
+    td.towers[r][c] = { type, lv: 1, cd: 0.2, kills: 0, flash: 1.0, aim: -Math.PI / 2 };
+    td.towersBuilt++;
+    this._spawnParticles(c + 0.5, r + 0.5, info.color, 8, 'td');
+    this.onEvent({ type: 'tower_build' });
+    this._resolveTowerMerges(r, c);
+    return true;
+  }
+
+  _resolveTowerMerges(r, c) {
+    const td = this.td;
+    for (let guard = 0; guard < TD_MAX_LEVEL; guard++) {
+      const run = findMergeRun(td.towers, r, c, sameTower);
+      if (run.length < 3) return;
+      const origin = td.towers[r][c];
+      let kills = 0;
+      for (const [mr, mc] of run) {
+        kills += td.towers[mr][mc].kills;
+        this._spawnParticles(mc + 0.5, mr + 0.5, '#facc15', 6, 'td');
+        td.towers[mr][mc] = null;
+      }
+      const lv = Math.min(TD_MAX_LEVEL, origin.lv + 1);
+      td.towers[r][c] = { type: origin.type, lv, cd: 0.3, kills, flash: 1.3, aim: origin.aim };
+      td.towerMerges++;
+      const info = TD_TOWER_INFO[origin.type];
+      this.shockwaves.push({ x: c + 0.5, y: r + 0.5, r: 0.3, maxR: 3.0, alpha: 1, color: '#facc15', view: 'td' });
+      this._spawnPopup(c + 0.5, r - 0.4, `✨ ${run.length}개 합체! ${info.icon} Lv.${lv}`, '#facc15', 'td', 1.1);
+      this._pushFeed(`🏰 타워디펜스 ${info.icon} ${info.name} 합체 → Lv.${lv}`, '#38bdf8');
+      this.onEvent({ type: 'tower_merge', lv });
+      // Lv.3 이상 타워 완성 시 애니팡 보드에 서리 공격 (상호작용)
+      if (lv >= 3) {
+        this._freezeAnipangTiles(lv === 3 ? 2 : 4, 4.0);
+        this._spawnPopup(COLS / 2, 14.0, `❄ 타워 Lv.${lv} 완성! 블록 빙결`, '#93c5fd', 'pit', 1.0);
+      }
+    }
+  }
+
+  triggerMeteor() {
+    if (this.status !== 'playing') return false;
+    const td = this.td;
+    if (td.meteor < 100) return false;
+    td.meteor = 0;
+    td.meteorsUsed++;
+    td.meteorFlash = 1.0;
+    this.shakePit = Math.max(this.shakePit, 0.5);
+    this.shakeTetris = Math.max(this.shakeTetris, 0.5);
+    const dmg = TD_RULES.meteorDmg * (1 + Math.max(0, this.time - 60) / 90);
+    let hits = 0;
+    for (const m of [...td.monsters]) {
+      if (m.dist < 0) continue;
+      this._damageMonster(m, dmg, '#fb923c', null);
+      m.slowTimer = Math.max(m.slowTimer, 2.0);
+      m.slowFactor = Math.min(m.slowFactor, 0.5);
+      hits++;
+    }
+    this.shockwaves.push({ x: COLS / 2, y: 9, r: 0.5, maxR: 13, alpha: 1, color: '#fb923c', view: 'td' });
+    this._freezeAnipangTiles(5, 4.5);
+    this._spawnPopup(COLS / 2, 8, `☄️ 메테오 스톰! (${hits}마리 강타)`, '#fb923c', 'td', 1.35);
+    this._spawnPopup(COLS / 2, 13.5, '☄️ 메테오 여파! 블록 빙결', '#93c5fd', 'pit', 1.1);
+    this._pushFeed(`🏰 타워디펜스 ☄️ 메테오 스톰! ${hits}마리 강타 + 블록 빙결`, '#fb923c');
+    this.onEvent({ type: 'bomb_blast', destroyed: hits });
+    return true;
+  }
+
+  boardToTdPalette(bx, by) {
+    if (by < TD_PALETTE_Y || by > TD_PALETTE_Y + TD_PALETTE_H) return null;
+    const idx = Math.floor((bx - 0.15) / 2.0);
+    if (idx >= 0 && idx < TD_TOWER_TYPES.length) return TD_TOWER_TYPES[idx];
+    if (bx >= 8.15) return 'meteor';
+    return null;
+  }
+
+  // 마우스/터치 좌표로 들어온 타워디펜스 입력 처리
+  tdPointerDown(bx, by) {
+    const pal = this.boardToTdPalette(bx, by);
+    if (pal === 'meteor') return this.triggerMeteor();
+    if (pal) return this.selectTowerType(pal);
+    const c = Math.floor(bx), r = Math.floor(by);
+    if (r < 0 || r >= TD_FIELD_ROWS) return false;
+    this.td.cursor = { r, c: Math.max(0, Math.min(COLS - 1, c)) };
+    return this.tryBuildTower(c, r);
+  }
+
+  tdPointerMove(bx, by) {
+    const c = Math.floor(bx), r = Math.floor(by);
+    this.td.hover = r >= 0 && r < TD_FIELD_ROWS && c >= 0 && c < COLS ? { r, c } : null;
+  }
+
+  // ==================== 메인 업데이트 ====================
+  step(dt) {
+    if (this.status !== 'playing') return;
+    this.time += dt;
+    const speedMult = this.getSpeedMultiplier();
+    this.suddenDeathLevel = this.time >= 75 ? Math.min(3, Math.floor((this.time - 75) / 30) + 1) : 0;
+    for (const k of Object.keys(this.effects)) {
+      if (k !== 'shieldSaves' && this.effects[k] > 0) this.effects[k] = Math.max(0, this.effects[k] - dt);
+    }
+    this.shakeTetris = Math.max(0, this.shakeTetris - dt * 2.2);
+    this.shakePit = Math.max(0, this.shakePit - dt * 2.2);
+    this.feverRush = Math.max(0, this.feverRush - dt);
+
+    this._stepAnipang(dt, speedMult);
+    this._stepSummoners(dt, speedMult);
+    this._stepTowerDefense(dt, speedMult);
+    if (this.status !== 'playing') return;
+
+    if (this.td.baseHp <= 0) {
+      this._endGame('anipang', '몬스터 군단이 타워디펜스 기지를 함락했습니다!');
+      return;
+    }
+    if (this.td.gauge >= 100) {
+      this._endGame('towerdefense', '방어 게이지 100% 달성! 기지를 끝까지 지켜냈습니다!');
+      return;
+    }
+    this._stepFx(dt);
+  }
+
+  _stepSummoners(dt, speedMult) {
+    for (let r = 0; r < SUMMON_ROWS; r++) {
+      for (let c = 0; c < SUMMON_COLS; c++) {
+        const b = this.summonGrid[r][c];
+        if (!b) continue;
+        b.flash = Math.max(0, b.flash - dt * 2.5);
+        b.timer -= dt * speedMult;
+        if (b.timer <= 0) {
+          b.timer += b.interval;
+          b.flash = 0.6;
+          this._spawnMonster(b.animal, b.lv, 0);
+        }
+      }
+    }
+  }
+
+  _stepTowerDefense(dt, speedMult) {
+    const td = this.td;
+    td.gold += TD_RULES.goldPerSec * dt;
+    td.gauge = Math.min(100, td.gauge + TD_RULES.gaugePerSec * dt);
+    td.meteor = Math.min(100, td.meteor + TD_RULES.meteorPerSec * dt);
+    td.baseFlash = Math.max(0, td.baseFlash - dt * 2.5);
+    td.meteorFlash = Math.max(0, td.meteorFlash - dt * 2.2);
+
+    // 1) 몬스터 이동 & 기지 도달
+    const rush = this.feverRush > 0 ? 1.45 : 1.0;
+    for (let i = td.monsters.length - 1; i >= 0; i--) {
+      const m = td.monsters[i];
+      m.hitFlash = Math.max(0, m.hitFlash - dt * 5);
+      m.bob += dt * 9;
+      if (m.slowTimer > 0) {
+        m.slowTimer -= dt;
+        if (m.slowTimer <= 0) m.slowFactor = 1;
+      }
+      const slow = TD_MONSTER_INFO[m.animal].slowImmune ? 1 : m.slowFactor;
+      m.dist += m.speed * slow * rush * dt;
+      const p = tdPathPoint(m.dist);
+      m.x = p.x;
+      m.y = p.y;
+      if (m.dist >= TD_PATH_LEN) {
+        const dmg = TD_MONSTER_INFO[m.animal].dmg + (m.lv - 1);
+        td.baseHp = Math.max(0, td.baseHp - dmg);
+        td.leaks++;
+        td.baseFlash = 1.0;
+        this.shakeTetris = Math.max(this.shakeTetris, 0.25);
+        this.anipangFever = Math.min(100, this.anipangFever + TD_RULES.leakFever * m.lv);
+        this._spawnPopup(TD_BASE.x, TD_BASE.y - 1.2, `💥 기지 피해 -${dmg}`, '#ef4444', 'td', 1.05);
+        this._pushFeed(`🐾 ${ANIPANG_ANIMALS[m.animal].icon} 몬스터 돌파! 기지 HP -${dmg}`, '#f472b6');
+        this.onEvent({ type: 'base_hit', dmg });
+        td.monsters.splice(i, 1);
+      }
+    }
+
+    // 2) 타워 공격
+    for (let r = 0; r < TD_FIELD_ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const t = td.towers[r][c];
+        if (!t) continue;
+        t.flash = Math.max(0, (t.flash || 0) - dt * 3);
+        t.cd -= dt;
+        if (t.cd > 0) continue;
+        const st = tdTowerStats(t.type, t.lv);
+        st.dmg *= td.dmgScale;
+        const tx = c + 0.5, ty = r + 0.5;
+        // 사거리 안에서 기지에 가장 가까운(가장 멀리 온) 몬스터를 노립니다
+        let target = null;
+        for (const m of td.monsters) {
+          if (m.dist < 0 || m.hp <= 0) continue;
+          if (Math.hypot(m.x - tx, m.y - ty) > st.range) continue;
+          if (!target || m.dist > target.dist) target = m;
+        }
+        if (!target) { t.cd = 0.05; continue; }
+        t.cd = st.cd;
+        t.aim = Math.atan2(target.y - ty, target.x - tx);
+        this._fireTower(t, st, tx, ty, target);
+      }
+    }
+
+    // 3) 투사체
+    for (let i = td.projectiles.length - 1; i >= 0; i--) {
+      const pr = td.projectiles[i];
+      const tgt = pr.target;
+      if (tgt && tgt.hp > 0 && td.monsters.includes(tgt)) { pr.tx = tgt.x; pr.ty = tgt.y; }
+      const dx = pr.tx - pr.x, dy = pr.ty - pr.y;
+      const d = Math.hypot(dx, dy);
+      const stepLen = pr.speed * dt;
+      if (d <= stepLen + 0.12) {
+        this._projectileImpact(pr);
+        td.projectiles.splice(i, 1);
+        continue;
+      }
+      pr.x += (dx / d) * stepLen;
+      pr.y += (dy / d) * stepLen;
+      pr.life -= dt;
+      if (pr.life <= 0) td.projectiles.splice(i, 1);
+    }
+
+    for (let i = td.arcs.length - 1; i >= 0; i--) {
+      td.arcs[i].alpha -= dt * 4;
+      if (td.arcs[i].alpha <= 0) td.arcs.splice(i, 1);
+    }
+  }
+
+  _fireTower(t, st, tx, ty, target) {
+    const info = TD_TOWER_INFO[t.type];
+    if (t.type === 'tesla') {
+      const hit = new Set();
+      let cur = target, px = tx, py = ty;
+      for (let j = 0; j < st.chain && cur; j++) {
+        hit.add(cur);
+        this.td.arcs.push({ x1: px, y1: py, x2: cur.x, y2: cur.y, alpha: 1, color: info.color });
+        this._damageMonster(cur, st.dmg * (j === 0 ? 1 : 0.75), info.color, t);
+        px = cur.x; py = cur.y;
+        let next = null, nd = 1.7;
+        for (const m of this.td.monsters) {
+          if (hit.has(m) || m.dist < 0 || m.hp <= 0) continue;
+          const dd = Math.hypot(m.x - px, m.y - py);
+          if (dd < nd) { nd = dd; next = m; }
+        }
+        cur = next;
+      }
+      this.onEvent({ type: 'tower_zap' });
+      return;
+    }
+    this.td.projectiles.push({
+      kind: t.type,
+      x: tx,
+      y: ty,
+      tx: target.x,
+      ty: target.y,
+      target,
+      speed: st.speed,
+      dmg: st.dmg,
+      splash: st.splash,
+      slow: st.slow,
+      slowDur: st.slowDur,
+      color: info.color,
+      owner: t,
+      life: 2.5,
+    });
+    if (t.type === 'archer') this.onEvent({ type: 'tower_shot' });
+  }
+
+  _projectileImpact(pr) {
+    if (pr.kind === 'cannon') {
+      this.shockwaves.push({ x: pr.tx, y: pr.ty, r: 0.2, maxR: pr.splash, alpha: 0.85, color: pr.color, view: 'td' });
+      for (const m of [...this.td.monsters]) {
+        if (m.dist < 0) continue;
+        const d = Math.hypot(m.x - pr.tx, m.y - pr.ty);
+        if (d <= pr.splash) this._damageMonster(m, pr.dmg * (d < 0.35 ? 1 : 0.7), pr.color, pr.owner, true);
+      }
+      this.onEvent({ type: 'tower_boom' });
+      return;
+    }
+    const m = pr.target;
+    if (!m || m.hp <= 0 || !this.td.monsters.includes(m)) return;
+    if (pr.kind === 'frost' && !TD_MONSTER_INFO[m.animal].slowImmune) {
+      m.slowTimer = Math.max(m.slowTimer, pr.slowDur);
+      m.slowFactor = Math.min(m.slowFactor, pr.slow);
+    }
+    this._damageMonster(m, pr.dmg, pr.color, pr.owner);
+  }
+
+  _damageMonster(m, dmg, color, owner, noEvade = false) {
+    if (m.hp <= 0) return;
+    const info = TD_MONSTER_INFO[m.animal];
+    if (!noEvade && info.evade && owner && Math.random() < info.evade) {
+      this._spawnPopup(m.x, m.y - 0.5, 'MISS', '#e2e8f0', 'td', 0.7);
+      return;
+    }
+    let left = dmg;
+    if (m.shield > 0) {
+      const absorbed = Math.min(m.shield, left);
+      m.shield -= absorbed;
+      left -= absorbed;
+    }
+    m.hp -= left;
+    m.hitFlash = 1;
+    this._spawnParticles(m.x, m.y, color, 2, 'td');
+    if (m.hp > 0) return;
+    const td = this.td;
+    const idx = td.monsters.indexOf(m);
+    if (idx >= 0) td.monsters.splice(idx, 1);
+    const bounty = info.bounty * m.lv;
+    td.gold += bounty;
+    td.kills++;
+    td.gauge = Math.min(100, td.gauge + TD_RULES.gaugePerKill * m.lv);
+    td.meteor = Math.min(100, td.meteor + TD_RULES.meteorPerKill * m.lv);
+    if (owner) owner.kills = (owner.kills || 0) + 1;
+    this._spawnParticles(m.x, m.y, ANIPANG_ANIMALS[m.animal].color, 7, 'td');
+    this._spawnPopup(m.x, m.y - 0.4, `+${bounty}G`, '#facc15', 'td', 0.72);
+    this.onEvent({ type: 'monster_kill', lv: m.lv });
+  }
+}
+
+// ==================== 타워디펜스 봇 ====================
+const TD_BOT_DIFF = {
+  easy: { interval: 2.6, noise: 0.6, mergeBias: 0.2, meteorMin: 7, dmgScale: 0.6 },
+  normal: { interval: 0.9, noise: 0.15, mergeBias: 1.0, meteorMin: 4, dmgScale: 0.75 },
+  hard: { interval: 0.4, noise: 0.0, mergeBias: 1.4, meteorMin: 3, dmgScale: 1.05 },
+};
+const TD_BOT_MIX = { archer: 0.38, cannon: 0.24, frost: 0.16, tesla: 0.22 };
+
+class TowerDefenseBot {
+  constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
+  setDifficulty(diff) { this.cfg = TD_BOT_DIFF[diff] || TD_BOT_DIFF.normal; }
+  reset() { this.timer = 1.2; this.planType = null; }
+
+  update(engine, dt) {
+    if (engine.status !== 'playing' || engine.builderSide !== 'towerdefense') return;
+    const td = engine.td;
+    td.dmgScale = this.cfg.dmgScale;
+    const active = td.monsters.filter((m) => m.dist >= 0).length;
+    if (td.meteor >= 100 && (active >= this.cfg.meteorMin || td.baseHp <= 8)) engine.triggerMeteor();
+
+    this.timer -= dt;
+    if (this.timer > 0) return;
+    this.timer = this.cfg.interval * (0.8 + Math.random() * 0.4);
+
+    if (!this.planType) this.planType = this._chooseType(td);
+    const cost = TD_TOWER_INFO[this.planType].cost;
+    if (td.gold < cost) {
+      // 위급할 때는 싼 궁수탑이라도 짓습니다
+      if (active >= 6 && td.gold >= TD_TOWER_INFO.archer.cost) this.planType = 'archer';
+      else return;
+    }
+    const spot = this._chooseSpot(engine, this.planType);
+    if (spot && engine.tryBuildTower(spot.c, spot.r, this.planType)) this.planType = null;
+  }
+
+  _chooseType(td) {
+    const counts = { archer: 0, cannon: 0, frost: 0, tesla: 0 };
+    let total = 0;
+    for (const row of td.towers) for (const t of row) if (t) { counts[t.type] += Math.pow(3, t.lv - 1); total += Math.pow(3, t.lv - 1); }
+    if (total < 2) return 'archer';
+    let best = 'archer', bestGap = -Infinity;
+    for (const type of TD_TOWER_TYPES) {
+      const gap = TD_BOT_MIX[type] - counts[type] / Math.max(1, total) + (Math.random() - 0.5) * 0.12;
+      if (gap > bestGap) { bestGap = gap; best = type; }
+    }
+    return best;
+  }
+
+  _chooseSpot(engine, type) {
+    const td = engine.td;
+    const range = TD_TOWER_INFO[type].range;
+    const cands = [];
+    for (let r = 0; r < TD_FIELD_ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!isTdBuildable(c, r) || td.towers[r][c]) continue;
+        let cover = 0;
+        for (const p of TD_PATH_SAMPLES) {
+          if (p.y < 0) continue;
+          if (Math.hypot(p.x - (c + 0.5), p.y - (r + 0.5)) <= range) cover++;
+        }
+        if (cover === 0) continue;
+        const run = engine.previewTowerMerge(c, r, type);
+        let score = cover;
+        if (run >= 3) score += 40 * this.cfg.mergeBias;
+        for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          const nb = td.towers[r + dr]?.[c + dc];
+          if (nb && nb.type === type && nb.lv === 1) score += 5 * this.cfg.mergeBias;
+        }
+        score += (Math.random() - 0.5) * 30 * this.cfg.noise;
+        cands.push({ r, c, score });
+      }
+    }
+    cands.sort((a, b) => b.score - a.score);
+    return cands[0] || null;
+  }
+}
+
+
   // ===== src/audio.js =====
 // Zero-asset Web Audio API Synthesizer for PUYO-TRIS x PIT
 // Distinct sonic identities: bubbly/bright synth for Puyo Tetris, punchy/arcane tones for BALL x PIT
@@ -4357,7 +5360,7 @@ class AudioSynth {
   handleEvent(ev, playerSide) {
     if (this.muted || !this.ctx) return;
     const isBoth = playerSide === 'both';
-    const isTetrisPlayer = isBoth || playerSide === 'tetris' || playerSide === 'typing';
+    const isTetrisPlayer = isBoth || playerSide === 'tetris' || playerSide === 'typing' || playerSide === 'towerdefense';
     const tetVol = isBoth ? 0.9 : (isTetrisPlayer ? 1.0 : 0.45);
     const pitVol = isBoth ? 0.9 : (isTetrisPlayer ? 0.5 : 1.0);
 
@@ -4491,6 +5494,41 @@ class AudioSynth {
           this._tone(f, f * 1.04, 0.18, 'triangle', 0.09, idx * 0.055);
         });
         break;
+      // --- 애니팡 vs 타워디펜스 ---
+      case 'tower_select':
+        if (isTetrisPlayer) this._tone(640, 760, 0.04, 'triangle', 0.04);
+        break;
+      case 'tower_build':
+        this._tone(330, 495, 0.09, 'square', 0.05 * tetVol);
+        this._tone(495, 660, 0.08, 'triangle', 0.045 * tetVol, 0.06);
+        break;
+      case 'tower_merge':
+      case 'building_merge':
+        [523, 784, 1046].forEach((f, idx) => {
+          this._tone(f, f * 1.06, 0.12, 'triangle', 0.07 * (ev.type === 'tower_merge' ? tetVol : pitVol), idx * 0.06);
+        });
+        break;
+      case 'tower_shot':
+        if (Math.random() < 0.35) this._tone(900, 700, 0.03, 'triangle', 0.012 * tetVol);
+        break;
+      case 'tower_zap':
+        if (Math.random() < 0.5) this._noise(0.05, 0.02 * tetVol, 2400);
+        break;
+      case 'tower_boom':
+        this._noise(0.12, 0.035 * tetVol, 300);
+        break;
+      case 'monster_kill':
+        if (Math.random() < 0.6) this._tone(760, 1020, 0.05, 'sine', 0.03 * tetVol);
+        break;
+      case 'base_hit':
+        this._tone(180, 110, 0.16, 'sawtooth', 0.06 * tetVol);
+        break;
+      case 'building_build':
+        this._tone(440, 620, 0.08, 'sine', 0.05 * pitVol);
+        break;
+      case 'building_move':
+        this._tone(500, 560, 0.05, 'sine', 0.04 * pitVol);
+        break;
       case 'game_over': {
         const won = ev.winner === playerSide;
         const seq = won ? [523, 659, 784, 1046] : [392, 349, 311, 261];
@@ -4506,6 +5544,554 @@ class AudioSynth {
 }
 
 
+  // ===== src/td-renderer.js =====
+// 애니팡 vs 타워디펜스 화면 렌더러
+// - 'td'         : 타워디펜스 전장 (경로 · 타워 · 몬스터 · 하단 타워 팔레트)
+// - 'anipang_td' : 애니팡 소환 보드 (상단 전황 · 소환 건물 5×3 · 하단 동물 퍼즐)
+// DualRenderer(renderer.js)의 애니팡 그리기 함수를 재사용합니다.
+
+
+function tdRoundRect(ctx, x, y, w, h, r) {
+  const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+function tdText(ctx, text, x, y, size, color, align = 'center', stroke = 'rgba(0,0,0,0.55)') {
+  ctx.font = `900 ${Math.max(8, Math.round(size))}px system-ui, -apple-system, sans-serif`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  if (stroke) {
+    ctx.lineWidth = Math.max(2, size * 0.2);
+    ctx.strokeStyle = stroke;
+    ctx.strokeText(text, x, y);
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+function tdBar(ctx, x, y, w, h, pct, color, bg = 'rgba(15, 23, 42, 0.75)') {
+  tdRoundRect(ctx, x, y, w, h, h / 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  const p = Math.max(0, Math.min(1, pct));
+  if (p > 0) {
+    tdRoundRect(ctx, x + 1, y + 1, Math.max(h - 2, (w - 2) * p), h - 2, (h - 2) / 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+}
+
+function tdStars(ctx, cx, cy, lv, size) {
+  const txt = '★'.repeat(lv);
+  tdText(ctx, txt, cx, cy, size, lv >= TD_MAX_LEVEL ? '#f472b6' : '#facc15', 'center', 'rgba(30,20,0,0.75)');
+}
+
+// ==================== 타워디펜스 전장 ====================
+function renderTowerDefenseView(r, ctx, engine, width, height, cw, ch, toScreenX, toScreenY) {
+  const td = engine.td;
+  const t = engine.time;
+  const fieldH = TD_FIELD_ROWS * ch;
+
+  // 1) 잔디 배경 + 격자
+  const bg = ctx.createLinearGradient(0, 0, 0, fieldH);
+  bg.addColorStop(0, '#1d3b2a');
+  bg.addColorStop(1, '#2f5d3c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+  for (let rr = 0; rr < TD_FIELD_ROWS; rr++) {
+    for (let c = 0; c < COLS; c++) {
+      if ((rr + c) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.025)';
+        ctx.fillRect(c * cw, rr * ch, cw, ch);
+      }
+      if (isTdBuildable(c, rr) && !td.towers[rr][c]) {
+        ctx.fillStyle = 'rgba(187, 247, 208, 0.10)';
+        ctx.beginPath();
+        ctx.arc((c + 0.5) * cw, (rr + 0.5) * ch, cw * 0.06, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // 2) 몬스터 길
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  TD_PATH.forEach((p, i) => (i === 0 ? ctx.moveTo(toScreenX(p.x), toScreenY(p.y)) : ctx.lineTo(toScreenX(p.x), toScreenY(p.y))));
+  ctx.strokeStyle = '#7c5b34';
+  ctx.lineWidth = cw * 0.98;
+  ctx.stroke();
+  ctx.strokeStyle = '#d6b37a';
+  ctx.lineWidth = cw * 0.8;
+  ctx.stroke();
+  ctx.setLineDash([cw * 0.25, cw * 0.35]);
+  ctx.lineDashOffset = -t * cw * 1.2;
+  ctx.strokeStyle = 'rgba(120, 82, 40, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+
+  // 3) 포털 (몬스터 입구)
+  const portal = TD_PATH[0];
+  ctx.save();
+  const px = toScreenX(portal.x), py = toScreenY(0.35);
+  const pg = ctx.createRadialGradient(px, py, 2, px, py, cw * 0.75);
+  pg.addColorStop(0, '#f5d0fe');
+  pg.addColorStop(0.5, '#a855f7');
+  pg.addColorStop(1, 'rgba(88, 28, 135, 0)');
+  ctx.fillStyle = pg;
+  ctx.beginPath();
+  ctx.arc(px, py, cw * 0.75, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(245, 208, 254, 0.8)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(px, py, cw * (0.35 + 0.08 * Math.sin(t * 5)), t * 3, t * 3 + Math.PI * 1.4);
+  ctx.stroke();
+  ctx.restore();
+
+  // 4) 기지 (성)
+  drawCastle(ctx, engine, cw, ch);
+
+  // 5) 타워
+  const hov = td.hover || td.cursor;
+  for (let rr = 0; rr < TD_FIELD_ROWS; rr++) {
+    for (let c = 0; c < COLS; c++) {
+      const tw = td.towers[rr][c];
+      if (tw) drawTower(r, ctx, tw, c, rr, cw, ch, t);
+    }
+  }
+
+  // 6) 선택 칸 · 건설 미리보기 · 사거리
+  if (hov && engine.status === 'playing') {
+    const { r: hr, c: hc } = hov;
+    const existing = td.towers[hr]?.[hc];
+    const buildable = isTdBuildable(hc, hr);
+    const type = existing ? existing.type : td.selectedType;
+    const lv = existing ? existing.lv : 1;
+    const st = tdTowerStats(type, lv);
+    ctx.save();
+    if (buildable || existing) {
+      ctx.beginPath();
+      ctx.arc((hc + 0.5) * cw, (hr + 0.5) * ch, st.range * cw, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const affordable = td.gold >= TD_TOWER_INFO[td.selectedType].cost;
+    ctx.strokeStyle = !buildable && !existing ? '#f87171' : (existing ? '#e2e8f0' : (affordable ? '#facc15' : '#fb923c'));
+    ctx.lineWidth = 2;
+    tdRoundRect(ctx, hc * cw + 1.5, hr * ch + 1.5, cw - 3, ch - 3, 5);
+    ctx.stroke();
+    if (buildable && !existing) {
+      ctx.globalAlpha = 0.55;
+      drawTower(r, ctx, { type: td.selectedType, lv: 1, flash: 0, aim: -Math.PI / 2 }, hc, hr, cw, ch, t);
+      ctx.globalAlpha = 1;
+      const run = engine.previewTowerMerge(hc, hr);
+      if (run >= 3) tdText(ctx, `합체! ×${run}`, (hc + 0.5) * cw, (hr - 0.25) * ch, cw * 0.36, '#facc15');
+    }
+    ctx.restore();
+  }
+
+  // 7) 몬스터
+  const monsters = td.monsters.filter((m) => m.dist >= 0).sort((a, b) => a.y - b.y);
+  for (const m of monsters) drawMonster(r, ctx, m, cw, ch, t, engine.feverRush > 0);
+
+  // 8) 투사체 · 번개
+  for (const pr of td.projectiles) {
+    const sx = toScreenX(pr.x), sy = toScreenY(pr.y);
+    ctx.save();
+    if (pr.kind === 'archer') {
+      const ang = Math.atan2(pr.ty - pr.y, pr.tx - pr.x);
+      ctx.translate(sx, sy);
+      ctx.rotate(ang);
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-cw * 0.22, 0);
+      ctx.lineTo(cw * 0.12, 0);
+      ctx.stroke();
+      ctx.fillStyle = '#e5e7eb';
+      ctx.beginPath();
+      ctx.moveTo(cw * 0.2, 0);
+      ctx.lineTo(cw * 0.08, -3);
+      ctx.lineTo(cw * 0.08, 3);
+      ctx.fill();
+    } else {
+      ctx.shadowColor = pr.color;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = pr.kind === 'cannon' ? '#1f2937' : '#bae6fd';
+      ctx.beginPath();
+      ctx.arc(sx, sy, cw * (pr.kind === 'cannon' ? 0.15 : 0.12), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = pr.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  for (const a of td.arcs) r._drawLightning(ctx, toScreenX(a.x1), toScreenY(a.y1), toScreenX(a.x2), toScreenY(a.y2), a.color, a.alpha);
+
+  // 9) 충격파 · 파티클
+  drawFxForView(ctx, engine, 'td', cw, toScreenX, toScreenY);
+
+  // 10) 상단 자원 표시
+  ctx.save();
+  tdRoundRect(ctx, width - cw * 5.6, ch * 0.12, cw * 5.45, ch * 0.78, 7);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+  ctx.fill();
+  tdText(ctx, `💰 ${Math.floor(td.gold)}`, width - cw * 4.55, ch * 0.52, cw * 0.4, '#facc15');
+  tdText(ctx, `🛡 ${Math.floor(td.gauge)}%`, width - cw * 1.6, ch * 0.52, cw * 0.4, '#7dd3fc');
+  ctx.restore();
+
+  // 11) 하단 타워 팔레트
+  drawPalette(ctx, engine, width, cw, ch);
+
+  // 12) 메테오 섬광 · 위기 경고
+  if (td.meteorFlash > 0) {
+    ctx.fillStyle = `rgba(251, 146, 60, ${td.meteorFlash * 0.35})`;
+    ctx.fillRect(0, 0, width, height);
+  }
+  if (engine.status === 'playing') {
+    const pulse = 0.6 + 0.4 * Math.sin(t * 10);
+    let msg = null, col = null;
+    if (td.baseHp <= 6) { msg = `⚠ 기지 위기! HP ${td.baseHp}`; col = `rgba(220, 38, 38, ${0.85 * pulse})`; }
+    else if (td.gauge >= 85) { msg = `🛡 승리 임박! 방어 ${Math.floor(td.gauge)}%`; col = `rgba(2, 132, 199, ${0.85 * pulse})`; }
+    if (msg) {
+      ctx.save();
+      tdRoundRect(ctx, width * 0.16, height * 0.47, width * 0.68, 24, 8);
+      ctx.fillStyle = col;
+      ctx.fill();
+      tdText(ctx, msg, width / 2, height * 0.47 + 12, 11, '#ffffff', 'center', null);
+      ctx.restore();
+    }
+  }
+}
+
+function drawCastle(ctx, engine, cw, ch) {
+  const td = engine.td;
+  const x = TD_BASE.c0 * cw + cw * 0.15;
+  const y = TD_BASE.r0 * ch + ch * 0.05;
+  const w = (TD_BASE.c1 - TD_BASE.c0 + 1) * cw - cw * 0.3;
+  const h = (TD_BASE.r1 - TD_BASE.r0 + 1) * ch - ch * 0.15;
+  ctx.save();
+  const hit = td.baseFlash;
+  ctx.fillStyle = hit > 0 ? `rgb(${120 + hit * 120}, 80, 80)` : '#64748b';
+  ctx.fillRect(x, y + h * 0.3, w, h * 0.7);
+  // 성벽 톱니
+  for (let i = 0; i < 5; i++) {
+    ctx.fillRect(x + (w / 5) * i + 1, y + h * 0.18, w / 5 - 4, h * 0.14);
+  }
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(x + w * 0.38, y + h * 0.55, w * 0.24, h * 0.45);
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.5, y - h * 0.12);
+  ctx.lineTo(x + w * 0.5 + cw * 0.45, y + h * 0.0);
+  ctx.lineTo(x + w * 0.5, y + h * 0.1);
+  ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.5, y - h * 0.15);
+  ctx.lineTo(x + w * 0.5, y + h * 0.2);
+  ctx.stroke();
+  tdBar(ctx, x - cw * 0.1, y - ch * 0.05 - 6, w + cw * 0.2, 7, td.baseHp / td.baseMaxHp, td.baseHp <= 6 ? '#ef4444' : '#22c55e');
+  tdText(ctx, `❤ ${td.baseHp}`, x + w / 2, y + h * 0.72, cw * 0.36, '#ffffff');
+  ctx.restore();
+}
+
+function drawTower(r, ctx, tw, c, rr, cw, ch, t) {
+  const info = TD_TOWER_INFO[tw.type];
+  const cx = (c + 0.5) * cw, cy = (rr + 0.5) * ch;
+  const s = Math.min(cw, ch);
+  ctx.save();
+  if (tw.flash > 0) {
+    ctx.shadowColor = '#facc15';
+    ctx.shadowBlur = 12 * Math.min(1, tw.flash);
+  }
+  tdRoundRect(ctx, cx - s * 0.42, cy - s * 0.42, s * 0.84, s * 0.84, s * 0.2);
+  ctx.fillStyle = '#1e293b';
+  ctx.fill();
+  ctx.lineWidth = tw.lv >= 3 ? 2.4 : 1.6;
+  ctx.strokeStyle = info.color;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  // 포신 방향 표시
+  ctx.strokeStyle = info.color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(tw.aim || 0) * s * 0.4, cy + Math.sin(tw.aim || 0) * s * 0.4);
+  ctx.stroke();
+  ctx.font = `${Math.round(s * 0.46)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(info.icon, cx, cy - s * 0.02);
+  tdStars(ctx, cx, cy + s * 0.33, tw.lv, s * 0.22);
+  ctx.restore();
+}
+
+function drawMonster(r, ctx, m, cw, ch, t, rush) {
+  const sx = m.x * cw;
+  const sy = m.y * ch + Math.sin(m.bob) * 1.5;
+  const rad = cw * (0.27 + 0.05 * (m.lv - 1));
+  ctx.save();
+  if (rush) {
+    ctx.shadowColor = '#f472b6';
+    ctx.shadowBlur = 10;
+  }
+  if (m.shield > 0) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, rad * 1.3, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  r._drawAnipangAnimalFace(ctx, sx, sy, rad, m.animal, t + m.id);
+  ctx.shadowBlur = 0;
+  if (m.slowTimer > 0 && !TD_MONSTER_INFO[m.animal].slowImmune) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, rad * 1.05, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(147, 197, 253, 0.38)';
+    ctx.fill();
+  }
+  if (m.hitFlash > 0) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${m.hitFlash * 0.45})`;
+    ctx.fill();
+  }
+  tdBar(ctx, sx - rad, sy - rad - 6, rad * 2, 4, m.hp / m.maxHp, m.hp / m.maxHp > 0.5 ? '#4ade80' : '#f87171');
+  if (m.lv > 1) tdText(ctx, `${m.lv}`, sx + rad * 0.9, sy + rad * 0.75, cw * 0.28, '#facc15');
+  ctx.restore();
+}
+
+function drawPalette(ctx, engine, width, cw, ch) {
+  const td = engine.td;
+  const y = TD_PALETTE_Y * ch;
+  const h = TD_PALETTE_H * ch;
+  ctx.save();
+  ctx.fillStyle = 'rgba(10, 15, 28, 0.92)';
+  ctx.fillRect(0, y - ch * 0.12, width, h + ch * 0.4);
+  TD_TOWER_TYPES.forEach((type, i) => {
+    const info = TD_TOWER_INFO[type];
+    const bx = (0.15 + i * 2.0) * cw;
+    const bw = 1.9 * cw;
+    const sel = td.selectedType === type;
+    const ok = td.gold >= info.cost;
+    tdRoundRect(ctx, bx, y, bw, h * 0.92, 8);
+    ctx.fillStyle = sel ? 'rgba(250, 204, 21, 0.16)' : 'rgba(30, 41, 59, 0.9)';
+    ctx.fill();
+    ctx.lineWidth = sel ? 2.2 : 1;
+    ctx.strokeStyle = sel ? '#facc15' : info.color;
+    ctx.stroke();
+    ctx.globalAlpha = ok ? 1 : 0.45;
+    ctx.font = `${Math.round(cw * 0.62)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(info.icon, bx + bw / 2, y + h * 0.27);
+    tdText(ctx, info.name, bx + bw / 2, y + h * 0.56, cw * 0.3, '#e2e8f0', 'center', null);
+    tdText(ctx, `${info.cost}G`, bx + bw / 2, y + h * 0.78, cw * 0.3, ok ? '#facc15' : '#f87171', 'center', null);
+    ctx.globalAlpha = 1;
+    tdText(ctx, `${i + 1}`, bx + cw * 0.22, y + h * 0.13, cw * 0.24, '#94a3b8', 'center', null);
+  });
+  // 메테오 버튼
+  const mx = 8.15 * cw, mw = width - mx - cw * 0.12;
+  const ready = td.meteor >= 100;
+  tdRoundRect(ctx, mx, y, mw, h * 0.92, 8);
+  ctx.fillStyle = ready ? 'rgba(251, 146, 60, 0.3)' : 'rgba(30, 41, 59, 0.9)';
+  ctx.fill();
+  ctx.lineWidth = ready ? 2.2 : 1;
+  ctx.strokeStyle = ready ? '#fb923c' : '#64748b';
+  ctx.stroke();
+  const fillH = (h * 0.92 - 4) * (td.meteor / 100);
+  ctx.fillStyle = 'rgba(251, 146, 60, 0.35)';
+  ctx.fillRect(mx + 2, y + h * 0.92 - 2 - fillH, mw - 4, fillH);
+  ctx.font = `${Math.round(cw * 0.55)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('☄️', mx + mw / 2, y + h * 0.3);
+  tdText(ctx, ready ? 'GO!' : `${Math.floor(td.meteor)}%`, mx + mw / 2, y + h * 0.68, cw * 0.3, ready ? '#fde68a' : '#cbd5e1', 'center', null);
+  ctx.restore();
+}
+
+function drawFxForView(ctx, engine, view, cw, toScreenX, toScreenY) {
+  for (const sw of engine.shockwaves) {
+    if (sw.view !== view) continue;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, sw.alpha);
+    ctx.beginPath();
+    ctx.arc(toScreenX(sw.x), toScreenY(sw.y), sw.r * cw, 0, Math.PI * 2);
+    ctx.strokeStyle = sw.color;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+  for (const pt of engine.particles) {
+    if (pt.view !== view) continue;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    ctx.arc(toScreenX(pt.x), toScreenY(pt.y), pt.size * cw, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ==================== 애니팡 소환 보드 ====================
+function renderSummonView(r, ctx, engine, width, height, cw, ch, toScreenX, toScreenY) {
+  const td = engine.td;
+  const t = engine.time;
+
+  // 1) 배경
+  const bg = ctx.createLinearGradient(0, 0, 0, height);
+  bg.addColorStop(0, '#2a1834');
+  bg.addColorStop(0.6, '#3f2247');
+  bg.addColorStop(0.68, '#fff1f5');
+  bg.addColorStop(1, '#fef3c7');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  // 2) 상단 전황 패널: 적 기지 HP · 방어 게이지 · 진격 중인 몬스터
+  ctx.save();
+  tdRoundRect(ctx, cw * 0.2, ch * 0.2, width - cw * 0.4, ch * 3.85, 10);
+  ctx.fillStyle = 'rgba(24, 12, 30, 0.88)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(244, 114, 182, 0.6)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  tdText(ctx, '🏰 적 기지 HP', cw * 0.55, ch * 0.75, cw * 0.32, '#fecaca', 'left', null);
+  tdText(ctx, `${td.baseHp} / ${td.baseMaxHp}`, width - cw * 0.55, ch * 0.75, cw * 0.32, '#fecaca', 'right', null);
+  tdBar(ctx, cw * 0.5, ch * 1.02, width - cw * 1.0, ch * 0.32, td.baseHp / td.baseMaxHp, '#ef4444');
+
+  tdText(ctx, '🛡 적 방어 게이지 (100%면 패배)', cw * 0.55, ch * 1.7, cw * 0.3, '#bae6fd', 'left', null);
+  tdText(ctx, `${Math.floor(td.gauge)}%`, width - cw * 0.55, ch * 1.7, cw * 0.32, td.gauge >= 85 ? '#f87171' : '#bae6fd', 'right', null);
+  tdBar(ctx, cw * 0.5, ch * 1.95, width - cw * 1.0, ch * 0.26, td.gauge / 100, td.gauge >= 85 ? '#f97316' : '#38bdf8');
+
+  // 진격 레인: 몬스터가 경로를 얼마나 왔는지 점으로 표시
+  const laneX = cw * 0.6, laneW = width - cw * 1.9, laneY = ch * 2.85;
+  tdRoundRect(ctx, laneX, laneY - ch * 0.22, laneW, ch * 0.44, ch * 0.22);
+  ctx.fillStyle = 'rgba(214, 179, 122, 0.35)';
+  ctx.fill();
+  ctx.font = `${Math.round(cw * 0.45)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🏰', laneX + laneW + cw * 0.5, laneY);
+  for (const m of td.monsters) {
+    if (m.dist < 0) continue;
+    const p = Math.min(1, m.dist / TD_PATH_LEN);
+    ctx.beginPath();
+    ctx.arc(laneX + laneW * p, laneY, cw * (0.1 + 0.03 * m.lv), 0, Math.PI * 2);
+    ctx.fillStyle = ANIPANG_ANIMALS[m.animal].color;
+    ctx.fill();
+  }
+  const marching = td.monsters.filter((m) => m.dist >= 0).length;
+  tdText(ctx, `진격 중 ${marching}마리 · 처치당함 ${td.kills} · 돌파 ${td.leaks}`, width / 2, ch * 3.62, cw * 0.28, '#f5d0fe', 'center', null);
+  ctx.restore();
+
+  // 3) 소환 건물 슬롯
+  const { x: gx, y: gy, w: gw, h: gh } = SUMMON_GRID;
+  const sw = (gw / SUMMON_COLS) * cw;
+  const sh = (gh / SUMMON_ROWS) * ch;
+  const openRows = engine.getUnlockedSummonRows();
+  for (let rr = 0; rr < SUMMON_ROWS; rr++) {
+    for (let c = 0; c < SUMMON_COLS; c++) {
+      const x = gx * cw + c * sw + 3;
+      const y = gy * ch + rr * sh + 3;
+      const w = sw - 6, h = sh - 6;
+      const b = engine.summonGrid[rr][c];
+      const locked = rr >= openRows;
+      const sel = engine.summonSelected && engine.summonSelected.r === rr && engine.summonSelected.c === c;
+      ctx.save();
+      tdRoundRect(ctx, x, y, w, h, 9);
+      if (locked) {
+        ctx.fillStyle = 'rgba(15, 10, 20, 0.6)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (c === 2) {
+          const left = Math.max(0, Math.ceil(rr * TD_RULES.rowUnlockSec - t));
+          tdText(ctx, `🔒 ${left}초 후 개방`, x + w / 2, y + h / 2, cw * 0.3, '#94a3b8', 'center', null);
+        }
+        ctx.restore();
+        continue;
+      }
+      if (!b) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        ctx.fill();
+        ctx.strokeStyle = sel ? '#ec4899' : 'rgba(244, 114, 182, 0.35)';
+        ctx.lineWidth = sel ? 2.5 : 1;
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      const a = ANIPANG_ANIMALS[b.animal];
+      if (b.flash > 0) {
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 14 * Math.min(1, b.flash);
+      }
+      ctx.fillStyle = a.bg;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = sel ? 3 : (b.lv >= 3 ? 2.4 : 1.6);
+      ctx.strokeStyle = sel ? '#ec4899' : a.dark;
+      ctx.stroke();
+      // 지붕
+      ctx.fillStyle = a.color;
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.12, y + h * 0.3);
+      ctx.lineTo(x + w * 0.5, y + h * 0.08);
+      ctx.lineTo(x + w * 0.88, y + h * 0.3);
+      ctx.closePath();
+      ctx.fill();
+      r._drawAnipangAnimalFace(ctx, x + w / 2, y + h * 0.5, Math.min(w, h) * 0.26, b.animal, t + b.seed * 5);
+      tdStars(ctx, x + w / 2, y + h * 0.75, b.lv, cw * 0.28);
+      // 출격 타이머
+      const prog = 1 - Math.max(0, b.timer) / b.interval;
+      tdBar(ctx, x + w * 0.12, y + h * 0.86, w * 0.76, 5, prog, a.dark, 'rgba(0,0,0,0.2)');
+      if (b.charge > 0) {
+        tdText(ctx, `+${b.charge}/${engine.getBuildingChargeNeed(b)}`, x + w - 4, y + 9, cw * 0.24, a.dark, 'right', 'rgba(255,255,255,0.8)');
+      }
+      ctx.restore();
+    }
+  }
+
+  // 4) 퍼즐 · 피버 리본 · 이펙트 (기존 애니팡 그리기 재사용)
+  r._drawAnipangPuzzleTray(ctx, engine, width, height, cw, ch, toScreenX, toScreenY);
+  r._drawAnipangFx(ctx, engine, width, height, cw, ch, toScreenX, toScreenY);
+
+  if (engine.status === 'playing') {
+    const pulse = 0.6 + 0.4 * Math.sin(t * 10);
+    let msg = null, col = null;
+    if (td.gauge >= 85) { msg = `⚠ 적 방어 ${Math.floor(td.gauge)}%! 총공격!`; col = `rgba(220, 38, 38, ${0.85 * pulse})`; }
+    else if (td.baseHp <= 6) { msg = `🔥 승리 임박! 기지 HP ${td.baseHp}`; col = `rgba(217, 119, 6, ${0.85 * pulse})`; }
+    if (msg) {
+      ctx.save();
+      tdRoundRect(ctx, width * 0.16, ch * 9.0, width * 0.68, 24, 8);
+      ctx.fillStyle = col;
+      ctx.fill();
+      tdText(ctx, msg, width / 2, ch * 9.0 + 12, 11, '#ffffff', 'center', null);
+      ctx.restore();
+    }
+  }
+}
+
+
   // ===== src/renderer.js =====
 // Multi-Theme Canvas Renderer for 뿌셔뿌셔 vs 쌓아쌓아 — (테트리스 | 타자게임) vs (벽돌깨기 | 비행슈팅 | 애니팡)
 // Themes:
@@ -4514,6 +6100,7 @@ class AudioSynth {
 // - 'pit'    : Dark fantasy BALL x PIT Breakout (6 power-ups, 5 debuffs, 10 fusions)
 // - 'shooter': Classic 90s Raiden vertical shoot-'em-up (scrolling carrier deck, fighter jet, color-cycling R/B/P crystals, turrets, Mega Bomb)
 // - 'anipang': Cozy pastel Anipang Match-3 (descending candy bricks + 8x5 cute animal puzzle tray + Fever star barrage)
+
 
 const PUYO_COLORS = [
   { main: '#22c1d6', light: '#99f6ff', dark: '#0e7490' }, // I
@@ -4602,12 +6189,14 @@ class DualRenderer {
     const isBuilder = isPuyo || isTyping;
     const isShooter = mode === 'shooter';
     const isAnipang = mode === 'anipang';
+    const isTd = mode === 'td';
+    const isSummon = mode === 'anipang_td';
     const cw = width / COLS;
     const ch = height / ROWS;
 
     ctx.save();
 
-    const shake = isBuilder ? engine.shakeTetris : engine.shakePit;
+    const shake = isBuilder || isTd ? engine.shakeTetris : engine.shakePit;
     if (shake > 0.01) {
       const mag = shake * (width * 0.022);
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
@@ -4622,7 +6211,11 @@ class DualRenderer {
       h: ch,
     });
 
-    if (isPuyo) {
+    if (isTd) {
+      renderTowerDefenseView(this, ctx, engine, width, height, cw, ch, toScreenX, toScreenY);
+    } else if (isSummon) {
+      renderSummonView(this, ctx, engine, width, height, cw, ch, toScreenX, toScreenY);
+    } else if (isPuyo) {
       this._renderPuyoBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
     } else if (isTyping) {
       this._renderTypingBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
@@ -4635,7 +6228,7 @@ class DualRenderer {
     }
 
     // Popups always render above fog/effects
-    const popupView = isBuilder ? 'puyo' : 'pit';
+    const popupView = isTd ? 'td' : (isBuilder ? 'puyo' : 'pit');
     for (const pop of engine.popups) {
       if (pop.view !== 'both' && pop.view !== popupView) continue;
       const age = pop.maxLife - pop.life;
@@ -5467,6 +7060,13 @@ class DualRenderer {
       }
     }
 
+    this._drawAnipangPuzzleTray(ctx, engine, width, height, cw, ch, toScreenX, toScreenY);
+    this._drawAnipangFx(ctx, engine, width, height, cw, ch, toScreenX, toScreenY);
+    this._drawProximityAlert(ctx, engine, width, height);
+  }
+
+  // 피버 리본 + 8×5 동물 퍼즐 + 줄무늬 빔 + 별탄 (애니팡 보드 하단 공용: 벽돌전 · 타워디펜스전)
+  _drawAnipangPuzzleTray(ctx, engine, width, height, cw, ch, toScreenX, toScreenY) {
     // 4) Compact Fever & Combo Ribbon right above the Anipang puzzle tray
     const ribY = 14.55 * ch;
     const ribH = ch * 0.78;
@@ -5493,7 +7093,7 @@ class DualRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
     const ribLabel = engine.anipangFever >= 100
-      ? '🌟 FEVER READY! (클릭/버튼 발사!)'
+      ? (engine.builderSide === 'towerdefense' ? '🌟 피버 러시 READY! (클릭/버튼)' : '🌟 FEVER READY! (클릭/버튼 발사!)')
       : `🐾 FEVER ${Math.floor(engine.anipangFever)}%${engine.anipangCombo >= 2 ? ` · ${engine.anipangCombo} COMBO!` : ''}`;
     ctx.fillText(ribLabel, width / 2, ribY + ribH / 2 + 0.5);
     ctx.restore();
@@ -5590,7 +7190,10 @@ class DualRenderer {
       ctx.stroke();
       ctx.restore();
     }
+  }
 
+  // 충격파 · 파티클 · 피버 섬광 · 먹물 장막 (애니팡 보드 공용)
+  _drawAnipangFx(ctx, engine, width, height, cw, ch, toScreenX, toScreenY) {
     // 9) Shockwaves & Particles
     for (const sw of engine.shockwaves) {
       if (sw.view !== 'both' && sw.view !== 'pit') continue;
@@ -5628,8 +7231,6 @@ class DualRenderer {
       const curPos = engine.anipangCellToBoard(engine.anipangCursor.c, engine.anipangCursor.r);
       this._drawBlindFog(ctx, engine, width, height, cw, toScreenX(curPos.x), toScreenY(curPos.y), false);
     }
-
-    this._drawProximityAlert(ctx, engine, width, height);
   }
 
   _drawAnipangBrick(ctx, cell, rect, armorActive, t) {
@@ -6622,11 +8223,15 @@ class AnipangBot {
   reset() { this.timer = 0.65; }
 
   update(engine, dt) {
-    if (engine.status !== 'playing' || engine.matchup !== 'anipang') return;
+    if (engine.status !== 'playing' || engine.attackerSide !== 'anipang') return;
     if (engine.anipangResolveTimer > 0 || engine.anipangSwapCd > 0) return;
 
     const stats = engine.getCompleteStats();
-    if (engine.anipangFever >= 100 && stats.height >= this.cfg.feverHeight) {
+    // 타워디펜스전: 소환 건물이 충분히 쌓였을 때 피버 러시 / 기존 모드: 벽돌 전선이 내려왔을 때 피버
+    const feverReady = engine.builderSide === 'towerdefense'
+      ? engine.countBuildings() >= Math.max(3, 13 - this.cfg.feverHeight)
+      : stats.height >= this.cfg.feverHeight;
+    if (engine.anipangFever >= 100 && feverReady) {
       engine.triggerAnipangFever();
       this.timer = this.cfg.interval * 0.8;
       return;
@@ -6634,7 +8239,9 @@ class AnipangBot {
 
     this.timer -= dt;
     if (this.timer > 0) return;
-    this.timer = this.cfg.interval * (0.85 + Math.random() * 0.3);
+    // 타워디펜스전에서는 매치 하나가 건물 하나가 되므로 봇의 매치 속도를 1.5배 느리게 둡니다
+    const pace = engine.builderSide === 'towerdefense' ? 1.5 : 1.0;
+    this.timer = this.cfg.interval * pace * (0.85 + Math.random() * 0.3);
 
     const moves = engine.findAnipangMoves();
     if (moves.length === 0) return;
@@ -6756,6 +8363,7 @@ class TypingBot {
 
 
 
+
 const DIFF_LABELS = { easy: '쉬움', normal: '보통', hard: '어려움' };
 
 const dom = {
@@ -6847,6 +8455,17 @@ const dom = {
   myFactionGrid: document.getElementById('myFactionGrid'),
   oppFactionGrid: document.getElementById('oppFactionGrid'),
   oppNote: document.getElementById('oppNote'),
+  winSummaryAttacker: document.getElementById('winSummaryAttacker'),
+  tugTitle: document.getElementById('tugTitle'),
+  bricksCountLbl: document.getElementById('bricksCountLbl'),
+  resLinesLbl: document.getElementById('resLinesLbl'),
+  resBrokenLbl: document.getElementById('resBrokenLbl'),
+  anipangGimmickHint: document.getElementById('anipangGimmickHint'),
+  tdTacticalCard: document.getElementById('tdTacticalCard'),
+  tdGoldText: document.getElementById('tdGoldText'),
+  tdTowerBtns: document.getElementById('tdTowerBtns'),
+  tdKillsVal: document.getElementById('tdKillsVal'),
+  meteorBtn: document.getElementById('meteorBtn'),
   tabMode1P: document.getElementById('tabMode1P'),
   tabMode2P: document.getElementById('tabMode2P'),
   onePOptions: document.getElementById('onePOptions'),
@@ -6895,13 +8514,14 @@ const audio = new AudioSynth();
 const FACTIONS = {
   tetris: { icon: '🟢', name: '테트리스', role: 'builder', tag: '쌓기' },
   typing: { icon: '⌨️', name: '타자게임', role: 'builder', tag: '타자 쌓기' },
+  towerdefense: { icon: '🏰', name: '타워디펜스', role: 'builder', tag: '방어 · 건설' },
   breakout: { icon: '🔥', name: '벽돌깨기', role: 'attacker', tag: '파괴' },
   shooter: { icon: '✈️', name: '비행슈팅', role: 'attacker', tag: '파괴 · 슈팅' },
   anipang: { icon: '🐾', name: '애니팡', role: 'attacker', tag: '매치3' },
 };
-const FACTION_ORDER = ['tetris', 'typing', 'breakout', 'shooter', 'anipang'];
+const FACTION_ORDER = ['tetris', 'typing', 'breakout', 'shooter', 'anipang', 'towerdefense'];
 const FACTION_COLORS = {
-  tetris: '#38bdf8', typing: '#34d399',
+  tetris: '#38bdf8', typing: '#34d399', towerdefense: '#22c55e',
   breakout: '#f59e0b', shooter: '#ef4444', anipang: '#f472b6',
 };
 // 진영별로 맞붙을 수 있는 상대 (대칭)
@@ -6910,13 +8530,15 @@ const VALID_OPPONENTS = {
   typing: ['shooter'],
   breakout: ['tetris'],
   shooter: ['tetris', 'typing'],
-  anipang: ['tetris'],
+  anipang: ['tetris', 'towerdefense'],
+  towerdefense: ['anipang'],
 };
 const MATCHUP_BY_PAIR = {
   'breakout+tetris': 'breakout',
   'shooter+tetris': 'shooter',
   'anipang+tetris': 'anipang',
   'shooter+typing': 'typing_shooter',
+  'anipang+towerdefense': 'anipang_td',
 };
 
 function matchupForPair(a, b) {
@@ -6925,7 +8547,7 @@ function matchupForPair(a, b) {
 
 let myFaction = 'tetris';
 let oppFaction = 'breakout';
-let matchup = 'breakout'; // 'breakout' | 'shooter' | 'anipang' | 'typing_shooter'
+let matchup = 'breakout'; // 'breakout' | 'shooter' | 'anipang' | 'typing_shooter' | 'anipang_td'
 let playMode = '1p';      // '1p' (상대 = 봇) | '2p' (상대 = 사람)
 let selectedSide = 'tetris'; // 'tetris' (내가 빌더 진영) | 'attacker' (내가 공격 진영)
 let selectedDiff = 'normal';
@@ -6937,12 +8559,16 @@ function applyFactionSelection() {
   selectedSide = FACTIONS[myFaction].role === 'builder' ? 'tetris' : 'attacker';
 }
 
+function createEngine(opts) {
+  return opts.matchup === 'anipang_td' ? new TowerDefenseEngine(opts) : new GameEngine(opts);
+}
 let engine = null;
 const tetrisBot = new TetrisBot(selectedDiff);
 const typingBot = new TypingBot(selectedDiff);
 const breakoutBot = new BreakoutBot(selectedDiff);
 const shooterBot = new ShooterBot(selectedDiff);
 const anipangBot = new AnipangBot(selectedDiff);
+const tdBot = new TowerDefenseBot(selectedDiff);
 let inMenu = true;
 
 // Input state
@@ -6962,12 +8588,18 @@ function formatTime(sec) {
 
 function getBuilderSide() {
   if (matchup === 'typing_shooter') return 'typing';
+  if (matchup === 'anipang_td') return 'towerdefense';
   return 'tetris';
 }
 
 function getAttackerSide() {
   if (matchup === 'typing_shooter') return 'shooter';
+  if (matchup === 'anipang_td') return 'anipang';
   return matchup;
+}
+
+function isTdMatch() {
+  return matchup === 'anipang_td';
 }
 
 function getBuilderLabel() {
@@ -6981,7 +8613,9 @@ function getBuilderBadge() {
 
 function getBuilderThemeClass() {
   const b = getBuilderSide();
-  return b === 'typing' ? 'theme-typing' : 'theme-puyo';
+  if (b === 'typing') return 'theme-typing';
+  if (b === 'towerdefense') return 'theme-td';
+  return 'theme-puyo';
 }
 
 function getBuilderAccentColor() {
@@ -7054,13 +8688,21 @@ function applyCabinetThemes() {
   dom.modalBuilderTitle.style.color = bldColor;
   dom.modalOpponentTitle.textContent = attName;
   dom.modalOpponentTitle.style.color = attColor;
-  dom.tugLeftLabel.textContent = isShooter
-    ? '✈️ 0개 (비행슈팅 승)'
-    : (isAnipang ? '🐾 0개 (애니팡 승)' : '🔥 0개 (벽돌깨기 승)');
-  dom.tugRightLabel.textContent = isTyping ? '⌨️ 15줄 (타자게임 승)' : '🟢 15줄 (테트리스 승)';
-  dom.secondaryCountLbl.textContent = isShooter
-    ? '보유 폭탄'
-    : (isAnipang ? '피버 게이지' : '활성 마법 공');
+  const isTd = isTdMatch();
+  dom.tugLeftLabel.textContent = isTd
+    ? '🐾 기지 HP 0 (애니팡 승)'
+    : (isShooter ? '✈️ 0개 (비행슈팅 승)' : (isAnipang ? '🐾 0개 (애니팡 승)' : '🔥 0개 (벽돌깨기 승)'));
+  dom.tugRightLabel.textContent = isTd
+    ? '🏰 방어 100% (타워디펜스 승)'
+    : (isTyping ? '⌨️ 15줄 (타자게임 승)' : '🟢 15줄 (테트리스 승)');
+  dom.tugTitle.textContent = isTd ? '방어 게이지' : '승리 전선 게이지';
+  dom.bricksCountLbl.textContent = isTd ? '타워디펜스 기지 HP' : '남은 Complete 벽돌';
+  dom.secondaryCountLbl.textContent = isTd
+    ? '소환 건물'
+    : (isShooter ? '보유 폭탄' : (isAnipang ? '피버 게이지' : '활성 마법 공'));
+  dom.anipangGimmickHint.innerHTML = isTd
+    ? '• 3매치 → 그 동물의 소환 건물 생성 · 같은 건물 3개 일렬 → +1 합체<br />• 건물을 클릭해 자리를 바꿀 수 있어요 · 피버 = 총공격 러시!'
+    : '• 하단 8×5 동물 3매치 → 별탄 연쇄로 다회타격 벽돌 격파!<br />• 4매치: ✨줄무늬 팡 · 5/L/T매치: 🌈무지개 팡!';
 
   dom.arenaLayout.classList.toggle('mode-2p', is2P);
   dom.leftCabinet.className = `board-cabinet ${leftIsBuilder ? bldTheme : attTheme}`;
@@ -7069,8 +8711,8 @@ function applyCabinetThemes() {
   dom.leftFactionTitle.textContent = leftIsBuilder ? bldBadge : attBadge;
   dom.rightFactionTitle.textContent = leftIsBuilder ? attBadge : bldBadge;
 
-  const builderGoal = '🎯 목표: 줄 완성으로 상대 보드 15줄 돌파!';
-  const attackerGoal = '🎯 목표: 내려오는 벽돌을 0개로 전멸!';
+  const builderGoal = isTd ? '🎯 목표: 타워로 막아내며 방어 게이지 100%!' : '🎯 목표: 줄 완성으로 상대 보드 15줄 돌파!';
+  const attackerGoal = isTd ? '🎯 목표: 몬스터를 소환해 적 기지 HP 0으로!' : '🎯 목표: 내려오는 벽돌을 0개로 전멸!';
   dom.leftGoalStrip.textContent = leftIsBuilder ? builderGoal : attackerGoal;
   dom.rightGoalStrip.textContent = leftIsBuilder ? attackerGoal : builderGoal;
 
@@ -7085,6 +8727,7 @@ function applyCabinetThemes() {
     dom.botRoleBadge.className = 'role-badge you';
 
     dom.tetrisTacticalCard.style.display = bldSide === 'tetris' ? 'block' : 'none';
+    dom.tdTacticalCard.style.display = isTd ? 'block' : 'none';
     dom.typingTacticalCard.style.display = isTyping ? 'block' : 'none';
     dom.pitTacticalCard.style.display = atkSide === 'breakout' ? 'block' : 'none';
     dom.shooterTacticalCard.style.display = isShooter ? 'block' : 'none';
@@ -7092,10 +8735,16 @@ function applyCabinetThemes() {
 
     dom.rightBotStats.style.display = 'none';
     dom.rightControlsHint.style.display = 'flex';
-    dom.leftControlsHint.innerHTML = isTyping
-      ? '<span class="key-chip">단어 입력</span> <span class="key-chip">Enter / Space</span> 블록 투하 · 입력마다 5줄 리셋!'
-      : '<span class="key-chip">A D</span> 이동 <span class="key-chip">W/E/Q</span> 회전 ' +
-        '<span class="key-chip">S</span> 드롭 <span class="key-chip">Space</span> 하드드롭 <span class="key-chip">C</span> 홀드';
+    if (isTd) {
+      dom.leftControlsHint.innerHTML =
+        '<span class="key-chip">WASD</span> 칸 이동 <span class="key-chip">Space</span> 건설 <span class="key-chip">1~4 / Q E</span> 타워 선택 ' +
+        '<span class="key-chip">F / 좌Shift</span> ☄️ 메테오 · 마우스 클릭도 OK';
+    } else {
+      dom.leftControlsHint.innerHTML = isTyping
+        ? '<span class="key-chip">단어 입력</span> <span class="key-chip">Enter / Space</span> 블록 투하 · 입력마다 5줄 리셋!'
+        : '<span class="key-chip">A D</span> 이동 <span class="key-chip">W/E/Q</span> 회전 ' +
+          '<span class="key-chip">S</span> 드롭 <span class="key-chip">Space</span> 하드드롭 <span class="key-chip">C</span> 홀드';
+    }
     if (isShooter) {
       // 타자게임 2P에서는 Enter가 1P 단어 입력에 쓰이므로 폭탄은 우Shift / 클릭만 안내
       const bombKeys = isTyping ? '우Shift / 클릭' : 'Enter / 우Shift / 클릭';
@@ -7103,7 +8752,8 @@ function applyCabinetThemes() {
         `<span class="key-chip">↑↓←→</span> 또는 <span class="key-chip">마우스</span> 비행 · <span class="key-chip">${bombKeys}</span> 💣 폭탄!`;
     } else if (isAnipang) {
       dom.rightControlsHint.innerHTML =
-        '<span class="key-chip">마우스 드래그/클릭</span> 또는 <span class="key-chip">↑↓←→ + Enter</span> 매치 · <span class="key-chip">우Shift</span> 🌟 피버!';
+        '<span class="key-chip">마우스 드래그/클릭</span> 또는 <span class="key-chip">↑↓←→ + Enter</span> 매치 · <span class="key-chip">우Shift</span> 🌟 피버!' +
+        (isTd ? ' · 건물 클릭 = 자리 바꾸기' : '');
     } else {
       dom.rightControlsHint.innerHTML =
         '<span class="key-chip">← →</span> 또는 <span class="key-chip">마우스</span> 이동 · <span class="key-chip">↑ / Enter / 클릭</span> 퓨전!';
@@ -7115,6 +8765,7 @@ function applyCabinetThemes() {
     dom.botRoleBadge.className = 'role-badge bot';
 
     dom.tetrisTacticalCard.style.display = leftIsBuilder && bldSide === 'tetris' ? 'block' : 'none';
+    dom.tdTacticalCard.style.display = leftIsBuilder && isTd ? 'block' : 'none';
     dom.typingTacticalCard.style.display = leftIsBuilder && isTyping ? 'block' : 'none';
     dom.pitTacticalCard.style.display = !leftIsBuilder && atkSide === 'breakout' ? 'block' : 'none';
     dom.shooterTacticalCard.style.display = !leftIsBuilder && isShooter ? 'block' : 'none';
@@ -7123,7 +8774,11 @@ function applyCabinetThemes() {
     dom.rightBotStats.style.display = 'flex';
     dom.rightControlsHint.style.display = 'none';
 
-    if (leftIsBuilder) {
+    if (leftIsBuilder && isTd) {
+      dom.leftControlsHint.innerHTML =
+        '<span class="key-chip">클릭</span> 타워 건설 · <span class="key-chip">1~4 / Q E</span> 타워 선택 · ' +
+        '<span class="key-chip">WASD/↑↓←→ + Space</span> · <span class="key-chip">Shift / F</span> ☄️ 메테오';
+    } else if (leftIsBuilder) {
       dom.leftControlsHint.innerHTML = isTyping
         ? '<span class="key-chip">입력창</span> 상단 단어 입력 후 <span class="key-chip">Enter / Space</span> · 매 입력마다 5줄 리셋!'
         : '<span class="key-chip">←→</span> 이동 <span class="key-chip">↑/X/Z</span> 회전 ' +
@@ -7135,7 +8790,7 @@ function applyCabinetThemes() {
     } else if (isAnipang) {
       dom.leftControlsHint.innerHTML =
         '<span class="key-chip">드래그 / 클릭</span> 동물 3매치 · <span class="key-chip">WASD / ↑↓←→ + Space</span> · ' +
-        '<span class="key-chip">Shift / F</span> 🌟 피버!';
+        '<span class="key-chip">Shift / F</span> 🌟 피버!' + (isTd ? ' · 건물 클릭 = 자리 바꾸기' : '');
     } else {
       dom.leftControlsHint.innerHTML =
         '<span class="key-chip">마우스</span> 또는 <span class="key-chip">←→ / A D</span> 고속 패들 · ' +
@@ -7158,6 +8813,8 @@ function startNewMatch() {
   breakoutBot.setDifficulty(selectedDiff);
   shooterBot.setDifficulty(selectedDiff);
   anipangBot.setDifficulty(selectedDiff);
+  tdBot.setDifficulty(selectedDiff);
+  tdBot.reset();
   tetrisBot.reset();
   typingBot.reset();
   breakoutBot.reset();
@@ -7179,7 +8836,7 @@ function startNewMatch() {
   const realBuilderSide = getBuilderSide();
   const realPlayerSide = selectedSide === 'tetris' ? realBuilderSide : getAttackerSide();
   const audioSide = playMode === '2p' ? 'both' : realPlayerSide;
-  engine = new GameEngine({
+  engine = createEngine({
     mode: playMode,
     matchup,
     playerSide: realPlayerSide,
@@ -7196,6 +8853,29 @@ function startNewMatch() {
   if (isHumanTypingPlayer()) {
     setTimeout(() => { dom.typingInput.focus(); }, 40);
   }
+  buildTdTowerButtons();
+}
+
+// 타워디펜스 HUD의 타워 선택 버튼 (1~4)
+function buildTdTowerButtons() {
+  dom.tdTowerBtns.innerHTML = '';
+  TD_TOWER_TYPES.forEach((type, i) => {
+    const info = TD_TOWER_INFO[type];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'td-tower-btn';
+    btn.dataset.type = type;
+    btn.title = `${info.name}: ${info.desc}`;
+    btn.innerHTML = `<span>${i + 1}. ${info.icon} ${info.name}</span><span class="tb-cost">${info.cost}G</span>`;
+    btn.addEventListener('click', () => {
+      if (engine && engine.status === 'playing' && engine.td && isHumanTdPlayer()) engine.selectTowerType(type);
+    });
+    dom.tdTowerBtns.appendChild(btn);
+  });
+}
+
+function isHumanTdPlayer() {
+  return isTdMatch() && (playMode === '2p' || selectedSide === 'tetris');
 }
 
 function showResultModal(winner, reason) {
@@ -7221,7 +8901,16 @@ function showResultModal(winner, reason) {
   dom.resTime.textContent = formatTime(engine.time);
   dom.resLines.textContent = `${engine.tetrisLinesTotal}줄`;
   dom.resBroken.textContent = `${engine.bricksBrokenTotal}개`;
-  if (atkSide === 'shooter') {
+  dom.resLinesLbl.textContent = '완성 줄';
+  dom.resBrokenLbl.textContent = '파괴 벽돌';
+  if (isTdMatch()) {
+    dom.resLines.textContent = `${engine.td.kills}마리`;
+    dom.resLinesLbl.textContent = '몬스터 처치';
+    dom.resBroken.textContent = `${engine.buildingsMade}개`;
+    dom.resBrokenLbl.textContent = '소환 건물';
+    dom.resSpecial.textContent = `${engine.td.towerMerges + engine.buildingMerges}회`;
+    dom.resSpecialLbl.textContent = '합체 (타워+건물)';
+  } else if (atkSide === 'shooter') {
     dom.resSpecial.textContent = `${engine.bombsUsed}회`;
     dom.resSpecialLbl.textContent = '폭탄 투하';
   } else if (atkSide === 'anipang') {
@@ -7269,9 +8958,26 @@ function updateTitleSelectionUI() {
   dom.onePOptions.style.display = is2P ? 'none' : 'block';
   dom.twoPOptions.style.display = is2P ? 'block' : 'none';
 
-  // Update Builder Faction Card (테트리스 / 타자게임)
-  dom.pickTetris.className = `faction-card ${isTyping ? 'typing-card' : 'puyo-card'}${selectedSide === 'tetris' ? ' selected' : ''}`;
-  if (isTyping) {
+  // Update Builder Faction Card (테트리스 / 타자게임 / 타워디펜스)
+  const isTd = isTdMatch();
+  const builderCardTheme = isTd ? 'td-card' : (isTyping ? 'typing-card' : 'puyo-card');
+  dom.pickTetris.className = `faction-card ${builderCardTheme}${selectedSide === 'tetris' ? ' selected' : ''}`;
+  dom.winSummaryAttacker.innerHTML = isTd
+    ? '🐾 <b>애니팡 승</b>: 몬스터를 소환해 <b>타워디펜스 기지 HP를 0</b>으로 만들기'
+    : '⚔ <b>뿌셔뿌셔(파괴 진영) 승</b>: 내려오는 벽돌을 <b>0개</b>로 전멸시키기';
+  if (isTd) {
+    dom.builderCardTitle.textContent = '🏰 타워디펜스';
+    dom.builderCardTag.textContent = '방어 · 건설 · 합체';
+    dom.builderCardDesc.innerHTML = '시간과 몬스터 처치로 <b>골드</b>를 모아 길목에 <b>타워</b>를 지어 기지를 지키세요!';
+    dom.builderCardPerks.innerHTML =
+      '<li><b>4종 타워</b>: 🏹궁수 · 💣대포(범위) · ❄️얼음(둔화) · ⚡번개(연쇄)</li>' +
+      '<li><b>같은 타워 3개 일렬 → +1 합체</b> (최대 Lv.4)</li>' +
+      '<li><b>☄️ 메테오</b>: 전체 강타 + 상대 퍼즐 블록 빙결!</li>';
+    dom.winSummaryBuilder.innerHTML =
+      '🏰 <b>타워디펜스 승</b>: 몬스터를 막아내며 <b>방어 게이지 100%</b> 채우기 (시간 + 처치)';
+    dom.twoPBuilderHint.innerHTML =
+      `<b>🏰 ${labels.left} 타워디펜스 (좌측 보드)</b>: <b>WASD</b> 칸 이동 · <b>Space</b> 건설 · <b>1~4 / Q E</b> 타워 선택 · <b>F / 좌Shift</b> ☄️ 메테오 · 좌측 보드 마우스 클릭`;
+  } else if (isTyping) {
     dom.builderCardTitle.textContent = '⌨️ 타자게임';
     dom.builderCardTag.textContent = '타자 · 공백 채우기';
     dom.builderCardDesc.innerHTML = '상단 5줄 <b>2~4어절 한글 단어</b>를 입력해 아래 빈칸을 메워 줄을 완성하면 <b>상대 보드에 벽돌이 추가</b>됩니다!';
@@ -7312,6 +9018,16 @@ function updateTitleSelectionUI() {
       '<li><b>💣 메가 폭탄</b>: 전 화면 적 탄막 소거 + 광역 폭격!</li>';
     dom.twoPAttackerHint.innerHTML =
       `<b>✈️ ${labels.right} 비행슈팅 (우측 보드)</b>: <b>↑↓←→</b> 또는 <b>우측 보드 마우스</b> 4방향 비행 · <b>${isTyping ? '우Shift / 클릭' : 'Enter / 우Shift / 클릭'}</b> 💣 메가 폭탄!`;
+  } else if (isAnipang && isTd) {
+    dom.attackerCardTitle.textContent = '🐾 애니팡';
+    dom.attackerCardTag.textContent = '매치3 · 몬스터 소환';
+    dom.attackerCardDesc.innerHTML = '동물을 3매치하면 그 동물의 <b>소환 건물</b>이 생겨 <b>몬스터</b>가 적 기지로 쳐들어갑니다!';
+    dom.attackerCardPerks.innerHTML =
+      '<li><b>5종 몬스터</b>: 🐰빠름 · 🐥떼 · 🐻탱커 · 🐸둔화 면역 · 🐱회피</li>' +
+      '<li><b>같은 건물 3개 일렬 → +1 합체</b> · 클릭으로 건물 자리 바꾸기</li>' +
+      '<li><b>🌟 피버 러시</b>: 건물 즉시 출격 + 몬스터 가속·보호막!</li>';
+    dom.twoPAttackerHint.innerHTML =
+      `<b>🐾 ${labels.right} 애니팡 (우측 보드)</b>: <b>우측 보드 마우스 드래그/클릭</b> 또는 <b>↑↓←→ + Enter</b> 스왑 · <b>우Shift</b> 🌟 피버 러시 · 건물 클릭 = 자리 바꾸기`;
   } else if (isAnipang) {
     dom.attackerCardTitle.textContent = '🐾 애니팡';
     dom.attackerCardTag.textContent = '매치3 · 다회타격 별탄';
@@ -7432,6 +9148,11 @@ dom.feverBtn.addEventListener('click', () => {
   }
 });
 
+dom.meteorBtn.addEventListener('click', () => {
+  audio.unlock();
+  if (engine && engine.status === 'playing' && isHumanTdPlayer()) engine.triggerMeteor();
+});
+
 // --- Typing Input (한글 IME 조합 안전 처리) ---
 function doSubmitTyping() {
   pendingTypingSubmit = false;
@@ -7528,8 +9249,10 @@ window.addEventListener('keydown', (e) => {
   const atkSide = getAttackerSide();
 
   if (playMode === '2p') {
-    // 좌측 Builder (Tetris; Typing uses input box)
-    if (bldSide === 'tetris') {
+    // 좌측 Builder (Tetris / TowerDefense; Typing uses input box)
+    if (bldSide === 'towerdefense') {
+      handleTdKey(e.code, true);
+    } else if (bldSide === 'tetris') {
       if (e.code === 'KeyA') { engine.movePiece(-1); dasDir = -1; dasTimer = 0.14; arrTimer = 0; }
       else if (e.code === 'KeyD') { engine.movePiece(1); dasDir = 1; dasTimer = 0.14; arrTimer = 0; }
       else if (e.code === 'KeyW' || e.code === 'KeyE') engine.rotatePiece(1);
@@ -7555,7 +9278,9 @@ window.addEventListener('keydown', (e) => {
       else if (e.code === 'ShiftRight') engine.triggerAnipangFever();
     }
   } else if (selectedSide === 'tetris') {
-    if (bldSide === 'tetris') {
+    if (bldSide === 'towerdefense') {
+      handleTdKey(e.code, false);
+    } else if (bldSide === 'tetris') {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') { engine.movePiece(-1); dasDir = -1; dasTimer = 0.14; arrTimer = 0; }
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') { engine.movePiece(1); dasDir = 1; dasTimer = 0.14; arrTimer = 0; }
       else if (e.code === 'ArrowUp' || e.code === 'KeyX' || e.code === 'KeyW') engine.rotatePiece(1);
@@ -7584,6 +9309,23 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// 타워디펜스 키 입력: 2P(왼손)에서는 WASD만, 1P에서는 방향키도 사용
+function handleTdKey(code, leftHandOnly) {
+  if (!engine.td) return;
+  if (code === 'KeyA' || (!leftHandOnly && code === 'ArrowLeft')) engine.moveTdCursor(-1, 0);
+  else if (code === 'KeyD' || (!leftHandOnly && code === 'ArrowRight')) engine.moveTdCursor(1, 0);
+  else if (code === 'KeyW' || (!leftHandOnly && code === 'ArrowUp')) engine.moveTdCursor(0, -1);
+  else if (code === 'KeyS' || (!leftHandOnly && code === 'ArrowDown')) engine.moveTdCursor(0, 1);
+  else if (code === 'Space' || (!leftHandOnly && code === 'Enter')) engine.tdActionAtCursor();
+  else if (code === 'KeyQ') engine.cycleTowerType(-1);
+  else if (code === 'KeyE') engine.cycleTowerType(1);
+  else if (/^Digit[1-4]$/.test(code)) engine.selectTowerType(TD_TOWER_TYPES[Number(code.slice(5)) - 1]);
+  else if (code === 'KeyF' || code === 'ShiftLeft' || (!leftHandOnly && code === 'ShiftRight')) engine.triggerMeteor();
+  else return;
+  // 키보드를 쓰기 시작하면 마우스 호버 미리보기는 숨김
+  engine.td.hover = null;
+}
+
 window.addEventListener('keyup', (e) => {
   keys[e.code] = false;
   if (playMode === '2p') {
@@ -7608,8 +9350,18 @@ function getBoardCoords(canvasEl, clientX, clientY) {
   };
 }
 
+function isPlayerTdCanvas(cv) {
+  return isHumanTdPlayer() && cv === dom.leftCanvas;
+}
+
 function handlePointerMove(canvasEl, clientX, clientY) {
-  if (inMenu || !engine || engine.status !== 'playing' || !isPlayerAttackerCanvas(canvasEl)) return;
+  if (inMenu || !engine || engine.status !== 'playing') return;
+  if (isPlayerTdCanvas(canvasEl)) {
+    const pt = getBoardCoords(canvasEl, clientX, clientY);
+    engine.tdPointerMove(pt.x, pt.y);
+    return;
+  }
+  if (!isPlayerAttackerCanvas(canvasEl)) return;
   const pt = getBoardCoords(canvasEl, clientX, clientY);
   if (getAttackerSide() === 'anipang') {
     if (anipangDragStart && !anipangDragStart.swapped) {
@@ -7633,7 +9385,13 @@ function handlePointerDown(canvasEl, clientX, clientY) {
   if (!inMenu && engine && engine.status === 'playing' && canvasEl === dom.leftCanvas && isHumanTypingPlayer()) {
     setTimeout(() => { dom.typingInput.focus(); }, 10);
   }
-  if (inMenu || !engine || engine.status !== 'playing' || !isPlayerAttackerCanvas(canvasEl)) return;
+  if (inMenu || !engine || engine.status !== 'playing') return;
+  if (isPlayerTdCanvas(canvasEl)) {
+    const pt = getBoardCoords(canvasEl, clientX, clientY);
+    engine.tdPointerDown(pt.x, pt.y);
+    return;
+  }
+  if (!isPlayerAttackerCanvas(canvasEl)) return;
   const pt = getBoardCoords(canvasEl, clientX, clientY);
   const atkSide = getAttackerSide();
   if (atkSide === 'anipang') {
@@ -7641,6 +9399,11 @@ function handlePointerDown(canvasEl, clientX, clientY) {
     if (pt.y >= 14.3 && pt.y < 15.5 && engine.anipangFever >= 100) {
       engine.triggerAnipangFever();
       return;
+    }
+    // 타워디펜스 대전: 상단 소환 건물 슬롯 클릭 = 선택 / 자리 바꾸기
+    if (isTdMatch()) {
+      const slot = engine.boardToSummonSlot(pt.x, pt.y);
+      if (slot) { engine.clickSummonSlot(slot.r, slot.c); return; }
     }
     const cell = engine.boardToAnipangCell(pt.x, pt.y);
     if (cell) {
@@ -7661,6 +9424,7 @@ window.addEventListener('pointercancel', () => { anipangDragStart = null; });
 
 [dom.leftCanvas, dom.rightCanvas].forEach((cv) => {
   cv.addEventListener('pointermove', (e) => handlePointerMove(cv, e.clientX, e.clientY));
+  cv.addEventListener('pointerleave', () => { if (engine && engine.td) engine.td.hover = null; });
   cv.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.pointerType !== 'mouse') {
@@ -7746,14 +9510,24 @@ function syncHud() {
     dom.sdBadge.textContent = `가속 x${engine.getSpeedMultiplier().toFixed(2)}`;
   } else dom.sdBadge.classList.remove('active');
 
-  dom.frontHeightText.textContent = `${stats.height} / ${WIN_HEIGHT}줄`;
-  const pct = Math.max(0, Math.min(100, (stats.height / WIN_HEIGHT) * 100));
-  dom.tugBarFill.style.width = `${pct}%`;
-  dom.tugMarker.style.left = `calc(${pct}% - 1.5px)`;
-  dom.bricksCountVal.textContent = `${stats.count}`;
-  dom.secondaryCountVal.textContent = isShooter
-    ? `${engine.fighter.bombs}`
-    : (isAnipang ? `${Math.floor(engine.anipangFever)}%` : `${engine.balls.length}`);
+  const isTd = !!engine.td;
+  if (isTd) {
+    const g = Math.max(0, Math.min(100, engine.td.gauge));
+    dom.frontHeightText.textContent = `${Math.floor(g)}% · 기지 ${Math.ceil(engine.td.baseHp)}/${engine.td.baseMaxHp}`;
+    dom.tugBarFill.style.width = `${g}%`;
+    dom.tugMarker.style.left = `calc(${g}% - 1.5px)`;
+    dom.bricksCountVal.textContent = `${Math.ceil(engine.td.baseHp)}`;
+    dom.secondaryCountVal.textContent = `${engine.countBuildings()}`;
+  } else {
+    dom.frontHeightText.textContent = `${stats.height} / ${WIN_HEIGHT}줄`;
+    const pct = Math.max(0, Math.min(100, (stats.height / WIN_HEIGHT) * 100));
+    dom.tugBarFill.style.width = `${pct}%`;
+    dom.tugMarker.style.left = `calc(${pct}% - 1.5px)`;
+    dom.bricksCountVal.textContent = `${stats.count}`;
+    dom.secondaryCountVal.textContent = isShooter
+      ? `${engine.fighter.bombs}`
+      : (isAnipang ? `${Math.floor(engine.anipangFever)}%` : `${engine.balls.length}`);
+  }
 
   // Active Buffs/Debuffs strip
   const activeFx = engine.getActiveEffectsList();
@@ -7772,6 +9546,28 @@ function syncHud() {
     dom.actionFeed.innerHTML = engine.actionFeed
       .map((a) => `<div class="feed-item" style="border-left-color:${a.color}">${a.text}</div>`)
       .join('');
+  }
+
+  // Tower Defense HUD
+  if (isTd && isHumanTdPlayer()) {
+    const td = engine.td;
+    dom.tdGoldText.textContent = `💰 ${Math.floor(td.gold)}G`;
+    dom.tdTowerBtns.querySelectorAll('.td-tower-btn').forEach((btn) => {
+      const type = btn.dataset.type;
+      btn.classList.toggle('selected', td.selectedType === type);
+      btn.classList.toggle('poor', td.gold < TD_TOWER_INFO[type].cost);
+    });
+    dom.tdKillsVal.textContent = `${td.kills}마리 · ${td.towerMerges}회`;
+    const keyLabel = playMode === '2p' ? 'F/좌Shift' : 'Shift/F';
+    if (td.meteor >= 100) {
+      dom.meteorBtn.disabled = false;
+      dom.meteorBtn.classList.add('ready');
+      dom.meteorBtn.textContent = `☄️ 메테오 낙하! (${keyLabel})`;
+    } else {
+      dom.meteorBtn.disabled = true;
+      dom.meteorBtn.classList.remove('ready');
+      dom.meteorBtn.textContent = `☄️ 메테오 충전 중 (${Math.floor(td.meteor)}%)`;
+    }
   }
 
   // Tetris HUD
@@ -7863,7 +9659,7 @@ function syncHud() {
     if (engine.anipangFever >= 100) {
       dom.feverBtn.disabled = false;
       dom.feverBtn.classList.add('ready');
-      dom.feverBtn.textContent = `🌟 피버 팡 발사! (${keyLabel})`;
+      dom.feverBtn.textContent = isTd ? `🌟 피버 러시 출격! (${keyLabel})` : `🌟 피버 팡 발사! (${keyLabel})`;
     } else {
       dom.feverBtn.disabled = true;
       dom.feverBtn.classList.remove('ready');
@@ -7872,7 +9668,15 @@ function syncHud() {
   }
 
   // 1P Bot mini stats
-  if (playMode === '1p') {
+  if (playMode === '1p' && isTd) {
+    if (selectedSide === 'tetris') {
+      dom.botStatLeft.textContent = `건물: ${engine.countBuildings()}개 · 소환 ${engine.monstersSpawned}`;
+      dom.botStatRight.textContent = `피버 러시: ${engine.anipangFeversUsed}회`;
+    } else {
+      dom.botStatLeft.textContent = `타워: ${engine.td.towersBuilt}개 · 💰${Math.floor(engine.td.gold)}G`;
+      dom.botStatRight.textContent = `처치: ${engine.td.kills}마리`;
+    }
+  } else if (playMode === '1p') {
     if (selectedSide === 'tetris') {
       dom.botStatLeft.textContent = `파괴: ${engine.bricksBrokenTotal}개`;
       dom.botStatRight.textContent = isShooter
@@ -7894,9 +9698,11 @@ const previewTypingBot = new TypingBot('normal');
 const previewBBot = new BreakoutBot('normal');
 const previewSBot = new ShooterBot('normal');
 const previewABot = new AnipangBot('normal');
+const previewTdBot = new TowerDefenseBot('normal');
 
 function resetPreviewEngine() {
-  previewEngine = new GameEngine({ mode: '1p', matchup, playerSide: 'tetris', difficulty: 'normal' });
+  previewEngine = createEngine({ mode: '1p', matchup, playerSide: 'tetris', difficulty: 'normal' });
+  previewTdBot.reset();
   previewTBot.reset();
   previewTypingBot.reset();
   previewBBot.reset();
@@ -7920,6 +9726,7 @@ function frame(now) {
     accum -= FIXED_DT;
     if (inMenu) {
       if (previewEngine.builderSide === 'typing') previewTypingBot.update(previewEngine, FIXED_DT);
+      else if (previewEngine.builderSide === 'towerdefense') previewTdBot.update(previewEngine, FIXED_DT);
       else previewTBot.update(previewEngine, FIXED_DT);
       if (previewEngine.attackerSide === 'shooter') previewSBot.update(previewEngine, FIXED_DT);
       else if (previewEngine.attackerSide === 'anipang') previewABot.update(previewEngine, FIXED_DT);
@@ -7937,6 +9744,7 @@ function frame(now) {
           else breakoutBot.update(engine, FIXED_DT);
         } else {
           if (bldSide === 'typing') typingBot.update(engine, FIXED_DT);
+          else if (bldSide === 'towerdefense') tdBot.update(engine, FIXED_DT);
           else tetrisBot.update(engine, FIXED_DT);
         }
       }
@@ -7945,9 +9753,12 @@ function frame(now) {
   }
 
   const leftIsBuilder = playMode === '2p' ? true : selectedSide === 'tetris';
-  const builderRenderMode = getBuilderSide() === 'typing' ? 'typing' : 'puyo';
+  const bldRender = getBuilderSide();
+  const builderRenderMode = bldRender === 'typing' ? 'typing' : (bldRender === 'towerdefense' ? 'td' : 'puyo');
   const atkSide = getAttackerSide();
-  const attackerRenderMode = atkSide === 'shooter' ? 'shooter' : (atkSide === 'anipang' ? 'anipang' : 'pit');
+  const attackerRenderMode = atkSide === 'shooter'
+    ? 'shooter'
+    : (atkSide === 'anipang' ? (bldRender === 'towerdefense' ? 'anipang_td' : 'anipang') : 'pit');
   const leftMode = leftIsBuilder ? builderRenderMode : attackerRenderMode;
   const rightMode = leftIsBuilder ? attackerRenderMode : builderRenderMode;
 

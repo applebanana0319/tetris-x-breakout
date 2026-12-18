@@ -8,7 +8,9 @@ const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
 
 const moduleOrder = [
   'src/engine.js',
+  'src/td.js',
   'src/audio.js',
+  'src/td-renderer.js',
   'src/renderer.js',
   'src/bots.js',
   'src/main.js',

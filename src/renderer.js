@@ -23,6 +23,7 @@ import {
   RAIDEN_WEAPON_INFO,
   getPieceCells,
 } from './engine.js';
+import { renderTowerDefenseView, renderSummonView } from './td-renderer.js';
 
 export const PUYO_COLORS = [
   { main: '#22c1d6', light: '#99f6ff', dark: '#0e7490' }, // I
@@ -111,12 +112,14 @@ export class DualRenderer {
     const isBuilder = isPuyo || isTyping;
     const isShooter = mode === 'shooter';
     const isAnipang = mode === 'anipang';
+    const isTd = mode === 'td';
+    const isSummon = mode === 'anipang_td';
     const cw = width / COLS;
     const ch = height / ROWS;
 
     ctx.save();
 
-    const shake = isBuilder ? engine.shakeTetris : engine.shakePit;
+    const shake = isBuilder || isTd ? engine.shakeTetris : engine.shakePit;
     if (shake > 0.01) {
       const mag = shake * (width * 0.022);
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
@@ -131,7 +134,11 @@ export class DualRenderer {
       h: ch,
     });
 
-    if (isPuyo) {
+    if (isTd) {
+      renderTowerDefenseView(this, ctx, engine, width, height, cw, ch, toScreenX, toScreenY);
+    } else if (isSummon) {
+      renderSummonView(this, ctx, engine, width, height, cw, ch, toScreenX, toScreenY);
+    } else if (isPuyo) {
       this._renderPuyoBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
     } else if (isTyping) {
       this._renderTypingBoard(ctx, engine, width, height, cw, ch, toScreenX, toScreenY, cellRect);
@@ -144,7 +151,7 @@ export class DualRenderer {
     }
 
     // Popups always render above fog/effects
-    const popupView = isBuilder ? 'puyo' : 'pit';
+    const popupView = isTd ? 'td' : (isBuilder ? 'puyo' : 'pit');
     for (const pop of engine.popups) {
       if (pop.view !== 'both' && pop.view !== popupView) continue;
       const age = pop.maxLife - pop.life;
@@ -976,6 +983,13 @@ export class DualRenderer {
       }
     }
 
+    this._drawAnipangPuzzleTray(ctx, engine, width, height, cw, ch, toScreenX, toScreenY);
+    this._drawAnipangFx(ctx, engine, width, height, cw, ch, toScreenX, toScreenY);
+    this._drawProximityAlert(ctx, engine, width, height);
+  }
+
+  // 피버 리본 + 8×5 동물 퍼즐 + 줄무늬 빔 + 별탄 (애니팡 보드 하단 공용: 벽돌전 · 타워디펜스전)
+  _drawAnipangPuzzleTray(ctx, engine, width, height, cw, ch, toScreenX, toScreenY) {
     // 4) Compact Fever & Combo Ribbon right above the Anipang puzzle tray
     const ribY = 14.55 * ch;
     const ribH = ch * 0.78;
@@ -1002,7 +1016,7 @@ export class DualRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
     const ribLabel = engine.anipangFever >= 100
-      ? '🌟 FEVER READY! (클릭/버튼 발사!)'
+      ? (engine.builderSide === 'towerdefense' ? '🌟 피버 러시 READY! (클릭/버튼)' : '🌟 FEVER READY! (클릭/버튼 발사!)')
       : `🐾 FEVER ${Math.floor(engine.anipangFever)}%${engine.anipangCombo >= 2 ? ` · ${engine.anipangCombo} COMBO!` : ''}`;
     ctx.fillText(ribLabel, width / 2, ribY + ribH / 2 + 0.5);
     ctx.restore();
@@ -1099,7 +1113,10 @@ export class DualRenderer {
       ctx.stroke();
       ctx.restore();
     }
+  }
 
+  // 충격파 · 파티클 · 피버 섬광 · 먹물 장막 (애니팡 보드 공용)
+  _drawAnipangFx(ctx, engine, width, height, cw, ch, toScreenX, toScreenY) {
     // 9) Shockwaves & Particles
     for (const sw of engine.shockwaves) {
       if (sw.view !== 'both' && sw.view !== 'pit') continue;
@@ -1137,8 +1154,6 @@ export class DualRenderer {
       const curPos = engine.anipangCellToBoard(engine.anipangCursor.c, engine.anipangCursor.r);
       this._drawBlindFog(ctx, engine, width, height, cw, toScreenX(curPos.x), toScreenY(curPos.y), false);
     }
-
-    this._drawProximityAlert(ctx, engine, width, height);
   }
 
   _drawAnipangBrick(ctx, cell, rect, armorActive, t) {

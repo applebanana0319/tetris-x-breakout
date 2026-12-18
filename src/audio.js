@@ -71,7 +71,7 @@ export class AudioSynth {
   handleEvent(ev, playerSide) {
     if (this.muted || !this.ctx) return;
     const isBoth = playerSide === 'both';
-    const isTetrisPlayer = isBoth || playerSide === 'tetris' || playerSide === 'typing';
+    const isTetrisPlayer = isBoth || playerSide === 'tetris' || playerSide === 'typing' || playerSide === 'towerdefense';
     const tetVol = isBoth ? 0.9 : (isTetrisPlayer ? 1.0 : 0.45);
     const pitVol = isBoth ? 0.9 : (isTetrisPlayer ? 0.5 : 1.0);
 
@@ -204,6 +204,41 @@ export class AudioSynth {
         [523, 659, 784, 1046, 1318].forEach((f, idx) => {
           this._tone(f, f * 1.04, 0.18, 'triangle', 0.09, idx * 0.055);
         });
+        break;
+      // --- 애니팡 vs 타워디펜스 ---
+      case 'tower_select':
+        if (isTetrisPlayer) this._tone(640, 760, 0.04, 'triangle', 0.04);
+        break;
+      case 'tower_build':
+        this._tone(330, 495, 0.09, 'square', 0.05 * tetVol);
+        this._tone(495, 660, 0.08, 'triangle', 0.045 * tetVol, 0.06);
+        break;
+      case 'tower_merge':
+      case 'building_merge':
+        [523, 784, 1046].forEach((f, idx) => {
+          this._tone(f, f * 1.06, 0.12, 'triangle', 0.07 * (ev.type === 'tower_merge' ? tetVol : pitVol), idx * 0.06);
+        });
+        break;
+      case 'tower_shot':
+        if (Math.random() < 0.35) this._tone(900, 700, 0.03, 'triangle', 0.012 * tetVol);
+        break;
+      case 'tower_zap':
+        if (Math.random() < 0.5) this._noise(0.05, 0.02 * tetVol, 2400);
+        break;
+      case 'tower_boom':
+        this._noise(0.12, 0.035 * tetVol, 300);
+        break;
+      case 'monster_kill':
+        if (Math.random() < 0.6) this._tone(760, 1020, 0.05, 'sine', 0.03 * tetVol);
+        break;
+      case 'base_hit':
+        this._tone(180, 110, 0.16, 'sawtooth', 0.06 * tetVol);
+        break;
+      case 'building_build':
+        this._tone(440, 620, 0.08, 'sine', 0.05 * pitVol);
+        break;
+      case 'building_move':
+        this._tone(500, 560, 0.05, 'sine', 0.04 * pitVol);
         break;
       case 'game_over': {
         const won = ev.winner === playerSide;
