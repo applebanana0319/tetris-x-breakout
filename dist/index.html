@@ -8582,19 +8582,20 @@ const FACTIONS = {
   shooter: { icon: '✈️', name: '비행슈팅', role: 'attacker', tag: '파괴 · 슈팅' },
   anipang: { icon: '🐾', name: '애니팡', role: 'attacker', tag: '매치3' },
 };
-const FACTION_ORDER = ['tetris', 'typing', 'breakout', 'shooter', 'anipang', 'towerdefense'];
+// 선택 화면 표시 순서 (상대 진영 목록도 이 순서를 따릅니다)
+const FACTION_ORDER = ['anipang', 'towerdefense', 'breakout', 'shooter', 'typing', 'tetris'];
 const FACTION_COLORS = {
   tetris: '#38bdf8', typing: '#34d399', towerdefense: '#22c55e',
   breakout: '#f59e0b', shooter: '#ef4444', anipang: '#f472b6',
 };
 // 진영별로 맞붙을 수 있는 상대 (대칭)
 const VALID_OPPONENTS = {
-  tetris: ['breakout', 'shooter', 'anipang'],
-  typing: ['shooter'],
-  breakout: ['tetris'],
-  shooter: ['tetris', 'typing'],
-  anipang: ['tetris', 'towerdefense'],
+  anipang: ['towerdefense', 'tetris'],
   towerdefense: ['anipang'],
+  breakout: ['tetris'],
+  shooter: ['typing', 'tetris'],
+  typing: ['shooter'],
+  tetris: ['anipang', 'breakout', 'shooter'],
 };
 const MATCHUP_BY_PAIR = {
   'breakout+tetris': 'breakout',
