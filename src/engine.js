@@ -587,6 +587,16 @@ export class GameEngine {
       this.fallTimer = 0;
       this.lockTimer = 0;
       this.lockResets = 0;
+      // 홀드에서 꺼낸 블록도 스폰과 동일하게 위치 검사 (기존 블록과 겹침 방지)
+      if (!this.isValidPosition(swapped, 0, 3, 18)) {
+        if (this.isValidPosition(swapped, 0, 3, 19)) {
+          this.activePiece.y = 19;
+        } else {
+          this.holdUsed = true;
+          this._endGame(this.attackerSide, '테트리스 진영 천장 초과 (TOP OUT!)');
+          return true;
+        }
+      }
     }
     this.holdUsed = true;
     this.onEvent({ type: 'tetris_hold' });
