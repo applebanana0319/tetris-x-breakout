@@ -1214,7 +1214,9 @@ canvas#rightCanvas {
 
 .faction-pick:hover { transform: translateY(-1px); border-color: #475569; }
 
-.faction-pick .fp-icon { font-size: 22px; line-height: 1.1; }
+.faction-pick .fp-icon { font-size: 22px; line-height: 1.1; display: inline-flex; align-items: center; justify-content: center; height: 25px; }
+.tetris-ico { display: inline-block; width: 0.72em; height: 1.05em; vertical-align: -0.18em; }
+.faction-pick .tetris-ico { width: 17px; height: 24px; vertical-align: middle; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45)); }
 .faction-pick .fp-name { font-size: 13px; font-weight: 900; }
 .faction-pick .fp-role { font-size: 10.5px; font-weight: 700; color: #94a3b8; }
 
@@ -1277,27 +1279,72 @@ canvas#rightCanvas {
 }
 
 .td-tower-btn {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 6px 8px;
-  border-radius: 9px;
-  border: 1.5px solid #334155;
-  background: #141a26;
+  column-gap: 6px;
+  row-gap: 1px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #2b3446;
+  background: linear-gradient(180deg, #1f2838 0%, #151c29 100%);
   color: #e2e8f0;
   font-size: 11.5px;
   font-weight: 800;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
   cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
-.td-tower-btn.selected { border-color: #facc15; background: rgba(250, 204, 21, 0.12); }
+.td-tower-btn::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--tc, #22c55e);
+}
+
+.td-tower-btn:hover { transform: translateY(-1px); border-color: #475569; }
+.td-tower-btn .tb-key {
+  position: absolute;
+  top: 4px; right: 5px;
+  font-size: 9px;
+  color: #64748b;
+}
+.td-tower-btn .tb-icon {
+  grid-row: 1 / span 2;
+  font-size: 18px;
+  line-height: 1;
+}
+.td-tower-btn .tb-name { font-size: 11.5px; }
+.td-tower-btn .tb-cost { font-size: 10.5px; color: #facc15; }
+
+.td-tower-btn.selected {
+  border-color: #facc15;
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.18) 0%, rgba(250, 204, 21, 0.06) 100%);
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.18), 0 0 12px rgba(250, 204, 21, 0.18);
+}
+.td-tower-btn.selected .tb-key { color: #facc15; }
 .td-tower-btn.poor { opacity: 0.5; }
-.td-tower-btn .tb-cost { color: #facc15; }
+.td-tower-btn.poor .tb-cost { color: #f87171; }
+
+.td-meteor-btn {
+  border-color: #7c2d12;
+  color: #fdba74;
+  background:
+    linear-gradient(90deg, rgba(251, 146, 60, 0.32) 0 var(--meteor, 0%), transparent var(--meteor, 0%)),
+    #1d1514;
+}
 
 .td-meteor-btn.ready {
   background: linear-gradient(135deg, #fb923c, #ef4444);
+  border-color: #fde68a;
   color: #fff;
+  box-shadow: 0 0 16px rgba(251, 146, 60, 0.55);
 }
 
 /* ===== 자동 플레이 (봇 vs 봇 관전) ===== */
@@ -1350,7 +1397,7 @@ canvas#rightCanvas {
       <!-- LEFT ARENA -->
       <div id="leftCabinet" class="board-cabinet theme-puyo">
         <div class="cabinet-header">
-          <span id="leftFactionTitle" class="faction-tag">🟢 테트리스</span>
+          <span id="leftFactionTitle" class="faction-tag"><svg class="tetris-ico" viewBox="0 0 22 32" aria-hidden="true"><rect x="1" y="1" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="2.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="11" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="12.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="11" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="13" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/></svg> 테트리스</span>
           <span id="leftRoleBadge" class="role-badge you">YOU (플레이어)</span>
         </div>
         <div id="leftGoalStrip" class="goal-strip">🎯 승리 조건: 상대 보드에 15줄 밀어내기</div>
@@ -1393,7 +1440,7 @@ canvas#rightCanvas {
           </div>
           <div class="tug-labels">
             <span id="tugLeftLabel">🔥 0개 (벽돌깨기 승)</span>
-            <span id="tugRightLabel">🟢 15줄 (테트리스 승)</span>
+            <span id="tugRightLabel"><svg class="tetris-ico" viewBox="0 0 22 32" aria-hidden="true"><rect x="1" y="1" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="2.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="11" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="12.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="11" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="13" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/></svg> 15줄 (테트리스 승)</span>
           </div>
           <div class="stat-grid">
             <div class="stat-box">
@@ -1602,7 +1649,7 @@ canvas#rightCanvas {
       </div>
 
       <div class="win-summary-bar">
-        <span id="winSummaryBuilder">🟢 <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기</span>
+        <span id="winSummaryBuilder"><svg class="tetris-ico" viewBox="0 0 22 32" aria-hidden="true"><rect x="1" y="1" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="2.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="11" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="12.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="11" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="13" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/></svg> <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기</span>
         <span id="winSummaryAttacker">⚔ <b>뿌셔뿌셔(파괴 진영) 승</b>: 내려오는 벽돌을 <b>0개</b>로 전멸시키기</span>
       </div>
 
@@ -1639,7 +1686,7 @@ canvas#rightCanvas {
       <div class="faction-grid matchup-info">
         <div id="pickTetris" class="faction-card puyo-card selected">
           <div class="fc-head">
-            <span id="builderCardTitle">🟢 테트리스</span>
+            <span id="builderCardTitle"><svg class="tetris-ico" viewBox="0 0 22 32" aria-hidden="true"><rect x="1" y="1" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="2.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="11" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="12.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="11" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="13" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/></svg> 테트리스</span>
             <span id="builderCardTag" class="fc-tag">쌓기 · 전선 압박</span>
           </div>
           <p id="builderCardDesc" class="fc-desc"></p>
@@ -1717,6 +1764,10 @@ canvas#rightCanvas {
 // - pitGrid Complete brick count === 0 (or Builder Top-Out) => BREAKOUT / SHOOTER / ANIPANG WINS
 
 const COLS = 10;
+
+// 테트리스 진영 대표 아이콘: 게임 속 L 블록(주황)과 같은 색의 ㄴ자 블록 (HTML 라벨용)
+const TETRIS_ICON_HTML =
+  '<svg class="tetris-ico" viewBox="0 0 22 32" aria-hidden="true"><rect x="1" y="1" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="2.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="11" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="12.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="11" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="13" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/></svg>';
 const ROWS = 22;
 const INITIAL_COMPLETE_ROWS = 4;
 const DEADLINE_ROW = 14;
@@ -2515,7 +2566,7 @@ class GameEngine {
       this._spawnPopup(COLS / 2, puyoPopY, 'FEVER!! (+4줄)', '#ff4d6d', 'puyo', 1.38);
     }
 
-    const builderBadge = this.builderSide === 'typing' ? '⌨️ 타자게임' : '🟢 테트리스';
+    const builderBadge = this.builderSide === 'typing' ? '⌨️ 타자게임' : `${TETRIS_ICON_HTML} 테트리스`;
     this._pushFeed(
       `${builderBadge} +${k}줄 투하${debuffText ? ` → ${debuffText}` : ''}`,
       k >= 3 ? '#ffbe0b' : '#38bdf8'
@@ -5640,72 +5691,222 @@ function tdStars(ctx, cx, cy, lv, size) {
 }
 
 // ==================== 타워디펜스 전장 ====================
-function renderTowerDefenseView(r, ctx, engine, width, height, cw, ch, toScreenX, toScreenY) {
-  const td = engine.td;
-  const t = engine.time;
+// 타워 종류별 색 팔레트 (밝은 면 · 기본 · 어두운 면)
+const TD_TOWER_SKIN = {
+  archer: { light: '#bbf7d0', main: '#22c55e', dark: '#15803d' },
+  cannon: { light: '#fed7aa', main: '#f97316', dark: '#c2410c' },
+  frost: { light: '#e0f2fe', main: '#38bdf8', dark: '#0369a1' },
+  tesla: { light: '#ede9fe', main: '#a78bfa', dark: '#6d28d9' },
+};
+
+// 좌표 기반 고정 난수 (배경 장식이 프레임마다 흔들리지 않도록)
+function tdHash(a, b, salt = 0) {
+  let h = (a * 374761393 + b * 668265263 + salt * 2147483647) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967295;
+}
+
+function tdMix(a, b, k) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (sh) => Math.round(((pa >> sh) & 255) * (1 - k) + ((pb >> sh) & 255) * k);
+  return `rgb(${ch(16)}, ${ch(8)}, ${ch(0)})`;
+}
+
+function tdCoin(ctx, cx, cy, rad) {
+  const g = ctx.createRadialGradient(cx - rad * 0.35, cy - rad * 0.35, rad * 0.1, cx, cy, rad);
+  g.addColorStop(0, '#fef9c3');
+  g.addColorStop(0.55, '#facc15');
+  g.addColorStop(1, '#ca8a04');
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, rad * 0.18);
+  ctx.strokeStyle = '#a16207';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad * 0.55, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(161, 98, 7, 0.7)';
+  ctx.lineWidth = Math.max(0.8, rad * 0.12);
+  ctx.stroke();
+}
+
+function tdShieldPath(ctx, cx, cy, s) {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - s);
+  ctx.quadraticCurveTo(cx + s * 0.95, cy - s * 0.75, cx + s * 0.85, cy - s * 0.15);
+  ctx.quadraticCurveTo(cx + s * 0.7, cy + s * 0.7, cx, cy + s);
+  ctx.quadraticCurveTo(cx - s * 0.7, cy + s * 0.7, cx - s * 0.85, cy - s * 0.15);
+  ctx.quadraticCurveTo(cx - s * 0.95, cy - s * 0.75, cx, cy - s);
+  ctx.closePath();
+}
+
+// 정적인 전장 배경(잔디 · 장식 · 길)은 한 번만 그려 캐시합니다
+const tdBgCache = { key: '', canvas: null };
+
+function tdTracePath(ctx, cw, ch, dx = 0, dy = 0) {
+  ctx.beginPath();
+  TD_PATH.forEach((p, i) => {
+    const x = p.x * cw + dx, y = p.y * ch + dy;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+}
+
+function paintTdBackground(g, width, height, cw, ch) {
   const fieldH = TD_FIELD_ROWS * ch;
 
-  // 1) 잔디 배경 + 격자
-  const bg = ctx.createLinearGradient(0, 0, 0, fieldH);
-  bg.addColorStop(0, '#1d3b2a');
-  bg.addColorStop(1, '#2f5d3c');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, width, height);
+  // 잔디
+  const grass = g.createLinearGradient(0, 0, 0, fieldH);
+  grass.addColorStop(0, '#4f9d55');
+  grass.addColorStop(1, '#3b8546');
+  g.fillStyle = grass;
+  g.fillRect(0, 0, width, height);
   for (let rr = 0; rr < TD_FIELD_ROWS; rr++) {
     for (let c = 0; c < COLS; c++) {
       if ((rr + c) % 2 === 0) {
-        ctx.fillStyle = 'rgba(255,255,255,0.025)';
-        ctx.fillRect(c * cw, rr * ch, cw, ch);
+        g.fillStyle = 'rgba(255, 255, 255, 0.045)';
+        g.fillRect(c * cw, rr * ch, cw, ch);
       }
-      if (isTdBuildable(c, rr) && !td.towers[rr][c]) {
-        ctx.fillStyle = 'rgba(187, 247, 208, 0.10)';
-        ctx.beginPath();
-        ctx.arc((c + 0.5) * cw, (rr + 0.5) * ch, cw * 0.06, 0, Math.PI * 2);
-        ctx.fill();
+      if (!isTdBuildable(c, rr)) continue;
+      // 잔디 포기
+      const tufts = 1 + Math.floor(tdHash(c, rr, 1) * 3);
+      for (let k = 0; k < tufts; k++) {
+        const tx = c * cw + cw * (0.15 + 0.7 * tdHash(c, rr, 10 + k));
+        const ty = rr * ch + ch * (0.2 + 0.7 * tdHash(c, rr, 20 + k));
+        g.strokeStyle = k % 2 ? 'rgba(187, 247, 208, 0.28)' : 'rgba(20, 83, 45, 0.38)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(tx - 2, ty - 2.5);
+        g.lineTo(tx, ty + 1);
+        g.lineTo(tx + 2, ty - 2.5);
+        g.stroke();
+      }
+      // 꽃 · 돌멩이
+      const deco = tdHash(c, rr, 3);
+      if (deco < 0.09) {
+        const fx = c * cw + cw * (0.25 + 0.5 * tdHash(c, rr, 4));
+        const fy = rr * ch + ch * (0.25 + 0.5 * tdHash(c, rr, 5));
+        const petal = ['#fef9c3', '#fbcfe8', '#ffffff', '#ddd6fe'][Math.floor(tdHash(c, rr, 6) * 4)];
+        g.fillStyle = petal;
+        for (let k = 0; k < 5; k++) {
+          const a = (k * Math.PI * 2) / 5;
+          g.beginPath();
+          g.arc(fx + Math.cos(a) * 1.8, fy + Math.sin(a) * 1.8, 1.4, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.fillStyle = '#f59e0b';
+        g.beginPath();
+        g.arc(fx, fy, 1.1, 0, Math.PI * 2);
+        g.fill();
+      } else if (deco < 0.13) {
+        const sx = c * cw + cw * (0.3 + 0.4 * tdHash(c, rr, 7));
+        const sy = rr * ch + ch * (0.35 + 0.4 * tdHash(c, rr, 8));
+        g.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        g.beginPath();
+        g.ellipse(sx + 0.8, sy + 1.6, 3.6, 1.8, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#a8a29e';
+        g.beginPath();
+        g.ellipse(sx, sy, 3.4, 2.4, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.35)';
+        g.beginPath();
+        g.ellipse(sx - 1, sy - 0.9, 1.4, 0.8, 0, 0, Math.PI * 2);
+        g.fill();
       }
     }
   }
 
-  // 2) 몬스터 길
+  // 흙길: 그림자 → 테두리 → 흙 → 가운데 밝은 면
+  g.save();
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  tdTracePath(g, cw, ch, 0, ch * 0.1);
+  g.strokeStyle = 'rgba(20, 50, 25, 0.35)';
+  g.lineWidth = cw * 1.02;
+  g.stroke();
+  tdTracePath(g, cw, ch);
+  g.strokeStyle = '#8a6438';
+  g.lineWidth = cw * 0.96;
+  g.stroke();
+  g.strokeStyle = '#d9b47a';
+  g.lineWidth = cw * 0.8;
+  g.stroke();
+  g.strokeStyle = '#e6c891';
+  g.lineWidth = cw * 0.42;
+  g.stroke();
+  g.restore();
+
+  // 길 위 자갈
+  for (let d = 0.2, i = 0; d < TD_PATH_LEN; d += 0.42, i++) {
+    const p = tdPathPoint(d);
+    if (p.y < 0) continue;
+    const side = (tdHash(i, 7, 9) - 0.5) * 0.6;
+    const nx = -Math.sin(p.dir), ny = Math.cos(p.dir);
+    const x = (p.x + nx * side) * cw, y = (p.y + ny * side) * ch;
+    const rad = 0.9 + tdHash(i, 3, 2) * 1.2;
+    g.fillStyle = tdHash(i, 5, 1) < 0.5 ? 'rgba(146, 104, 58, 0.55)' : 'rgba(255, 247, 220, 0.5)';
+    g.beginPath();
+    g.ellipse(x, y, rad * 1.3, rad, p.dir, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // 가장자리 비네트
+  const vg = g.createRadialGradient(width / 2, fieldH / 2, Math.min(width, fieldH) * 0.35, width / 2, fieldH / 2, fieldH * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(6, 30, 14, 0.38)');
+  g.fillStyle = vg;
+  g.fillRect(0, 0, width, fieldH);
+}
+
+function getTdBackground(width, height, cw, ch) {
+  const key = `${width}x${height}`;
+  if (tdBgCache.key !== key || !tdBgCache.canvas) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(width);
+    cv.height = Math.ceil(height);
+    paintTdBackground(cv.getContext('2d'), width, height, cw, ch);
+    tdBgCache.key = key;
+    tdBgCache.canvas = cv;
+  }
+  return tdBgCache.canvas;
+}
+
+function renderTowerDefenseView(r, ctx, engine, width, height, cw, ch, toScreenX, toScreenY) {
+  const td = engine.td;
+  const t = engine.time;
+
+  // 1) 잔디 · 길 (캐시)
+  ctx.drawImage(getTdBackground(width, height, cw, ch), 0, 0);
+
+  // 2) 진행 방향 화살표 (길 위를 흐르는 표시)
   ctx.save();
+  ctx.strokeStyle = 'rgba(120, 82, 40, 0.42)';
+  ctx.lineWidth = Math.max(1.5, cw * 0.06);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.beginPath();
-  TD_PATH.forEach((p, i) => (i === 0 ? ctx.moveTo(toScreenX(p.x), toScreenY(p.y)) : ctx.lineTo(toScreenX(p.x), toScreenY(p.y))));
-  ctx.strokeStyle = '#7c5b34';
-  ctx.lineWidth = cw * 0.98;
-  ctx.stroke();
-  ctx.strokeStyle = '#d6b37a';
-  ctx.lineWidth = cw * 0.8;
-  ctx.stroke();
-  ctx.setLineDash([cw * 0.25, cw * 0.35]);
-  ctx.lineDashOffset = -t * cw * 1.2;
-  ctx.strokeStyle = 'rgba(120, 82, 40, 0.45)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  const spacing = 1.25;
+  for (let d = ((t * 0.9) % spacing) + 0.6; d < TD_PATH_LEN - 0.6; d += spacing) {
+    const p = tdPathPoint(d);
+    if (p.y < 0.4) continue;
+    ctx.save();
+    ctx.translate(p.x * cw, p.y * ch);
+    ctx.rotate(p.dir);
+    ctx.beginPath();
+    ctx.moveTo(-cw * 0.08, -cw * 0.13);
+    ctx.lineTo(cw * 0.06, 0);
+    ctx.lineTo(-cw * 0.08, cw * 0.13);
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.restore();
 
   // 3) 포털 (몬스터 입구)
-  const portal = TD_PATH[0];
-  ctx.save();
-  const px = toScreenX(portal.x), py = toScreenY(0.35);
-  const pg = ctx.createRadialGradient(px, py, 2, px, py, cw * 0.75);
-  pg.addColorStop(0, '#f5d0fe');
-  pg.addColorStop(0.5, '#a855f7');
-  pg.addColorStop(1, 'rgba(88, 28, 135, 0)');
-  ctx.fillStyle = pg;
-  ctx.beginPath();
-  ctx.arc(px, py, cw * 0.75, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(245, 208, 254, 0.8)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(px, py, cw * (0.35 + 0.08 * Math.sin(t * 5)), t * 3, t * 3 + Math.PI * 1.4);
-  ctx.stroke();
-  ctx.restore();
+  drawPortal(ctx, toScreenX(TD_PATH[0].x), toScreenY(0.45), cw, t);
 
   // 4) 기지 (성)
-  drawCastle(ctx, engine, cw, ch);
+  drawCastle(ctx, engine, cw, ch, t);
 
   // 5) 타워
   const hov = td.hover || td.cursor;
@@ -5724,29 +5925,38 @@ function renderTowerDefenseView(r, ctx, engine, width, height, cw, ch, toScreenX
     const type = existing ? existing.type : td.selectedType;
     const lv = existing ? existing.lv : 1;
     const st = tdTowerStats(type, lv);
+    const skin = TD_TOWER_SKIN[type];
+    const cx = (hc + 0.5) * cw, cy = (hr + 0.5) * ch;
     ctx.save();
     if (buildable || existing) {
       ctx.beginPath();
-      ctx.arc((hc + 0.5) * cw, (hr + 0.5) * ch, st.range * cw, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.arc(cx, cy, st.range * cw, 0, Math.PI * 2);
+      const rg = ctx.createRadialGradient(cx, cy, st.range * cw * 0.2, cx, cy, st.range * cw);
+      rg.addColorStop(0, 'rgba(255,255,255,0.02)');
+      rg.addColorStop(1, `${skin.light}40`);
+      ctx.fillStyle = rg;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.setLineDash([5, 4]);
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = `${skin.light}cc`;
+      ctx.setLineDash([6, 5]);
+      ctx.lineDashOffset = -t * 12;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.setLineDash([]);
     }
     const affordable = td.gold >= TD_TOWER_INFO[td.selectedType].cost;
-    ctx.strokeStyle = !buildable && !existing ? '#f87171' : (existing ? '#e2e8f0' : (affordable ? '#facc15' : '#fb923c'));
+    const col = !buildable && !existing ? '#f87171' : (existing ? '#f8fafc' : (affordable ? '#facc15' : '#fb923c'));
+    ctx.strokeStyle = col;
     ctx.lineWidth = 2;
-    tdRoundRect(ctx, hc * cw + 1.5, hr * ch + 1.5, cw - 3, ch - 3, 5);
+    tdRoundRect(ctx, hc * cw + 1.5, hr * ch + 1.5, cw - 3, ch - 3, 6);
     ctx.stroke();
+    ctx.fillStyle = `${col}22`;
+    ctx.fill();
     if (buildable && !existing) {
-      ctx.globalAlpha = 0.55;
-      drawTower(r, ctx, { type: td.selectedType, lv: 1, flash: 0, aim: -Math.PI / 2 }, hc, hr, cw, ch, t);
+      ctx.globalAlpha = 0.6;
+      drawTowerAt(ctx, td.selectedType, 1, cx, cy, Math.min(cw, ch), -Math.PI / 2, t, 0);
       ctx.globalAlpha = 1;
       const run = engine.previewTowerMerge(hc, hr);
-      if (run >= 3) tdText(ctx, `합체! ×${run}`, (hc + 0.5) * cw, (hr - 0.25) * ch, cw * 0.36, '#facc15');
+      if (run >= 3) drawTag(ctx, `합체! ×${run}`, cx, (hr - 0.3) * ch, cw * 0.32, '#facc15', '#422006');
     }
     ctx.restore();
   }
@@ -5763,27 +5973,53 @@ function renderTowerDefenseView(r, ctx, engine, width, height, cw, ch, toScreenX
       const ang = Math.atan2(pr.ty - pr.y, pr.tx - pr.x);
       ctx.translate(sx, sy);
       ctx.rotate(ang);
-      ctx.strokeStyle = '#fef3c7';
+      ctx.strokeStyle = 'rgba(254, 243, 199, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-cw * 0.45, 0);
+      ctx.lineTo(-cw * 0.15, 0);
+      ctx.stroke();
+      ctx.strokeStyle = '#92400e';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-cw * 0.22, 0);
       ctx.lineTo(cw * 0.12, 0);
       ctx.stroke();
-      ctx.fillStyle = '#e5e7eb';
+      ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
-      ctx.moveTo(cw * 0.2, 0);
+      ctx.moveTo(cw * 0.22, 0);
       ctx.lineTo(cw * 0.08, -3);
       ctx.lineTo(cw * 0.08, 3);
       ctx.fill();
-    } else {
-      ctx.shadowColor = pr.color;
-      ctx.shadowBlur = 8;
-      ctx.fillStyle = pr.kind === 'cannon' ? '#1f2937' : '#bae6fd';
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(-cw * 0.24, -2, cw * 0.07, 4);
+    } else if (pr.kind === 'cannon') {
+      const rad = cw * 0.15;
+      ctx.shadowColor = '#fb923c';
+      ctx.shadowBlur = 10;
+      const g = ctx.createRadialGradient(sx - rad * 0.35, sy - rad * 0.35, 1, sx, sy, rad);
+      g.addColorStop(0, '#94a3b8');
+      g.addColorStop(1, '#0f172a');
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(sx, sy, cw * (pr.kind === 'cannon' ? 0.15 : 0.12), 0, Math.PI * 2);
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const rad = cw * 0.12;
+      ctx.shadowColor = pr.color;
+      ctx.shadowBlur = 10;
+      ctx.translate(sx, sy);
+      ctx.rotate(t * 8);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.moveTo(0, -rad * 1.3);
+      ctx.lineTo(rad * 0.8, 0);
+      ctx.lineTo(0, rad * 1.3);
+      ctx.lineTo(-rad * 0.8, 0);
+      ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = pr.color;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     }
     ctx.restore();
@@ -5793,17 +6029,11 @@ function renderTowerDefenseView(r, ctx, engine, width, height, cw, ch, toScreenX
   // 9) 충격파 · 파티클
   drawFxForView(ctx, engine, 'td', cw, toScreenX, toScreenY);
 
-  // 10) 상단 자원 표시
-  ctx.save();
-  tdRoundRect(ctx, width - cw * 5.6, ch * 0.12, cw * 5.45, ch * 0.78, 7);
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-  ctx.fill();
-  tdText(ctx, `💰 ${Math.floor(td.gold)}`, width - cw * 4.55, ch * 0.52, cw * 0.4, '#facc15');
-  tdText(ctx, `🛡 ${Math.floor(td.gauge)}%`, width - cw * 1.6, ch * 0.52, cw * 0.4, '#7dd3fc');
-  ctx.restore();
+  // 10) 상단 자원 표시 (골드 · 방어 게이지)
+  drawTopHud(ctx, td, width, cw, ch, t);
 
   // 11) 하단 타워 팔레트
-  drawPalette(ctx, engine, width, cw, ch);
+  drawPalette(ctx, engine, width, height, cw, ch, t);
 
   // 12) 메테오 섬광 · 위기 경고
   if (td.meteorFlash > 0) {
@@ -5811,67 +6041,266 @@ function renderTowerDefenseView(r, ctx, engine, width, height, cw, ch, toScreenX
     ctx.fillRect(0, 0, width, height);
   }
   if (engine.status === 'playing') {
-    const pulse = 0.6 + 0.4 * Math.sin(t * 10);
-    let msg = null, col = null;
-    if (td.baseHp <= 6) { msg = `⚠ 기지 위기! HP ${td.baseHp}`; col = `rgba(220, 38, 38, ${0.85 * pulse})`; }
-    else if (td.gauge >= 85) { msg = `🛡 승리 임박! 방어 ${Math.floor(td.gauge)}%`; col = `rgba(2, 132, 199, ${0.85 * pulse})`; }
-    if (msg) {
-      ctx.save();
-      tdRoundRect(ctx, width * 0.16, height * 0.47, width * 0.68, 24, 8);
-      ctx.fillStyle = col;
-      ctx.fill();
-      tdText(ctx, msg, width / 2, height * 0.47 + 12, 11, '#ffffff', 'center', null);
-      ctx.restore();
-    }
+    let msg = null, from = null, to = null;
+    if (td.baseHp <= 6) { msg = `⚠ 기지 위기! HP ${td.baseHp}`; from = '#ef4444'; to = '#b91c1c'; }
+    else if (td.gauge >= 85) { msg = `🛡 승리 임박! 방어 ${Math.floor(td.gauge)}%`; from = '#0ea5e9'; to = '#0369a1'; }
+    if (msg) drawAlertBanner(ctx, msg, width / 2, height * 0.47, width * 0.7, from, to, t);
   }
 }
 
-function drawCastle(ctx, engine, cw, ch) {
-  const td = engine.td;
-  const x = TD_BASE.c0 * cw + cw * 0.15;
-  const y = TD_BASE.r0 * ch + ch * 0.05;
-  const w = (TD_BASE.c1 - TD_BASE.c0 + 1) * cw - cw * 0.3;
-  const h = (TD_BASE.r1 - TD_BASE.r0 + 1) * ch - ch * 0.15;
+// 위기/승리 임박 배너 (가운데 둥근 리본)
+function drawAlertBanner(ctx, msg, cx, cy, w, from, to, t) {
+  const pulse = 0.82 + 0.18 * Math.sin(t * 9);
+  const h = 26;
   ctx.save();
-  const hit = td.baseFlash;
-  ctx.fillStyle = hit > 0 ? `rgb(${120 + hit * 120}, 80, 80)` : '#64748b';
-  ctx.fillRect(x, y + h * 0.3, w, h * 0.7);
-  // 성벽 톱니
-  for (let i = 0; i < 5; i++) {
-    ctx.fillRect(x + (w / 5) * i + 1, y + h * 0.18, w / 5 - 4, h * 0.14);
-  }
-  ctx.fillStyle = '#475569';
-  ctx.fillRect(x + w * 0.38, y + h * 0.55, w * 0.24, h * 0.45);
-  ctx.fillStyle = '#ef4444';
-  ctx.beginPath();
-  ctx.moveTo(x + w * 0.5, y - h * 0.12);
-  ctx.lineTo(x + w * 0.5 + cw * 0.45, y + h * 0.0);
-  ctx.lineTo(x + w * 0.5, y + h * 0.1);
+  ctx.globalAlpha = pulse;
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+  tdRoundRect(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
+  const g = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2);
+  g.addColorStop(0, from);
+  g.addColorStop(1, to);
+  ctx.fillStyle = g;
   ctx.fill();
-  ctx.strokeStyle = '#cbd5e1';
+  ctx.shadowColor = 'transparent';
   ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(x + w * 0.5, y - h * 0.15);
-  ctx.lineTo(x + w * 0.5, y + h * 0.2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
   ctx.stroke();
-  tdBar(ctx, x - cw * 0.1, y - ch * 0.05 - 6, w + cw * 0.2, 7, td.baseHp / td.baseMaxHp, td.baseHp <= 6 ? '#ef4444' : '#22c55e');
-  tdText(ctx, `❤ ${td.baseHp}`, x + w / 2, y + h * 0.72, cw * 0.36, '#ffffff');
+  tdText(ctx, msg, cx, cy + 0.5, 11.5, '#ffffff', 'center', 'rgba(0,0,0,0.25)');
   ctx.restore();
 }
 
-function drawTower(r, ctx, tw, c, rr, cw, ch, t) {
-  const info = TD_TOWER_INFO[tw.type];
-  const cx = (c + 0.5) * cw, cy = (rr + 0.5) * ch;
-  const s = Math.min(cw, ch);
+// 작은 말풍선형 태그
+function drawTag(ctx, text, cx, cy, size, bg, fg) {
   ctx.save();
-  if (tw.flash > 0) {
+  ctx.font = `900 ${Math.round(size)}px system-ui, -apple-system, sans-serif`;
+  const w = ctx.measureText(text).width + size * 1.1;
+  const h = size * 1.55;
+  tdRoundRect(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.stroke();
+  tdText(ctx, text, cx, cy + 0.5, size, fg, 'center', null);
+  ctx.restore();
+}
+
+function drawPortal(ctx, px, py, cw, t) {
+  const R = cw * 0.66;
+  ctx.save();
+  // 바깥 빛무리
+  const glow = ctx.createRadialGradient(px, py, R * 0.4, px, py, R * 1.7);
+  glow.addColorStop(0, 'rgba(192, 132, 252, 0.55)');
+  glow.addColorStop(1, 'rgba(126, 34, 206, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(px, py, R * 1.7, 0, Math.PI * 2);
+  ctx.fill();
+  // 돌 고리
+  ctx.beginPath();
+  ctx.arc(px, py, R, 0, Math.PI * 2);
+  ctx.fillStyle = '#475569';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#1e293b';
+  ctx.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px + Math.cos(a) * R * 0.78, py + Math.sin(a) * R * 0.78);
+    ctx.lineTo(px + Math.cos(a) * R, py + Math.sin(a) * R);
+    ctx.stroke();
+  }
+  // 소용돌이
+  const vg = ctx.createRadialGradient(px, py, 1, px, py, R * 0.78);
+  vg.addColorStop(0, '#fdf4ff');
+  vg.addColorStop(0.35, '#d946ef');
+  vg.addColorStop(1, '#3b0764');
+  ctx.beginPath();
+  ctx.arc(px, py, R * 0.76, 0, Math.PI * 2);
+  ctx.fillStyle = vg;
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.lineWidth = 1.6;
+  for (let k = 0; k < 3; k++) {
+    ctx.strokeStyle = `rgba(250, 232, 255, ${0.65 - k * 0.15})`;
+    ctx.beginPath();
+    const base = -t * 4 + (k * Math.PI * 2) / 3;
+    for (let s = 0; s <= 16; s++) {
+      const f = s / 16;
+      const a = base + f * Math.PI * 1.6;
+      const rad = R * 0.75 * (1 - f * 0.85);
+      const x = px + Math.cos(a) * rad, y = py + Math.sin(a) * rad;
+      if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawCastle(ctx, engine, cw, ch, t) {
+  const td = engine.td;
+  const x = TD_BASE.c0 * cw + cw * 0.05;
+  const w = (TD_BASE.c1 - TD_BASE.c0 + 1) * cw - cw * 0.1;
+  const bottom = (TD_BASE.r1 + 1) * ch - ch * 0.08;
+  const top = TD_BASE.r0 * ch + ch * 0.15;
+  const h = bottom - top;
+  const hit = Math.max(0, td.baseFlash || 0);
+  const cxm = x + w / 2;
+  ctx.save();
+
+  // 그림자
+  ctx.fillStyle = 'rgba(10, 30, 15, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(cxm, bottom + 1, w * 0.55, ch * 0.16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 피격 시 성 전체가 붉게 물듭니다
+  const k = Math.min(0.75, hit * 0.75);
+  const tint = (hex) => tdMix(hex, '#ef4444', k);
+  const stone = (x0, x1) => {
+    const g = ctx.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, tint('#e2e8f0'));
+    g.addColorStop(1, tint('#94a3b8'));
+    return g;
+  };
+
+  // 가운데 성벽
+  const wallX = x + w * 0.2, wallW = w * 0.6, wallTop = top + h * 0.38;
+  ctx.fillStyle = stone(wallX, wallX + wallW);
+  ctx.fillRect(wallX, wallTop, wallW, bottom - wallTop);
+  for (let i = 0; i < 4; i++) {
+    const bw = wallW / 7;
+    ctx.fillRect(wallX + bw * (i * 2), wallTop - h * 0.1, bw, h * 0.1 + 1);
+  }
+  // 벽돌 줄눈
+  ctx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
+  ctx.lineWidth = 1;
+  for (let yy = wallTop + h * 0.16; yy < bottom - 2; yy += h * 0.16) {
+    ctx.beginPath();
+    ctx.moveTo(wallX + 1, yy);
+    ctx.lineTo(wallX + wallW - 1, yy);
+    ctx.stroke();
+  }
+
+  // 양쪽 탑
+  const towerW = w * 0.26;
+  for (const tx of [x, x + w - towerW]) {
+    const tTop = top + h * 0.22;
+    ctx.fillStyle = stone(tx, tx + towerW);
+    ctx.fillRect(tx, tTop, towerW, bottom - tTop);
+    ctx.strokeStyle = 'rgba(51, 65, 85, 0.55)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(tx + 0.5, tTop + 0.5, towerW - 1, bottom - tTop - 1);
+    // 창문
+    ctx.fillStyle = '#1e293b';
+    tdRoundRect(ctx, tx + towerW * 0.38, tTop + h * 0.18, towerW * 0.24, h * 0.16, towerW * 0.12);
+    ctx.fill();
+    // 고깔 지붕
+    ctx.beginPath();
+    ctx.moveTo(tx - towerW * 0.14, tTop + 1);
+    ctx.lineTo(tx + towerW / 2, top - h * 0.12);
+    ctx.lineTo(tx + towerW * 1.14, tTop + 1);
+    ctx.closePath();
+    const rg = ctx.createLinearGradient(tx, 0, tx + towerW, 0);
+    rg.addColorStop(0, tint('#4ade80'));
+    rg.addColorStop(0.5, tint('#16a34a'));
+    rg.addColorStop(1, tint('#14532d'));
+    ctx.fillStyle = rg;
+    ctx.fill();
+    ctx.strokeStyle = '#14532d';
+    ctx.stroke();
+  }
+
+  // 성문
+  const gw = wallW * 0.42, gh = (bottom - wallTop) * 0.62;
+  const gx = cxm - gw / 2, gy = bottom - gh;
+  ctx.beginPath();
+  ctx.moveTo(gx, bottom);
+  ctx.lineTo(gx, gy + gw / 2);
+  ctx.arc(cxm, gy + gw / 2, gw / 2, Math.PI, 0);
+  ctx.lineTo(gx + gw, bottom);
+  ctx.closePath();
+  ctx.fillStyle = '#7c4a1e';
+  ctx.fill();
+  ctx.strokeStyle = '#3f2a14';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(63, 42, 20, 0.7)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(gx + (gw * i) / 3, gy + 3);
+    ctx.lineTo(gx + (gw * i) / 3, bottom);
+    ctx.stroke();
+  }
+
+  // 깃발
+  const poleTop = wallTop - h * 0.55, poleX = cxm;
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(poleX, wallTop - h * 0.1);
+  ctx.lineTo(poleX, poleTop);
+  ctx.stroke();
+  const fw = cw * 0.55, fh = ch * 0.3;
+  ctx.beginPath();
+  ctx.moveTo(poleX, poleTop);
+  for (let s = 0; s <= 6; s++) {
+    const f = s / 6;
+    ctx.lineTo(poleX + fw * f, poleTop + Math.sin(t * 6 - f * 3) * 1.6 * f);
+  }
+  for (let s = 6; s >= 0; s--) {
+    const f = s / 6;
+    ctx.lineTo(poleX + fw * f, poleTop + fh * (1 - f * 0.2) + Math.sin(t * 6 - f * 3) * 1.6 * f);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#facc15';
+  ctx.fill();
+  ctx.strokeStyle = '#a16207';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // HP 바 (하트 + 숫자)
+  const pct = td.baseHp / td.baseMaxHp;
+  const bw = w + cw * 0.3, bh = 11;
+  const bx = cxm - bw / 2, by = top - h * 0.12 - bh - 6;
+  tdRoundRect(ctx, bx, by, bw, bh, bh / 2);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  ctx.stroke();
+  if (pct > 0) {
+    tdRoundRect(ctx, bx + 2, by + 2, Math.max(bh - 4, (bw - 4) * pct), bh - 4, (bh - 4) / 2);
+    const hg = ctx.createLinearGradient(0, by, 0, by + bh);
+    if (td.baseHp <= 6) { hg.addColorStop(0, '#fca5a5'); hg.addColorStop(1, '#dc2626'); }
+    else { hg.addColorStop(0, '#86efac'); hg.addColorStop(1, '#16a34a'); }
+    ctx.fillStyle = hg;
+    ctx.fill();
+  }
+  tdText(ctx, `❤ ${td.baseHp}`, cxm, by + bh / 2 + 0.5, 8.5, '#ffffff', 'center', 'rgba(0,0,0,0.6)');
+  ctx.restore();
+}
+
+// 타워 한 채 그리기 (전장 · 미리보기 · 팔레트 공용) — 시안성을 위해 기존 아이콘형 디자인 유지
+function drawTowerAt(ctx, type, lv, cx, cy, s, aim, t, flash) {
+  const info = TD_TOWER_INFO[type];
+  ctx.save();
+  if (flash > 0) {
     ctx.shadowColor = '#facc15';
-    ctx.shadowBlur = 12 * Math.min(1, tw.flash);
+    ctx.shadowBlur = 12 * Math.min(1, flash);
   }
   tdRoundRect(ctx, cx - s * 0.42, cy - s * 0.42, s * 0.84, s * 0.84, s * 0.2);
   ctx.fillStyle = '#1e293b';
   ctx.fill();
-  ctx.lineWidth = tw.lv >= 3 ? 2.4 : 1.6;
+  ctx.lineWidth = lv >= 3 ? 2.4 : 1.6;
   ctx.strokeStyle = info.color;
   ctx.stroke();
   ctx.shadowBlur = 0;
@@ -5880,21 +6309,31 @@ function drawTower(r, ctx, tw, c, rr, cw, ch, t) {
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + Math.cos(tw.aim || 0) * s * 0.4, cy + Math.sin(tw.aim || 0) * s * 0.4);
+  ctx.lineTo(cx + Math.cos(aim || 0) * s * 0.4, cy + Math.sin(aim || 0) * s * 0.4);
   ctx.stroke();
   ctx.font = `${Math.round(s * 0.46)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(info.icon, cx, cy - s * 0.02);
-  tdStars(ctx, cx, cy + s * 0.33, tw.lv, s * 0.22);
+  tdStars(ctx, cx, cy + s * 0.33, lv, s * 0.22);
   ctx.restore();
+}
+
+function drawTower(r, ctx, tw, c, rr, cw, ch, t) {
+  drawTowerAt(ctx, tw.type, tw.lv, (c + 0.5) * cw, (rr + 0.5) * ch, Math.min(cw, ch), tw.aim || 0, t, tw.flash || 0);
 }
 
 function drawMonster(r, ctx, m, cw, ch, t, rush) {
   const sx = m.x * cw;
-  const sy = m.y * ch + Math.sin(m.bob) * 1.5;
+  const groundY = m.y * ch;
+  const sy = groundY + Math.sin(m.bob) * 1.5;
   const rad = cw * (0.27 + 0.05 * (m.lv - 1));
   ctx.save();
+  // 그림자
+  ctx.fillStyle = 'rgba(40, 25, 10, 0.3)';
+  ctx.beginPath();
+  ctx.ellipse(sx, groundY + rad * 0.85, rad * 0.8, rad * 0.28, 0, 0, Math.PI * 2);
+  ctx.fill();
   if (rush) {
     ctx.shadowColor = '#f472b6';
     ctx.shadowBlur = 10;
@@ -5902,8 +6341,10 @@ function drawMonster(r, ctx, m, cw, ch, t, rush) {
   if (m.shield > 0) {
     ctx.beginPath();
     ctx.arc(sx, sy, rad * 1.3, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+    ctx.lineWidth = 1.8;
     ctx.stroke();
   }
   r._drawAnipangAnimalFace(ctx, sx, sy, rad, m.animal, t + m.id);
@@ -5913,6 +6354,9 @@ function drawMonster(r, ctx, m, cw, ch, t, rush) {
     ctx.arc(sx, sy, rad * 1.05, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(147, 197, 253, 0.38)';
     ctx.fill();
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.8)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
   }
   if (m.hitFlash > 0) {
     ctx.beginPath();
@@ -5920,56 +6364,189 @@ function drawMonster(r, ctx, m, cw, ch, t, rush) {
     ctx.fillStyle = `rgba(255,255,255,${m.hitFlash * 0.45})`;
     ctx.fill();
   }
-  tdBar(ctx, sx - rad, sy - rad - 6, rad * 2, 4, m.hp / m.maxHp, m.hp / m.maxHp > 0.5 ? '#4ade80' : '#f87171');
-  if (m.lv > 1) tdText(ctx, `${m.lv}`, sx + rad * 0.9, sy + rad * 0.75, cw * 0.28, '#facc15');
+  // HP 바
+  const pct = m.hp / m.maxHp;
+  const bw = rad * 2, bx = sx - rad, by = sy - rad - 7;
+  tdRoundRect(ctx, bx - 1, by - 1, bw + 2, 6, 3);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.fill();
+  if (pct > 0) {
+    tdRoundRect(ctx, bx, by, Math.max(4, bw * Math.min(1, pct)), 4, 2);
+    ctx.fillStyle = pct > 0.5 ? '#4ade80' : (pct > 0.25 ? '#facc15' : '#f87171');
+    ctx.fill();
+  }
+  if (m.lv > 1) {
+    const lx = sx + rad * 0.85, ly = sy + rad * 0.7, lr = cw * 0.15;
+    ctx.beginPath();
+    ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#fde68a';
+    ctx.stroke();
+    tdText(ctx, `${m.lv}`, lx, ly + 0.5, lr * 1.35, '#fde68a', 'center', null);
+  }
   ctx.restore();
 }
 
-function drawPalette(ctx, engine, width, cw, ch) {
+function drawTopHud(ctx, td, width, cw, ch, t) {
+  const y = ch * 0.14, h = ch * 0.72;
+  const fs = Math.max(10, cw * 0.38);
+  ctx.save();
+  const chip = (x, w) => {
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    tdRoundRect(ctx, x, y, w, h, h / 2);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.stroke();
+  };
+  // 방어 게이지 칩
+  const dw = cw * 3.1, dx = width - dw - cw * 0.15;
+  chip(dx, dw);
+  const sc = dx + h * 0.55;
+  tdShieldPath(ctx, sc, y + h / 2, h * 0.32);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#e0f2fe';
+  ctx.stroke();
+  const barX = sc + h * 0.5, barW = dw - (barX - dx) - cw * 1.2;
+  const g = Math.max(0, Math.min(100, td.gauge));
+  tdBar(ctx, barX, y + h / 2 - 3, barW, 6, g / 100, g >= 85 ? '#f97316' : '#38bdf8', 'rgba(255,255,255,0.12)');
+  tdText(ctx, `${Math.floor(g)}%`, dx + dw - h * 0.38, y + h / 2 + 0.5, fs * 0.9, '#bae6fd', 'right', null);
+  // 골드 칩
+  const gw = cw * 2.25, gx = dx - gw - cw * 0.15;
+  chip(gx, gw);
+  tdCoin(ctx, gx + h * 0.52, y + h / 2, h * 0.3);
+  tdText(ctx, `${Math.floor(td.gold)}`, gx + gw - h * 0.4, y + h / 2 + 0.5, fs, '#fde68a', 'right', null);
+  ctx.restore();
+}
+
+function drawPalette(ctx, engine, width, height, cw, ch, t) {
   const td = engine.td;
+  const top = TD_FIELD_ROWS * ch;
   const y = TD_PALETTE_Y * ch;
   const h = TD_PALETTE_H * ch;
+  const bh = h * 0.92;
   ctx.save();
-  ctx.fillStyle = 'rgba(10, 15, 28, 0.92)';
-  ctx.fillRect(0, y - ch * 0.12, width, h + ch * 0.4);
+  // 패널
+  const sh = ctx.createLinearGradient(0, top - 10, 0, top);
+  sh.addColorStop(0, 'rgba(0,0,0,0)');
+  sh.addColorStop(1, 'rgba(0,0,0,0.35)');
+  ctx.fillStyle = sh;
+  ctx.fillRect(0, top - 10, width, 10);
+  const pg = ctx.createLinearGradient(0, top, 0, height);
+  pg.addColorStop(0, '#1e293b');
+  pg.addColorStop(1, '#0b1220');
+  ctx.fillStyle = pg;
+  ctx.fillRect(0, top, width, height - top);
+  ctx.fillStyle = 'rgba(134, 239, 172, 0.45)';
+  ctx.fillRect(0, top, width, 1.5);
+
   TD_TOWER_TYPES.forEach((type, i) => {
     const info = TD_TOWER_INFO[type];
+    const skin = TD_TOWER_SKIN[type];
     const bx = (0.15 + i * 2.0) * cw;
     const bw = 1.9 * cw;
     const sel = td.selectedType === type;
     const ok = td.gold >= info.cost;
-    tdRoundRect(ctx, bx, y, bw, h * 0.92, 8);
-    ctx.fillStyle = sel ? 'rgba(250, 204, 21, 0.16)' : 'rgba(30, 41, 59, 0.9)';
+    ctx.save();
+    if (sel) {
+      ctx.shadowColor = 'rgba(250, 204, 21, 0.55)';
+      ctx.shadowBlur = 10;
+    }
+    tdRoundRect(ctx, bx, y, bw, bh, 9);
+    const cg = ctx.createLinearGradient(0, y, 0, y + bh);
+    if (sel) { cg.addColorStop(0, '#3b3413'); cg.addColorStop(1, '#1c1a0b'); }
+    else { cg.addColorStop(0, '#273449'); cg.addColorStop(1, '#151d2c'); }
+    ctx.fillStyle = cg;
     ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
     ctx.lineWidth = sel ? 2.2 : 1;
-    ctx.strokeStyle = sel ? '#facc15' : info.color;
+    ctx.strokeStyle = sel ? '#facc15' : 'rgba(148, 163, 184, 0.28)';
     ctx.stroke();
-    ctx.globalAlpha = ok ? 1 : 0.45;
+    // 상단 색 띠
+    ctx.save();
+    tdRoundRect(ctx, bx, y, bw, bh, 9);
+    ctx.clip();
+    ctx.fillStyle = skin.main;
+    ctx.fillRect(bx, y, bw, 3);
+    ctx.restore();
+
+    ctx.globalAlpha = ok ? 1 : 0.42;
     ctx.font = `${Math.round(cw * 0.62)}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(info.icon, bx + bw / 2, y + h * 0.27);
-    tdText(ctx, info.name, bx + bw / 2, y + h * 0.56, cw * 0.3, '#e2e8f0', 'center', null);
-    tdText(ctx, `${info.cost}G`, bx + bw / 2, y + h * 0.78, cw * 0.3, ok ? '#facc15' : '#f87171', 'center', null);
+    ctx.fillText(info.icon, bx + bw / 2, y + bh * 0.35);
+    ctx.globalAlpha = ok ? 1 : 0.6;
+    tdText(ctx, info.name, bx + bw / 2, y + bh * 0.67, Math.max(9, cw * 0.31), '#f1f5f9', 'center', null);
     ctx.globalAlpha = 1;
-    tdText(ctx, `${i + 1}`, bx + cw * 0.22, y + h * 0.13, cw * 0.24, '#94a3b8', 'center', null);
+    // 가격
+    const cy = y + bh * 0.86;
+    ctx.font = `900 ${Math.round(Math.max(9, cw * 0.3))}px system-ui, -apple-system, sans-serif`;
+    const tw = ctx.measureText(`${info.cost}`).width;
+    const pw = tw + cw * 0.55;
+    tdRoundRect(ctx, bx + bw / 2 - pw / 2, cy - 6.5, pw, 13, 6.5);
+    ctx.fillStyle = ok ? 'rgba(250, 204, 21, 0.14)' : 'rgba(248, 113, 113, 0.16)';
+    ctx.fill();
+    tdCoin(ctx, bx + bw / 2 - pw / 2 + 6.5, cy, 4);
+    tdText(ctx, `${info.cost}`, bx + bw / 2 + pw / 2 - 4, cy + 0.5, Math.max(9, cw * 0.3), ok ? '#fde68a' : '#fca5a5', 'right', null);
+    // 단축키
+    tdRoundRect(ctx, bx + 3, y + 5, 12, 12, 4);
+    ctx.fillStyle = sel ? '#facc15' : 'rgba(0, 0, 0, 0.45)';
+    ctx.fill();
+    tdText(ctx, `${i + 1}`, bx + 9, y + 11.5, 8.5, sel ? '#422006' : '#cbd5e1', 'center', null);
+    ctx.restore();
   });
-  // 메테오 버튼
+
+  // 메테오 버튼: 원형 충전 링
   const mx = 8.15 * cw, mw = width - mx - cw * 0.12;
   const ready = td.meteor >= 100;
-  tdRoundRect(ctx, mx, y, mw, h * 0.92, 8);
-  ctx.fillStyle = ready ? 'rgba(251, 146, 60, 0.3)' : 'rgba(30, 41, 59, 0.9)';
+  const pct = Math.max(0, Math.min(1, td.meteor / 100));
+  const pulse = 0.5 + 0.5 * Math.sin(t * 8);
+  ctx.save();
+  if (ready) {
+    ctx.shadowColor = `rgba(251, 146, 60, ${0.5 + 0.4 * pulse})`;
+    ctx.shadowBlur = 12;
+  }
+  tdRoundRect(ctx, mx, y, mw, bh, 9);
+  const mg = ctx.createLinearGradient(0, y, 0, y + bh);
+  if (ready) { mg.addColorStop(0, '#fb923c'); mg.addColorStop(1, '#dc2626'); }
+  else { mg.addColorStop(0, '#2a2233'); mg.addColorStop(1, '#17121d'); }
+  ctx.fillStyle = mg;
   ctx.fill();
-  ctx.lineWidth = ready ? 2.2 : 1;
-  ctx.strokeStyle = ready ? '#fb923c' : '#64748b';
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = ready ? 2 : 1;
+  ctx.strokeStyle = ready ? '#fde68a' : 'rgba(251, 146, 60, 0.4)';
   ctx.stroke();
-  const fillH = (h * 0.92 - 4) * (td.meteor / 100);
-  ctx.fillStyle = 'rgba(251, 146, 60, 0.35)';
-  ctx.fillRect(mx + 2, y + h * 0.92 - 2 - fillH, mw - 4, fillH);
-  ctx.font = `${Math.round(cw * 0.55)}px system-ui, sans-serif`;
+  const rcx = mx + mw / 2, rcy = y + bh * 0.4, rr = Math.min(mw * 0.36, bh * 0.27);
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(rcx, rcy, rr, 0, Math.PI * 2);
+  ctx.strokeStyle = ready ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.1)';
+  ctx.stroke();
+  if (pct > 0) {
+    ctx.beginPath();
+    ctx.arc(rcx, rcy, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+    ctx.strokeStyle = ready ? '#fef9c3' : '#fb923c';
+    ctx.stroke();
+  }
+  ctx.font = `${Math.round(rr * 1.05)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
-  ctx.fillText('☄️', mx + mw / 2, y + h * 0.3);
-  tdText(ctx, ready ? 'GO!' : `${Math.floor(td.meteor)}%`, mx + mw / 2, y + h * 0.68, cw * 0.3, ready ? '#fde68a' : '#cbd5e1', 'center', null);
+  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = ready ? 1 : 0.55 + 0.45 * pct;
+  ctx.fillText('☄️', rcx, rcy + 1);
+  ctx.globalAlpha = 1;
+  tdText(ctx, ready ? 'GO!' : `${Math.floor(td.meteor)}%`, rcx, y + bh * 0.84, Math.max(9, cw * 0.32), ready ? '#ffffff' : '#fdba74', 'center', ready ? 'rgba(124, 45, 18, 0.6)' : null);
+  ctx.restore();
   ctx.restore();
 }
 
@@ -8562,7 +9139,7 @@ const audio = new AudioSynth();
 // ===== 진영 선택 모델 (① 내 진영 → ② 상대 진영 → ③ 봇/2P) =====
 // role: 'builder' = 좌측(2P 기준) 쌓기/방어 진영, 'attacker' = 우측 파괴/공격 진영
 const FACTIONS = {
-  tetris: { icon: '🟢', name: '테트리스', role: 'builder', tag: '쌓기' },
+  tetris: { icon: TETRIS_ICON_HTML, name: '테트리스', role: 'builder', tag: '쌓기' },
   typing: { icon: '⌨️', name: '타자게임', role: 'builder', tag: '타자 쌓기' },
   towerdefense: { icon: '🏰', name: '타워디펜스', role: 'builder', tag: '방어 · 건설' },
   breakout: { icon: '🔥', name: '벽돌깨기', role: 'attacker', tag: '파괴' },
@@ -8822,9 +9399,9 @@ function applyCabinetThemes() {
   dom.tugLeftLabel.textContent = isTd
     ? '🐾 기지 HP 0 (애니팡 승)'
     : (isShooter ? '✈️ 0개 (비행슈팅 승)' : (isAnipang ? '🐾 0개 (애니팡 승)' : '🔥 0개 (벽돌깨기 승)'));
-  dom.tugRightLabel.textContent = isTd
+  dom.tugRightLabel.innerHTML = isTd
     ? '🏰 방어 100% (타워디펜스 승)'
-    : (isTyping ? '⌨️ 15줄 (타자게임 승)' : '🟢 15줄 (테트리스 승)');
+    : (isTyping ? '⌨️ 15줄 (타자게임 승)' : `${TETRIS_ICON_HTML} 15줄 (테트리스 승)`);
   dom.tugTitle.textContent = isTd ? '방어 게이지' : '승리 전선 게이지';
   dom.bricksCountLbl.textContent = isTd ? '타워디펜스 기지 HP' : '남은 Complete 벽돌';
   dom.secondaryCountLbl.textContent = isTd
@@ -8838,8 +9415,8 @@ function applyCabinetThemes() {
   dom.leftCabinet.className = `board-cabinet ${leftIsBuilder ? bldTheme : attTheme}`;
   dom.rightCabinet.className = `board-cabinet ${leftIsBuilder ? attTheme : bldTheme}`;
 
-  dom.leftFactionTitle.textContent = leftIsBuilder ? bldBadge : attBadge;
-  dom.rightFactionTitle.textContent = leftIsBuilder ? attBadge : bldBadge;
+  dom.leftFactionTitle.innerHTML = leftIsBuilder ? bldBadge : attBadge;
+  dom.rightFactionTitle.innerHTML = leftIsBuilder ? attBadge : bldBadge;
 
   const builderGoal = isTd ? '🎯 목표: 타워로 막아내며 방어 게이지 100%!' : '🎯 목표: 줄 완성으로 상대 보드 15줄 돌파!';
   const attackerGoal = isTd ? '🎯 목표: 몬스터를 소환해 적 기지 HP 0으로!' : '🎯 목표: 내려오는 벽돌을 0개로 전멸!';
@@ -9007,7 +9584,10 @@ function buildTdTowerButtons() {
     btn.className = 'td-tower-btn';
     btn.dataset.type = type;
     btn.title = `${info.name}: ${info.desc}`;
-    btn.innerHTML = `<span>${i + 1}. ${info.icon} ${info.name}</span><span class="tb-cost">${info.cost}G</span>`;
+    btn.style.setProperty('--tc', info.color);
+    btn.innerHTML =
+      `<span class="tb-key">${i + 1}</span><span class="tb-icon">${info.icon}</span>` +
+      `<span class="tb-name">${info.name}</span><span class="tb-cost">${info.cost}G</span>`;
     btn.addEventListener('click', () => {
       if (!autoPlay && engine && engine.status === 'playing' && engine.td && isHumanTdPlayer()) engine.selectTowerType(type);
     });
@@ -9028,7 +9608,7 @@ function showResultModal(winner, reason) {
   const attColor = getAttackerAccentColor();
   if (playMode === '2p') {
     const labels = getSideLabels();
-    dom.resultHeading.textContent = winner === bldSide ? `${labels.left} ${bldBadge} 승리!` : `${labels.right} ${attBadge} 승리!`;
+    dom.resultHeading.innerHTML = winner === bldSide ? `${labels.left} ${bldBadge} 승리!` : `${labels.right} ${attBadge} 승리!`;
     dom.resultHeading.style.color = winner === bldSide ? bldColor : attColor;
     dom.btnSwitchSide.textContent = '⚙ 메뉴로';
   } else {
@@ -9134,7 +9714,7 @@ function updateTitleSelectionUI() {
     dom.twoPBuilderHint.innerHTML =
       `<b>⌨️ ${labels.left} 타자게임 (좌측 보드)</b>: <b>입력창에 상단 단어 타이핑</b> 후 <b>Enter / Space</b> (입력마다 5줄 리셋)`;
   } else {
-    dom.builderCardTitle.textContent = '🟢 테트리스';
+    dom.builderCardTitle.innerHTML = `${TETRIS_ICON_HTML} 테트리스`;
     dom.builderCardTag.textContent = '쌓기 · 전선 압박';
     dom.builderCardDesc.innerHTML = '블록(<b>2칸 블록 포함</b>)으로 줄을 완성할 때마다 <b>상대 보드에 벽돌 줄이 추가</b>됩니다!';
     dom.builderCardPerks.innerHTML =
@@ -9142,9 +9722,9 @@ function updateTitleSelectionUI() {
       '<li>4줄 완성 시 강화 철갑 줄 + 강력한 특수 공격</li>' +
       '<li>연속 완성(CHAIN) 시 적 보드 구멍 자동 수복</li>';
     dom.winSummaryBuilder.innerHTML =
-      '🟢 <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기';
+      `${TETRIS_ICON_HTML} <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기`;
     dom.twoPBuilderHint.innerHTML =
-      `<b>🟢 ${labels.left} 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드`;
+      `<b>${TETRIS_ICON_HTML} ${labels.left} 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드`;
   }
 
   // Update Attacker Faction Card dynamically for Breakout / Raiden Shooter / Anipang
@@ -9230,7 +9810,7 @@ function renderFactionPickers() {
     dom.oppFactionGrid.appendChild(makeFactionPick(id, id === oppFaction, () => selectOppFaction(id)));
   }
   const myName = FACTIONS[myFaction].name;
-  dom.oppNote.textContent = `${FACTIONS[myFaction].icon} ${myName}${hasBatchim(myName) ? '과' : '와'} 맞붙을 수 있는 진영 ${opps.length}개`;
+  dom.oppNote.innerHTML = `${FACTIONS[myFaction].icon} ${myName}${hasBatchim(myName) ? '과' : '와'} 맞붙을 수 있는 진영 ${opps.length}개`;
 }
 
 function selectMyFaction(id) {
@@ -9723,6 +10303,7 @@ function syncHud() {
       dom.meteorBtn.disabled = true;
       dom.meteorBtn.classList.remove('ready');
       dom.meteorBtn.textContent = `☄️ 메테오 충전 중 (${Math.floor(td.meteor)}%)`;
+      dom.meteorBtn.style.setProperty('--meteor', `${Math.floor(td.meteor)}%`);
     }
   }
 

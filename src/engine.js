@@ -9,6 +9,10 @@
 // - pitGrid Complete brick count === 0 (or Builder Top-Out) => BREAKOUT / SHOOTER / ANIPANG WINS
 
 export const COLS = 10;
+
+// 테트리스 진영 대표 아이콘: 게임 속 L 블록(주황)과 같은 색의 ㄴ자 블록 (HTML 라벨용)
+export const TETRIS_ICON_HTML =
+  '<svg class="tetris-ico" viewBox="0 0 22 32" aria-hidden="true"><rect x="1" y="1" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="2.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="11" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="12.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="1" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="3" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/><rect x="11" y="21" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/><rect x="13" y="22.8" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/></svg>';
 export const ROWS = 22;
 export const INITIAL_COMPLETE_ROWS = 4;
 export const DEADLINE_ROW = 14;
@@ -807,7 +811,7 @@ export class GameEngine {
       this._spawnPopup(COLS / 2, puyoPopY, 'FEVER!! (+4줄)', '#ff4d6d', 'puyo', 1.38);
     }
 
-    const builderBadge = this.builderSide === 'typing' ? '⌨️ 타자게임' : '🟢 테트리스';
+    const builderBadge = this.builderSide === 'typing' ? '⌨️ 타자게임' : `${TETRIS_ICON_HTML} 테트리스`;
     this._pushFeed(
       `${builderBadge} +${k}줄 투하${debuffText ? ` → ${debuffText}` : ''}`,
       k >= 3 ? '#ffbe0b' : '#38bdf8'
