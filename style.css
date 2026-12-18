@@ -1290,3 +1290,58 @@ canvas#rightCanvas {
   background: linear-gradient(135deg, #fb923c, #ef4444);
   color: #fff;
 }
+
+/* ===== 자동 플레이 (봇 vs 봇 관전) ===== */
+.auto-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.auto-btn {
+  flex: 1;
+  padding: 8px 6px;
+  border-radius: 8px;
+  border: 1px solid #6d28d9;
+  background: linear-gradient(135deg, #312e81, #4c1d95);
+  color: #ede9fe;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.auto-btn:hover { filter: brightness(1.15); }
+.auto-btn:active { transform: scale(0.97); }
+
+.auto-btn.on {
+  border-color: #22c55e;
+  background: linear-gradient(135deg, #15803d, #16a34a);
+  color: #ffffff;
+}
+
+.speed-btn { flex: 0 0 auto; min-width: 70px; }
+
+.spectate-badge {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.18);
+  border: 1px solid #8b5cf6;
+  color: #ddd6fe;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  animation: spectatePulse 1.6s ease-in-out infinite;
+}
+
+@keyframes spectatePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.board-cabinet .role-badge.auto {
+  background: #7c3aed;
+  color: #ffffff;
+}
