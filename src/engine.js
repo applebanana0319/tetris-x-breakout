@@ -587,6 +587,16 @@ export class GameEngine {
       this.fallTimer = 0;
       this.lockTimer = 0;
       this.lockResets = 0;
+      // 홀드에서 꺼낸 블록도 스폰과 동일하게 위치 검사 (기존 블록과 겹침 방지)
+      if (!this.isValidPosition(swapped, 0, 3, 18)) {
+        if (this.isValidPosition(swapped, 0, 3, 19)) {
+          this.activePiece.y = 19;
+        } else {
+          this.holdUsed = true;
+          this._endGame(this.attackerSide, '테트리스 진영 천장 초과 (TOP OUT!)');
+          return true;
+        }
+      }
     }
     this.holdUsed = true;
     this.onEvent({ type: 'tetris_hold' });
@@ -778,7 +788,8 @@ export class GameEngine {
         this._spawnEnemyBarrage(Math.min(frontY, 12), 5);
       } else if (this.attackerSide === 'anipang') {
         // In Anipang mode, 4-line Tetris freezes an extra frosty cluster!
-        this._freezeAnipangTiles(4);
+        // (빙결 블록 디버프와 무관하게 유지되는 독립 빙결)
+        this._freezeAnipangTiles(4, 6.0);
       }
       this.shockwaves.push({ x: COLS / 2, y: frontY, r: 0.5, maxR: 8.5, alpha: 1, color: '#ffbe0b', view: 'pit' });
       this.shakeTetris = 0.45;
@@ -1913,7 +1924,8 @@ export class GameEngine {
     return { r, c };
   }
 
-  _freezeAnipangTiles(count) {
+  // bonusDur > 0: ballSlow 디버프 종료와 상관없이 지정 시간 동안 유지되는 독립 빙결
+  _freezeAnipangTiles(count, bonusDur = 0) {
     if (this.matchup !== 'anipang' || this.anipangGrid.length === 0) return;
     const { rows, cols } = ANIPANG_BOARD;
     let frozenNow = 0;
@@ -1928,11 +1940,15 @@ export class GameEngine {
     }
     const maxAllowed = Math.max(0, 12 - frozenNow);
     const toFreeze = Math.min(count, maxAllowed, candidates.length);
-    const dur = Math.max(5.5, this.effects.ballSlow || 7.0);
+    const isBonus = bonusDur > 0;
+    const dur = isBonus
+      ? Math.max(bonusDur, this.effects.ballSlow)
+      : Math.max(5.5, this.effects.ballSlow || 7.0);
     for (let i = 0; i < toFreeze; i++) {
       const idx = Math.floor(Math.random() * candidates.length);
       const [r, c, tile] = candidates.splice(idx, 1)[0];
       tile.frozen = dur;
+      tile.freezeBonus = isBonus;
       const pos = this.anipangCellToBoard(c, r);
       this._spawnParticles(pos.x, pos.y, '#93c5fd', 5, 'pit');
     }
@@ -2477,7 +2493,8 @@ export class GameEngine {
         if (t.fallOffset > 0) t.fallOffset = Math.max(0, t.fallOffset - dt * 11.5);
         if (t.frozen > 0) {
           t.frozen = Math.max(0, t.frozen - dt);
-          if (this.effects.ballSlow <= 0) t.frozen = Math.min(t.frozen, 0.3);
+          if (this.effects.ballSlow <= 0 && !t.freezeBonus) t.frozen = Math.min(t.frozen, 0.3);
+          if (t.frozen <= 0) t.freezeBonus = false;
         }
       }
     }

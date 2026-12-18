@@ -303,8 +303,10 @@ function applyCabinetThemes() {
       : '<span class="key-chip">A D</span> 이동 <span class="key-chip">W/E/Q</span> 회전 ' +
         '<span class="key-chip">S</span> 드롭 <span class="key-chip">Space</span> 하드드롭 <span class="key-chip">C</span> 홀드';
     if (isShooter) {
+      // 타자게임 2P에서는 Enter가 1P 단어 입력에 쓰이므로 폭탄은 우Shift / 클릭만 안내
+      const bombKeys = isTyping ? '우Shift / 클릭' : 'Enter / 우Shift / 클릭';
       dom.rightControlsHint.innerHTML =
-        '<span class="key-chip">↑↓←→</span> 또는 <span class="key-chip">마우스</span> 비행 · <span class="key-chip">Enter / 우Shift / 클릭</span> 💣 폭탄!';
+        `<span class="key-chip">↑↓←→</span> 또는 <span class="key-chip">마우스</span> 비행 · <span class="key-chip">${bombKeys}</span> 💣 폭탄!`;
     } else if (isAnipang) {
       dom.rightControlsHint.innerHTML =
         '<span class="key-chip">마우스 드래그/클릭</span> 또는 <span class="key-chip">↑↓←→ + Enter</span> 매치 · <span class="key-chip">우Shift</span> 🌟 피버!';
@@ -516,7 +518,7 @@ function updateTitleSelectionUI() {
       '<li><b>🚀 호밍 미사일</b> 장착 &amp; 적 포대 탄막 회피 전투</li>' +
       '<li><b>💣 메가 폭탄</b>: 전 화면 적 탄막 소거 + 광역 폭격!</li>';
     dom.twoPAttackerHint.innerHTML =
-      '<b>✈️ 2P 비행슈팅 (우측 보드)</b>: <b>↑↓←→</b> 또는 <b>우측 보드 마우스</b> 4방향 비행 · <b>Enter / 우Shift / 클릭</b> 💣 메가 폭탄!';
+      `<b>✈️ 2P 비행슈팅 (우측 보드)</b>: <b>↑↓←→</b> 또는 <b>우측 보드 마우스</b> 4방향 비행 · <b>${isTyping ? '우Shift / 클릭' : 'Enter / 우Shift / 클릭'}</b> 💣 메가 폭탄!`;
   } else if (isAnipang) {
     dom.attackerCardTitle.textContent = '🐾 애니팡';
     dom.attackerCardTag.textContent = '매치3 · 다회타격 별탄';
@@ -814,18 +816,21 @@ function handlePointerDown(canvasEl, clientX, clientY) {
   else engine.triggerFusion();
 }
 
-window.addEventListener('mouseup', () => { anipangDragStart = null; });
-window.addEventListener('touchend', () => { anipangDragStart = null; });
+// Pointer Events로 마우스·터치·펜 입력을 통합 처리
+// (touchstart + 호환 mousedown이 함께 들어와 탭 한 번이 두 번 처리되던 문제 방지)
+window.addEventListener('pointerup', () => { anipangDragStart = null; });
+window.addEventListener('pointercancel', () => { anipangDragStart = null; });
 
 [dom.leftCanvas, dom.rightCanvas].forEach((cv) => {
-  cv.addEventListener('mousemove', (e) => handlePointerMove(cv, e.clientX, e.clientY));
-  cv.addEventListener('mousedown', (e) => handlePointerDown(cv, e.clientX, e.clientY));
-  cv.addEventListener('touchstart', (e) => {
-    if (e.touches[0]) handlePointerDown(cv, e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
-  cv.addEventListener('touchmove', (e) => {
-    if (e.touches[0]) handlePointerMove(cv, e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
+  cv.addEventListener('pointermove', (e) => handlePointerMove(cv, e.clientX, e.clientY));
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.pointerType !== 'mouse') {
+      // 터치 드래그가 캔버스 밖으로 나가도 pointermove를 계속 받도록 캡처
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* noop */ }
+    }
+    handlePointerDown(cv, e.clientX, e.clientY);
+  });
 });
 
 function handleContinuousInput(dt) {
@@ -998,7 +1003,7 @@ function syncHud() {
     dom.shooterWeaponName.style.color = wInfo.color;
     dom.shooterWeaponLv.textContent = `Lv.${f.weaponLv}`;
     dom.shooterMissileLv.textContent = f.missileLv > 0 ? `Lv.${f.missileLv}` : '미장착';
-    const keyLabel = playMode === '2p' ? 'Enter' : 'SPACE';
+    const keyLabel = playMode === '2p' ? (isTyping ? '우Shift' : 'Enter') : 'SPACE';
     if (f.bombs > 0) {
       dom.bombBtn.disabled = false;
       dom.bombBtn.classList.add('ready');
