@@ -245,59 +245,53 @@
         <span>⚔ <b>뿌셔뿌셔(파괴 진영) 승</b>: 내려오는 벽돌을 <b>0개</b>로 전멸시키기</span>
       </div>
 
-      <div class="mode-row">
-        <div class="mode-tabs" role="tablist" aria-label="대결 종목">
-          <button id="tabMatchBreakout" class="mode-tab selected" type="button">🔥 테트리스 vs 벽돌깨기</button>
-          <button id="tabMatchShooter" class="mode-tab" type="button">✈️ 테트리스 vs 비행슈팅</button>
-          <button id="tabMatchAnipang" class="mode-tab" type="button">🐾 테트리스 vs 애니팡</button>
-          <button id="tabMatchTypingShooter" class="mode-tab" type="button">⌨️ 타자게임 vs 비행슈팅</button>
+      <div class="step-block">
+        <div class="step-title"><span class="step-num">1</span> 플레이할 진영을 고르세요</div>
+        <div id="myFactionGrid" class="faction-pick-grid" role="radiogroup" aria-label="내 진영"></div>
+      </div>
+
+      <div class="step-block">
+        <div class="step-title"><span class="step-num">2</span> 상대 진영을 고르세요 <span id="oppNote" class="step-note"></span></div>
+        <div id="oppFactionGrid" class="faction-pick-grid" role="radiogroup" aria-label="상대 진영"></div>
+      </div>
+
+      <div class="step-block">
+        <div class="step-title"><span class="step-num">3</span> 상대는 누가 조작하나요?</div>
+        <div class="mode-tabs" role="radiogroup" aria-label="상대 조작">
+          <button id="tabMode1P" class="mode-tab selected" type="button">🤖 봇과 대전</button>
+          <button id="tabMode2P" class="mode-tab" type="button">👥 2P 로컬 대전 (한 키보드)</button>
         </div>
-        <div class="mode-tabs" role="tablist" aria-label="플레이 모드">
-          <button id="tabMode1P" class="mode-tab selected" type="button">👤 1인용 (vs 봇)</button>
-          <button id="tabMode2P" class="mode-tab" type="button">👥 2인용 (로컬 대전)</button>
+        <div id="onePOptions">
+          <div class="diff-row">
+            <span class="diff-label">봇 난이도</span>
+            <button class="diff-btn" data-diff="easy" type="button">쉬움</button>
+            <button class="diff-btn selected" data-diff="normal" type="button">보통</button>
+            <button class="diff-btn" data-diff="hard" type="button">어려움</button>
+          </div>
+        </div>
+        <div id="twoPOptions" class="two-p-banner" style="display: none;">
+          <div id="twoPBuilderHint"></div>
+          <div id="twoPAttackerHint" style="margin-top: 6px;"></div>
         </div>
       </div>
 
-      <div id="onePOptions">
-        <div class="faction-grid">
-          <button id="pickTetris" class="faction-card puyo-card selected" type="button">
-            <div class="fc-head">
-              <span id="builderCardTitle">🟢 테트리스</span>
-              <span id="builderCardTag" class="fc-tag">쌓기 · 전선 압박</span>
-            </div>
-            <p id="builderCardDesc" class="fc-desc">블록(<b>2칸 블록 포함</b>)으로 줄을 완성할 때마다 <b>상대 보드에 벽돌 줄이 추가</b>됩니다!</p>
-            <ul id="builderCardPerks" class="fc-perks">
-              <li><b>5종 시간제한 디버프</b>: 철벽(2타)·감속·암흑·축소</li>
-              <li>4줄 완성 시 강화 철갑 줄 + 강력한 특수 공격</li>
-              <li>연속 완성(CHAIN) 시 적 보드 구멍 자동 수복</li>
-            </ul>
-          </button>
-
-          <button id="pickAttacker" class="faction-card pit-card" type="button">
-            <div class="fc-head">
-              <span id="attackerCardTitle">🔥 벽돌깨기</span>
-              <span id="attackerCardTag" class="fc-tag">파괴 · 구멍 침투</span>
-            </div>
-            <p id="attackerCardDesc" class="fc-desc">고속 패들과 마법 공으로 구멍에 침투해 <b>Complete 벽돌을 0개</b>로 만들면 승리!</p>
-            <ul id="attackerCardPerks" class="fc-perks">
-              <li><b>6종 드롭 아이템</b>: 막대확장·멀티볼·가속·관통·방벽·레이저</li>
-              <li>XP 보석 수집 → 화염/번개/분열/유령 속성</li>
-              <li>2속성 합체 <b>10종 FUSION 슈퍼볼</b> 발사</li>
-            </ul>
-          </button>
+      <div class="faction-grid matchup-info">
+        <div id="pickTetris" class="faction-card puyo-card selected">
+          <div class="fc-head">
+            <span id="builderCardTitle">🟢 테트리스</span>
+            <span id="builderCardTag" class="fc-tag">쌓기 · 전선 압박</span>
+          </div>
+          <p id="builderCardDesc" class="fc-desc"></p>
+          <ul id="builderCardPerks" class="fc-perks"></ul>
         </div>
-
-        <div class="diff-row">
-          <span class="diff-label">적 봇 난이도</span>
-          <button class="diff-btn" data-diff="easy" type="button">쉬움</button>
-          <button class="diff-btn selected" data-diff="normal" type="button">보통</button>
-          <button class="diff-btn" data-diff="hard" type="button">어려움</button>
+        <div id="pickAttacker" class="faction-card pit-card">
+          <div class="fc-head">
+            <span id="attackerCardTitle">🔥 벽돌깨기</span>
+            <span id="attackerCardTag" class="fc-tag">파괴 · 구멍 침투</span>
+          </div>
+          <p id="attackerCardDesc" class="fc-desc"></p>
+          <ul id="attackerCardPerks" class="fc-perks"></ul>
         </div>
-      </div>
-
-      <div id="twoPOptions" class="two-p-banner" style="display: none;">
-        <div id="twoPBuilderHint"><b>🟢 1P 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드</div>
-        <div id="twoPAttackerHint" style="margin-top: 6px;"></div>
       </div>
 
       <button id="btnStartGame" class="primary-btn" type="button">▶ 전투 시작</button>

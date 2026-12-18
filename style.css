@@ -930,6 +930,8 @@ canvas#rightCanvas {
 .modal-box {
   width: 100%;
   max-width: 720px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   background: #171b24;
   border: 1px solid #333c4d;
   border-radius: 20px;
@@ -1132,3 +1134,87 @@ canvas#rightCanvas {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+
+/* ===== 3단계 진영 선택 (내 진영 → 상대 진영 → 봇/2P) ===== */
+.step-block {
+  background: #111622;
+  border: 1px solid #2b3446;
+  border-radius: 14px;
+  padding: 10px 12px 8px;
+  margin-bottom: 10px;
+  text-align: left;
+}
+
+.step-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #e2e8f0;
+  margin-bottom: 8px;
+}
+
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  font-size: 12px;
+}
+
+.step-note {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.step-block .mode-tabs { margin-bottom: 8px; }
+.step-block .diff-row { justify-content: flex-start; margin-bottom: 2px; }
+.step-block .two-p-banner { margin-bottom: 2px; }
+
+.faction-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .faction-pick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.faction-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 11px;
+  border: 2px solid #2b3446;
+  background: #1a2030;
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.faction-pick:hover { transform: translateY(-1px); border-color: #475569; }
+
+.faction-pick .fp-icon { font-size: 22px; line-height: 1.1; }
+.faction-pick .fp-name { font-size: 13px; font-weight: 900; }
+.faction-pick .fp-role { font-size: 10.5px; font-weight: 700; color: #94a3b8; }
+
+.faction-pick.selected {
+  border-color: var(--fp-color, #3b82f6);
+  background: color-mix(in srgb, var(--fp-color, #3b82f6) 20%, #1a2030);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--fp-color, #3b82f6) 45%, transparent);
+}
+
+.matchup-info { margin-top: 4px; }
+.matchup-info .faction-card { cursor: default; }
+.matchup-info .faction-card:hover { transform: none; }
