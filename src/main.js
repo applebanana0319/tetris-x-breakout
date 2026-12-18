@@ -116,6 +116,9 @@ const dom = {
   tdTowerBtns: document.getElementById('tdTowerBtns'),
   tdKillsVal: document.getElementById('tdKillsVal'),
   meteorBtn: document.getElementById('meteorBtn'),
+  btnAuto: document.getElementById('btnAuto'),
+  btnSpeed: document.getElementById('btnSpeed'),
+  spectateBadge: document.getElementById('spectateBadge'),
   tabMode1P: document.getElementById('tabMode1P'),
   tabMode2P: document.getElementById('tabMode2P'),
   onePOptions: document.getElementById('onePOptions'),
@@ -220,6 +223,10 @@ const shooterBot = new ShooterBot(selectedDiff);
 const anipangBot = new AnipangBot(selectedDiff);
 const tdBot = new TowerDefenseBot(selectedDiff);
 let inMenu = true;
+// 자동 플레이: 플레이 중 사람 쪽을 봇에게 넘겨 진행 상황 그대로 봇 vs 봇 관전
+let autoPlay = false;
+let spectateSpeed = 1; // 관전 배속 (1 / 2 / 3)
+const SPECTATE_SPEEDS = [1, 2, 3];
 
 // Input state
 const keys = {};
@@ -307,7 +314,82 @@ function getAttackerAccentColor() {
 }
 
 function isHumanTypingPlayer() {
-  return getBuilderSide() === 'typing' && (playMode === '2p' || selectedSide === 'tetris');
+  return !autoPlay && getBuilderSide() === 'typing' && (playMode === '2p' || selectedSide === 'tetris');
+}
+
+// side: 'builder' | 'attacker' — 이 진영을 지금 봇이 조작하는지
+function isBotControlled(side) {
+  if (autoPlay) return true;
+  if (playMode === '2p') return false;
+  return side === 'builder' ? selectedSide !== 'tetris' : selectedSide !== 'attacker';
+}
+
+function updateBuilderBot(dt) {
+  const bldSide = getBuilderSide();
+  if (bldSide === 'typing') typingBot.update(engine, dt);
+  else if (bldSide === 'towerdefense') tdBot.update(engine, dt);
+  else tetrisBot.update(engine, dt);
+}
+
+function updateAttackerBot(dt) {
+  const atkSide = getAttackerSide();
+  if (atkSide === 'shooter') shooterBot.update(engine, dt);
+  else if (atkSide === 'anipang') anipangBot.update(engine, dt);
+  else breakoutBot.update(engine, dt);
+}
+
+function resetBotsFor(side) {
+  if (side === 'builder') { tetrisBot.reset(); typingBot.reset(); tdBot.reset(); }
+  else { breakoutBot.reset(); shooterBot.reset(); anipangBot.reset(); }
+}
+
+// 자동 플레이 켜기/끄기 — 게임 상태는 그대로 두고 조작 주체만 바뀝니다
+function setAutoPlay(on) {
+  if (inMenu || !engine || engine.status === 'ended' || autoPlay === on) return;
+  const humanSides = playMode === '2p' ? ['builder', 'attacker'] : [selectedSide === 'tetris' ? 'builder' : 'attacker'];
+  autoPlay = on;
+  // 사람이 누르고 있던 입력 정리 (봇과 입력이 겹치지 않게)
+  for (const k of Object.keys(keys)) keys[k] = false;
+  dasDir = 0;
+  pointerTarget = null;
+  anipangDragStart = null;
+  engine.anipangSelected = null;
+  if (engine.td) engine.td.hover = null;
+  if (on) {
+    humanSides.forEach(resetBotsFor);
+    if (getBuilderSide() === 'typing') {
+      dom.typingInput.value = '';
+      engine.typingDraft = '';
+      dom.typingInput.blur();
+    }
+    engine._pushFeed('🤖 자동 플레이 ON — 봇 vs 봇 관전 시작!', '#a78bfa');
+  } else {
+    spectateSpeed = 1;
+    // 봇 난이도 보정을 사람 기준(1.0)으로 되돌림
+    if (humanSides.includes('attacker') && getAttackerSide() === 'shooter') engine.fireRateScale = 1.0;
+    if (humanSides.includes('builder') && engine.td) engine.td.dmgScale = 1.0;
+    engine._pushFeed('🎮 자동 플레이 OFF — 다시 직접 조작!', '#4ade80');
+    if (isHumanTypingPlayer()) setTimeout(() => { dom.typingInput.focus(); }, 20);
+  }
+  applyCabinetThemes();
+  syncAutoPlayUi();
+}
+
+function toggleAutoPlay() {
+  audio.unlock();
+  setAutoPlay(!autoPlay);
+}
+
+function syncAutoPlayUi() {
+  const active = !inMenu && autoPlay;
+  dom.btnAuto.classList.toggle('on', active);
+  dom.btnAuto.textContent = active ? '🎮 다시 조작하기 (O)' : '🤖 자동 플레이 (O)';
+  dom.btnSpeed.style.display = active ? 'inline-block' : 'none';
+  dom.btnSpeed.textContent = `⏩ ${spectateSpeed}배속`;
+  dom.spectateBadge.style.display = active ? 'block' : 'none';
+  dom.spectateBadge.textContent = spectateSpeed > 1 ? `👀 봇 vs 봇 관전 중 · ${spectateSpeed}배속` : '👀 봇 vs 봇 관전 중';
+  dom.typingInput.disabled = active;
+  dom.typingInput.placeholder = active ? '🤖 자동 플레이 중...' : '단어 입력 후 Enter / Space';
 }
 
 function applyCabinetThemes() {
@@ -371,10 +453,10 @@ function applyCabinetThemes() {
 
   if (is2P) {
     const labels = getSideLabels();
-    dom.leftRoleBadge.textContent = `${labels.left} (플레이어)`;
-    dom.leftRoleBadge.className = 'role-badge you';
-    dom.botRoleBadge.textContent = `${labels.right} (플레이어)`;
-    dom.botRoleBadge.className = 'role-badge you';
+    dom.leftRoleBadge.textContent = autoPlay ? `🤖 ${labels.left} AUTO` : `${labels.left} (플레이어)`;
+    dom.leftRoleBadge.className = autoPlay ? 'role-badge auto' : 'role-badge you';
+    dom.botRoleBadge.textContent = autoPlay ? `🤖 ${labels.right} AUTO` : `${labels.right} (플레이어)`;
+    dom.botRoleBadge.className = autoPlay ? 'role-badge auto' : 'role-badge you';
 
     dom.tetrisTacticalCard.style.display = bldSide === 'tetris' ? 'block' : 'none';
     dom.tdTacticalCard.style.display = isTd ? 'block' : 'none';
@@ -409,8 +491,8 @@ function applyCabinetThemes() {
         '<span class="key-chip">← →</span> 또는 <span class="key-chip">마우스</span> 이동 · <span class="key-chip">↑ / Enter / 클릭</span> 퓨전!';
     }
   } else {
-    dom.leftRoleBadge.textContent = 'YOU (플레이어)';
-    dom.leftRoleBadge.className = 'role-badge you';
+    dom.leftRoleBadge.textContent = autoPlay ? `🤖 YOU → AUTO · ${DIFF_LABELS[selectedDiff]}` : 'YOU (플레이어)';
+    dom.leftRoleBadge.className = autoPlay ? 'role-badge auto' : 'role-badge you';
     dom.botRoleBadge.textContent = `BOT · ${DIFF_LABELS[selectedDiff]}`;
     dom.botRoleBadge.className = 'role-badge bot';
 
@@ -447,11 +529,20 @@ function applyCabinetThemes() {
         '<span class="key-chip">Space / 클릭</span> 퓨전 발사!';
     }
   }
+
+  if (autoPlay && !inMenu) {
+    const spectateHint = '👀 <b>봇 vs 봇 관전 중</b> · <span class="key-chip">O</span> 또는 <span class="key-chip">🎮 다시 조작하기</span>로 복귀';
+    dom.leftControlsHint.innerHTML = spectateHint;
+    if (is2P) dom.rightControlsHint.innerHTML = spectateHint;
+  }
 }
 
 function startNewMatch() {
   audio.unlock();
   inMenu = false;
+  autoPlay = false;
+  spectateSpeed = 1;
+  syncAutoPlayUi();
   dom.titleOverlay.classList.add('hidden');
   dom.pauseOverlay.classList.add('hidden');
   dom.resultOverlay.classList.add('hidden');
@@ -502,6 +593,8 @@ function startNewMatch() {
   }
   if (isHumanTypingPlayer()) {
     setTimeout(() => { dom.typingInput.focus(); }, 40);
+  } else if (document.activeElement === dom.typingInput) {
+    dom.typingInput.blur();
   }
   buildTdTowerButtons();
 }
@@ -518,7 +611,7 @@ function buildTdTowerButtons() {
     btn.title = `${info.name}: ${info.desc}`;
     btn.innerHTML = `<span>${i + 1}. ${info.icon} ${info.name}</span><span class="tb-cost">${info.cost}G</span>`;
     btn.addEventListener('click', () => {
-      if (engine && engine.status === 'playing' && engine.td && isHumanTdPlayer()) engine.selectTowerType(type);
+      if (!autoPlay && engine && engine.status === 'playing' && engine.td && isHumanTdPlayer()) engine.selectTowerType(type);
     });
     dom.tdTowerBtns.appendChild(btn);
   });
@@ -547,7 +640,7 @@ function showResultModal(winner, reason) {
     dom.resultHeading.style.color = won ? '#facc15' : '#f87171';
     dom.btnSwitchSide.textContent = '⇄ 진영 바꾸기';
   }
-  dom.resultReason.textContent = reason;
+  dom.resultReason.textContent = autoPlay ? `${reason} (🤖 자동 플레이로 관전한 경기)` : reason;
   dom.resTime.textContent = formatTime(engine.time);
   dom.resLines.textContent = `${engine.tetrisLinesTotal}줄`;
   dom.resBroken.textContent = `${engine.bricksBrokenTotal}개`;
@@ -585,6 +678,9 @@ function togglePause() {
 
 function openTitleMenu() {
   inMenu = true;
+  autoPlay = false;
+  spectateSpeed = 1;
+  syncAutoPlayUi();
   if (engine && engine.status === 'playing') engine.status = 'paused';
   dom.pauseOverlay.classList.add('hidden');
   dom.resultOverlay.classList.add('hidden');
@@ -781,32 +877,39 @@ dom.btnMute.addEventListener('click', () => {
 });
 dom.fusionBtn.addEventListener('click', () => {
   audio.unlock();
-  if (engine && engine.status === 'playing' && getAttackerSide() === 'breakout' && (playMode === '2p' || selectedSide === 'attacker')) {
+  if (!autoPlay && engine && engine.status === 'playing' && getAttackerSide() === 'breakout' && (playMode === '2p' || selectedSide === 'attacker')) {
     engine.triggerFusion();
   }
 });
 dom.bombBtn.addEventListener('click', () => {
   audio.unlock();
-  if (engine && engine.status === 'playing' && getAttackerSide() === 'shooter' && (playMode === '2p' || selectedSide === 'attacker')) {
+  if (!autoPlay && engine && engine.status === 'playing' && getAttackerSide() === 'shooter' && (playMode === '2p' || selectedSide === 'attacker')) {
     engine.triggerBomb();
   }
 });
 dom.feverBtn.addEventListener('click', () => {
   audio.unlock();
-  if (engine && engine.status === 'playing' && getAttackerSide() === 'anipang' && (playMode === '2p' || selectedSide === 'attacker')) {
+  if (!autoPlay && engine && engine.status === 'playing' && getAttackerSide() === 'anipang' && (playMode === '2p' || selectedSide === 'attacker')) {
     engine.triggerAnipangFever();
   }
 });
 
+dom.btnAuto.addEventListener('click', toggleAutoPlay);
+dom.btnSpeed.addEventListener('click', () => {
+  if (!autoPlay) return;
+  spectateSpeed = SPECTATE_SPEEDS[(SPECTATE_SPEEDS.indexOf(spectateSpeed) + 1) % SPECTATE_SPEEDS.length];
+  syncAutoPlayUi();
+});
+
 dom.meteorBtn.addEventListener('click', () => {
   audio.unlock();
-  if (engine && engine.status === 'playing' && isHumanTdPlayer()) engine.triggerMeteor();
+  if (!autoPlay && engine && engine.status === 'playing' && isHumanTdPlayer()) engine.triggerMeteor();
 });
 
 // --- Typing Input (한글 IME 조합 안전 처리) ---
 function doSubmitTyping() {
   pendingTypingSubmit = false;
-  if (inMenu || !engine || engine.status !== 'playing' || engine.builderSide !== 'typing') return;
+  if (autoPlay || inMenu || !engine || engine.status !== 'playing' || engine.builderSide !== 'typing') return;
   const val = dom.typingInput.value.trim();
   if (!val) {
     dom.typingInput.value = '';
@@ -883,13 +986,18 @@ dom.typingSubmitBtn.addEventListener('click', () => {
 
 // --- Keyboard & Pointer Inputs ---
 window.addEventListener('keydown', (e) => {
-  if (document.activeElement === dom.typingInput) return;
+  if (document.activeElement === dom.typingInput) {
+    // 숨겨진 입력창에 포커스가 남아 있으면 키 입력을 막지 않도록 해제
+    if (dom.typingInputWrap.style.display === 'none') dom.typingInput.blur();
+    else return;
+  }
   audio.unlock();
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key)) e.preventDefault();
   if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
   if (e.code === 'KeyM') { audio.setMuted(!audio.muted); dom.btnMute.textContent = audio.muted ? '🔇 음소거' : '🔊 소리'; return; }
   if (e.code === 'KeyR' && !inMenu) { startNewMatch(); return; }
-  if (inMenu || !engine || engine.status !== 'playing') return;
+  if (e.code === 'KeyO' && !inMenu) { toggleAutoPlay(); return; }
+  if (inMenu || !engine || engine.status !== 'playing' || autoPlay) return;
 
   const firstPress = !keys[e.code];
   keys[e.code] = true;
@@ -1005,7 +1113,7 @@ function isPlayerTdCanvas(cv) {
 }
 
 function handlePointerMove(canvasEl, clientX, clientY) {
-  if (inMenu || !engine || engine.status !== 'playing') return;
+  if (inMenu || !engine || engine.status !== 'playing' || autoPlay) return;
   if (isPlayerTdCanvas(canvasEl)) {
     const pt = getBoardCoords(canvasEl, clientX, clientY);
     engine.tdPointerMove(pt.x, pt.y);
@@ -1035,7 +1143,7 @@ function handlePointerDown(canvasEl, clientX, clientY) {
   if (!inMenu && engine && engine.status === 'playing' && canvasEl === dom.leftCanvas && isHumanTypingPlayer()) {
     setTimeout(() => { dom.typingInput.focus(); }, 10);
   }
-  if (inMenu || !engine || engine.status !== 'playing') return;
+  if (inMenu || !engine || engine.status !== 'playing' || autoPlay) return;
   if (isPlayerTdCanvas(canvasEl)) {
     const pt = getBoardCoords(canvasEl, clientX, clientY);
     engine.tdPointerDown(pt.x, pt.y);
@@ -1368,7 +1476,8 @@ const FIXED_DT = 1 / 60;
 function frame(now) {
   const rawDt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
-  accum += rawDt;
+  // 관전 중에는 배속만큼 고정 스텝을 더 돌립니다
+  accum += rawDt * (!inMenu && autoPlay ? spectateSpeed : 1);
 
   const active = inMenu ? previewEngine : engine;
 
@@ -1384,20 +1493,9 @@ function frame(now) {
       previewEngine.step(FIXED_DT);
       if (previewEngine.status === 'ended') resetPreviewEngine();
     } else if (engine && engine.status === 'playing') {
-      handleContinuousInput(FIXED_DT);
-      if (playMode === '1p') {
-        const atkSide = getAttackerSide();
-        const bldSide = getBuilderSide();
-        if (selectedSide === 'tetris') {
-          if (atkSide === 'shooter') shooterBot.update(engine, FIXED_DT);
-          else if (atkSide === 'anipang') anipangBot.update(engine, FIXED_DT);
-          else breakoutBot.update(engine, FIXED_DT);
-        } else {
-          if (bldSide === 'typing') typingBot.update(engine, FIXED_DT);
-          else if (bldSide === 'towerdefense') tdBot.update(engine, FIXED_DT);
-          else tetrisBot.update(engine, FIXED_DT);
-        }
-      }
+      if (!autoPlay) handleContinuousInput(FIXED_DT);
+      if (isBotControlled('attacker')) updateAttackerBot(FIXED_DT);
+      if (isBotControlled('builder')) updateBuilderBot(FIXED_DT);
       engine.step(FIXED_DT);
     }
   }
