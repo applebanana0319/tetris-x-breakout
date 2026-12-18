@@ -162,10 +162,19 @@ const nextCtxs = dom.nextCanvases.map((c) => c.getContext('2d'));
 const renderer = new DualRenderer();
 const audio = new AudioSynth();
 
+// 진영 선택 화면의 테트리스 대표 이미지: 게임 속 L 블록(주황)과 같은 색의 ㄴ자 블록
+const TETRIS_L_ICON =
+  '<svg class="fp-svg" viewBox="0 0 22 32" aria-hidden="true">' +
+  [[1, 1], [1, 11], [1, 21], [11, 21]]
+    .map(([x, y]) => `<rect x="${x}" y="${y}" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/>` +
+      `<rect x="${x + 2}" y="${y + 1.8}" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/>`)
+    .join('') +
+  '</svg>';
+
 // ===== 진영 선택 모델 (① 내 진영 → ② 상대 진영 → ③ 봇/2P) =====
 // role: 'builder' = 좌측(2P 기준) 쌓기/방어 진영, 'attacker' = 우측 파괴/공격 진영
 const FACTIONS = {
-  tetris: { icon: '🟢', name: '테트리스', role: 'builder', tag: '쌓기' },
+  tetris: { icon: '🟢', name: '테트리스', role: 'builder', tag: '쌓기', iconHtml: TETRIS_L_ICON },
   typing: { icon: '⌨️', name: '타자게임', role: 'builder', tag: '타자 쌓기' },
   towerdefense: { icon: '🏰', name: '타워디펜스', role: 'builder', tag: '방어 · 건설' },
   breakout: { icon: '🔥', name: '벽돌깨기', role: 'attacker', tag: '파괴' },
@@ -610,7 +619,10 @@ function buildTdTowerButtons() {
     btn.className = 'td-tower-btn';
     btn.dataset.type = type;
     btn.title = `${info.name}: ${info.desc}`;
-    btn.innerHTML = `<span>${i + 1}. ${info.icon} ${info.name}</span><span class="tb-cost">${info.cost}G</span>`;
+    btn.style.setProperty('--tc', info.color);
+    btn.innerHTML =
+      `<span class="tb-key">${i + 1}</span><span class="tb-icon">${info.icon}</span>` +
+      `<span class="tb-name">${info.name}</span><span class="tb-cost">${info.cost}G</span>`;
     btn.addEventListener('click', () => {
       if (!autoPlay && engine && engine.status === 'playing' && engine.td && isHumanTdPlayer()) engine.selectTowerType(type);
     });
@@ -811,7 +823,7 @@ function makeFactionPick(id, selected, onPick) {
   btn.setAttribute('role', 'radio');
   btn.setAttribute('aria-checked', selected ? 'true' : 'false');
   btn.style.setProperty('--fp-color', FACTION_COLORS[id]);
-  btn.innerHTML = `<span class="fp-icon">${f.icon}</span><span class="fp-name">${f.name}</span><span class="fp-role">${f.tag}</span>`;
+  btn.innerHTML = `<span class="fp-icon">${f.iconHtml || f.icon}</span><span class="fp-name">${f.name}</span><span class="fp-role">${f.tag}</span>`;
   btn.addEventListener('click', onPick);
   return btn;
 }
@@ -1326,6 +1338,7 @@ function syncHud() {
       dom.meteorBtn.disabled = true;
       dom.meteorBtn.classList.remove('ready');
       dom.meteorBtn.textContent = `☄️ 메테오 충전 중 (${Math.floor(td.meteor)}%)`;
+      dom.meteorBtn.style.setProperty('--meteor', `${Math.floor(td.meteor)}%`);
     }
   }
 
