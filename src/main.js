@@ -101,10 +101,9 @@ const dom = {
   pauseOverlay: document.getElementById('pauseOverlay'),
   resultOverlay: document.getElementById('resultOverlay'),
 
-  tabMatchBreakout: document.getElementById('tabMatchBreakout'),
-  tabMatchShooter: document.getElementById('tabMatchShooter'),
-  tabMatchAnipang: document.getElementById('tabMatchAnipang'),
-  tabMatchTypingShooter: document.getElementById('tabMatchTypingShooter'),
+  myFactionGrid: document.getElementById('myFactionGrid'),
+  oppFactionGrid: document.getElementById('oppFactionGrid'),
+  oppNote: document.getElementById('oppNote'),
   tabMode1P: document.getElementById('tabMode1P'),
   tabMode2P: document.getElementById('tabMode2P'),
   onePOptions: document.getElementById('onePOptions'),
@@ -148,10 +147,53 @@ const nextCtxs = dom.nextCanvases.map((c) => c.getContext('2d'));
 const renderer = new DualRenderer();
 const audio = new AudioSynth();
 
+// ===== 진영 선택 모델 (① 내 진영 → ② 상대 진영 → ③ 봇/2P) =====
+// role: 'builder' = 좌측(2P 기준) 쌓기/방어 진영, 'attacker' = 우측 파괴/공격 진영
+const FACTIONS = {
+  tetris: { icon: '🟢', name: '테트리스', role: 'builder', tag: '쌓기' },
+  typing: { icon: '⌨️', name: '타자게임', role: 'builder', tag: '타자 쌓기' },
+  breakout: { icon: '🔥', name: '벽돌깨기', role: 'attacker', tag: '파괴' },
+  shooter: { icon: '✈️', name: '비행슈팅', role: 'attacker', tag: '파괴 · 슈팅' },
+  anipang: { icon: '🐾', name: '애니팡', role: 'attacker', tag: '매치3' },
+};
+const FACTION_ORDER = ['tetris', 'typing', 'breakout', 'shooter', 'anipang'];
+const FACTION_COLORS = {
+  tetris: '#38bdf8', typing: '#34d399',
+  breakout: '#f59e0b', shooter: '#ef4444', anipang: '#f472b6',
+};
+// 진영별로 맞붙을 수 있는 상대 (대칭)
+const VALID_OPPONENTS = {
+  tetris: ['breakout', 'shooter', 'anipang'],
+  typing: ['shooter'],
+  breakout: ['tetris'],
+  shooter: ['tetris', 'typing'],
+  anipang: ['tetris'],
+};
+const MATCHUP_BY_PAIR = {
+  'breakout+tetris': 'breakout',
+  'shooter+tetris': 'shooter',
+  'anipang+tetris': 'anipang',
+  'shooter+typing': 'typing_shooter',
+};
+
+function matchupForPair(a, b) {
+  return MATCHUP_BY_PAIR[[a, b].sort().join('+')] || 'breakout';
+}
+
+let myFaction = 'tetris';
+let oppFaction = 'breakout';
 let matchup = 'breakout'; // 'breakout' | 'shooter' | 'anipang' | 'typing_shooter'
-let playMode = '1p';      // '1p' | '2p'
-let selectedSide = 'tetris'; // 'tetris' (빌더 진영) | 'attacker' (공격 진영)
+let playMode = '1p';      // '1p' (상대 = 봇) | '2p' (상대 = 사람)
+let selectedSide = 'tetris'; // 'tetris' (내가 빌더 진영) | 'attacker' (내가 공격 진영)
 let selectedDiff = 'normal';
+
+// 선택한 진영 조합에서 기존 내부 상태(matchup, selectedSide)를 계산합니다
+function applyFactionSelection() {
+  if (!VALID_OPPONENTS[myFaction].includes(oppFaction)) oppFaction = VALID_OPPONENTS[myFaction][0];
+  matchup = matchupForPair(myFaction, oppFaction);
+  selectedSide = FACTIONS[myFaction].role === 'builder' ? 'tetris' : 'attacker';
+}
+
 let engine = null;
 const tetrisBot = new TetrisBot(selectedDiff);
 const typingBot = new TypingBot(selectedDiff);
@@ -176,27 +218,37 @@ function formatTime(sec) {
 }
 
 function getBuilderSide() {
-  return matchup === 'typing_shooter' ? 'typing' : 'tetris';
+  if (matchup === 'typing_shooter') return 'typing';
+  return 'tetris';
 }
 
 function getAttackerSide() {
-  return matchup === 'typing_shooter' ? 'shooter' : matchup;
+  if (matchup === 'typing_shooter') return 'shooter';
+  return matchup;
 }
 
 function getBuilderLabel() {
-  return getBuilderSide() === 'typing' ? '타자게임' : '테트리스';
+  return FACTIONS[getBuilderSide()].name;
 }
 
 function getBuilderBadge() {
-  return getBuilderSide() === 'typing' ? '⌨️ 타자게임' : '🟢 테트리스';
+  const f = FACTIONS[getBuilderSide()];
+  return `${f.icon} ${f.name}`;
 }
 
 function getBuilderThemeClass() {
-  return getBuilderSide() === 'typing' ? 'theme-typing' : 'theme-puyo';
+  const b = getBuilderSide();
+  return b === 'typing' ? 'theme-typing' : 'theme-puyo';
 }
 
 function getBuilderAccentColor() {
-  return getBuilderSide() === 'typing' ? '#34d399' : '#38bdf8';
+  return FACTION_COLORS[getBuilderSide()];
+}
+
+// 2P에서 좌측(빌더) 보드가 1P(나)인지 — 내가 공격 진영을 고르면 우측 보드가 1P가 됩니다
+function getSideLabels() {
+  const meLeft = selectedSide === 'tetris';
+  return { left: meLeft ? '1P' : '2P', right: meLeft ? '2P' : '1P' };
 }
 
 function getAttackerLabel() {
@@ -274,23 +326,22 @@ function applyCabinetThemes() {
   dom.leftFactionTitle.textContent = leftIsBuilder ? bldBadge : attBadge;
   dom.rightFactionTitle.textContent = leftIsBuilder ? attBadge : bldBadge;
 
-  dom.leftGoalStrip.textContent = leftIsBuilder
-    ? '🎯 목표: 줄 완성으로 상대 보드 15줄 돌파!'
-    : '🎯 목표: 내려오는 벽돌을 0개로 전멸!';
-  dom.rightGoalStrip.textContent = leftIsBuilder
-    ? '🎯 목표: 내려오는 벽돌을 0개로 전멸!'
-    : '🎯 목표: 줄 완성으로 상대 보드 15줄 돌파!';
+  const builderGoal = '🎯 목표: 줄 완성으로 상대 보드 15줄 돌파!';
+  const attackerGoal = '🎯 목표: 내려오는 벽돌을 0개로 전멸!';
+  dom.leftGoalStrip.textContent = leftIsBuilder ? builderGoal : attackerGoal;
+  dom.rightGoalStrip.textContent = leftIsBuilder ? attackerGoal : builderGoal;
 
   const showTypingBar = !inMenu && isTyping && leftIsBuilder;
   dom.typingInputWrap.style.display = showTypingBar ? 'flex' : 'none';
 
   if (is2P) {
-    dom.leftRoleBadge.textContent = '1P (플레이어)';
+    const labels = getSideLabels();
+    dom.leftRoleBadge.textContent = `${labels.left} (플레이어)`;
     dom.leftRoleBadge.className = 'role-badge you';
-    dom.botRoleBadge.textContent = '2P (플레이어)';
+    dom.botRoleBadge.textContent = `${labels.right} (플레이어)`;
     dom.botRoleBadge.className = 'role-badge you';
 
-    dom.tetrisTacticalCard.style.display = !isTyping ? 'block' : 'none';
+    dom.tetrisTacticalCard.style.display = bldSide === 'tetris' ? 'block' : 'none';
     dom.typingTacticalCard.style.display = isTyping ? 'block' : 'none';
     dom.pitTacticalCard.style.display = atkSide === 'breakout' ? 'block' : 'none';
     dom.shooterTacticalCard.style.display = isShooter ? 'block' : 'none';
@@ -320,7 +371,7 @@ function applyCabinetThemes() {
     dom.botRoleBadge.textContent = `BOT · ${DIFF_LABELS[selectedDiff]}`;
     dom.botRoleBadge.className = 'role-badge bot';
 
-    dom.tetrisTacticalCard.style.display = leftIsBuilder && !isTyping ? 'block' : 'none';
+    dom.tetrisTacticalCard.style.display = leftIsBuilder && bldSide === 'tetris' ? 'block' : 'none';
     dom.typingTacticalCard.style.display = leftIsBuilder && isTyping ? 'block' : 'none';
     dom.pitTacticalCard.style.display = !leftIsBuilder && atkSide === 'breakout' ? 'block' : 'none';
     dom.shooterTacticalCard.style.display = !leftIsBuilder && isShooter ? 'block' : 'none';
@@ -412,7 +463,8 @@ function showResultModal(winner, reason) {
   const attBadge = getAttackerBadge();
   const attColor = getAttackerAccentColor();
   if (playMode === '2p') {
-    dom.resultHeading.textContent = winner === bldSide ? `🟢 1P ${bldBadge} 승리!` : `${attBadge} 2P 승리!`;
+    const labels = getSideLabels();
+    dom.resultHeading.textContent = winner === bldSide ? `${labels.left} ${bldBadge} 승리!` : `${labels.right} ${attBadge} 승리!`;
     dom.resultHeading.style.color = winner === bldSide ? bldColor : attColor;
     dom.btnSwitchSide.textContent = '⚙ 메뉴로';
   } else {
@@ -467,16 +519,14 @@ function updateTitleSelectionUI() {
   const isShooter = atkSide === 'shooter';
   const isAnipang = atkSide === 'anipang';
 
-  dom.tabMatchBreakout.classList.toggle('selected', matchup === 'breakout');
-  dom.tabMatchShooter.classList.toggle('selected', matchup === 'shooter');
-  dom.tabMatchAnipang.classList.toggle('selected', matchup === 'anipang');
-  dom.tabMatchTypingShooter.classList.toggle('selected', matchup === 'typing_shooter');
+  renderFactionPickers();
+  const labels = getSideLabels();
   dom.tabMode1P.classList.toggle('selected', !is2P);
   dom.tabMode2P.classList.toggle('selected', is2P);
   dom.onePOptions.style.display = is2P ? 'none' : 'block';
   dom.twoPOptions.style.display = is2P ? 'block' : 'none';
 
-  // Update Builder Faction Card (테트리스 vs 타자게임)
+  // Update Builder Faction Card (테트리스 / 타자게임)
   dom.pickTetris.className = `faction-card ${isTyping ? 'typing-card' : 'puyo-card'}${selectedSide === 'tetris' ? ' selected' : ''}`;
   if (isTyping) {
     dom.builderCardTitle.textContent = '⌨️ 타자게임';
@@ -489,7 +539,7 @@ function updateTitleSelectionUI() {
     dom.winSummaryBuilder.innerHTML =
       '⌨️ <b>쌓아쌓아(타자게임) 승</b>: 단어를 입력해 줄을 완성하고 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기';
     dom.twoPBuilderHint.innerHTML =
-      '<b>⌨️ 1P 타자게임 (좌측 보드)</b>: <b>입력창에 상단 단어 타이핑</b> 후 <b>Enter / Space</b> (입력마다 5줄 리셋)';
+      `<b>⌨️ ${labels.left} 타자게임 (좌측 보드)</b>: <b>입력창에 상단 단어 타이핑</b> 후 <b>Enter / Space</b> (입력마다 5줄 리셋)`;
   } else {
     dom.builderCardTitle.textContent = '🟢 테트리스';
     dom.builderCardTag.textContent = '쌓기 · 전선 압박';
@@ -501,7 +551,7 @@ function updateTitleSelectionUI() {
     dom.winSummaryBuilder.innerHTML =
       '🟢 <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기';
     dom.twoPBuilderHint.innerHTML =
-      '<b>🟢 1P 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드';
+      `<b>🟢 ${labels.left} 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드`;
   }
 
   // Update Attacker Faction Card dynamically for Breakout / Raiden Shooter / Anipang
@@ -518,7 +568,7 @@ function updateTitleSelectionUI() {
       '<li><b>🚀 호밍 미사일</b> 장착 &amp; 적 포대 탄막 회피 전투</li>' +
       '<li><b>💣 메가 폭탄</b>: 전 화면 적 탄막 소거 + 광역 폭격!</li>';
     dom.twoPAttackerHint.innerHTML =
-      `<b>✈️ 2P 비행슈팅 (우측 보드)</b>: <b>↑↓←→</b> 또는 <b>우측 보드 마우스</b> 4방향 비행 · <b>${isTyping ? '우Shift / 클릭' : 'Enter / 우Shift / 클릭'}</b> 💣 메가 폭탄!`;
+      `<b>✈️ ${labels.right} 비행슈팅 (우측 보드)</b>: <b>↑↓←→</b> 또는 <b>우측 보드 마우스</b> 4방향 비행 · <b>${isTyping ? '우Shift / 클릭' : 'Enter / 우Shift / 클릭'}</b> 💣 메가 폭탄!`;
   } else if (isAnipang) {
     dom.attackerCardTitle.textContent = '🐾 애니팡';
     dom.attackerCardTag.textContent = '매치3 · 다회타격 별탄';
@@ -528,7 +578,7 @@ function updateTitleSelectionUI() {
       '<li><b>4매치 ✨줄무늬 팡</b> · <b>5/L/T매치 🌈무지개 팡</b> 연쇄 폭발!</li>' +
       '<li><b>🌟 피버 버스트</b>: 빙결 해제 + 무지개 별 20연타!</li>';
     dom.twoPAttackerHint.innerHTML =
-      '<b>🐾 2P 애니팡 (우측 보드)</b>: <b>우측 보드 마우스 드래그/클릭</b> 또는 <b>↑↓←→ + Enter</b> 스왑 · <b>우Shift</b> 🌟 피버!';
+      `<b>🐾 ${labels.right} 애니팡 (우측 보드)</b>: <b>우측 보드 마우스 드래그/클릭</b> 또는 <b>↑↓←→ + Enter</b> 스왑 · <b>우Shift</b> 🌟 피버!`;
   } else {
     dom.attackerCardTitle.textContent = '🔥 벽돌깨기';
     dom.attackerCardTag.textContent = '파괴 · 구멍 침투';
@@ -538,7 +588,7 @@ function updateTitleSelectionUI() {
       '<li>XP 보석 수집 → 화염/번개/분열/유령 속성</li>' +
       '<li>2속성 합체 <b>10종 FUSION 슈퍼볼</b> 발사</li>';
     dom.twoPAttackerHint.innerHTML =
-      '<b>🔥 2P 벽돌깨기 (우측 보드)</b>: <b>← / →</b> 또는 <b>우측 보드 마우스</b> 이동 · <b>↑ / Enter / 우Shift / 클릭</b> 퓨전 발사!';
+      `<b>🔥 ${labels.right} 벽돌깨기 (우측 보드)</b>: <b>← / →</b> 또는 <b>우측 보드 마우스</b> 이동 · <b>↑ / Enter / 우Shift / 클릭</b> 퓨전 발사!`;
   }
 
   dom.btnStartGame.classList.toggle('pit-mode', !is2P && selectedSide === 'attacker');
@@ -546,14 +596,58 @@ function updateTitleSelectionUI() {
   applyCabinetThemes();
 }
 
-dom.tabMatchBreakout.addEventListener('click', () => { matchup = 'breakout'; updateTitleSelectionUI(); resetPreviewEngine(); });
-dom.tabMatchShooter.addEventListener('click', () => { matchup = 'shooter'; updateTitleSelectionUI(); resetPreviewEngine(); });
-dom.tabMatchAnipang.addEventListener('click', () => { matchup = 'anipang'; updateTitleSelectionUI(); resetPreviewEngine(); });
-dom.tabMatchTypingShooter.addEventListener('click', () => { matchup = 'typing_shooter'; updateTitleSelectionUI(); resetPreviewEngine(); });
+// ① 내 진영 / ② 상대 진영 선택 버튼 (상대 목록에는 맞붙을 수 있는 진영만 표시)
+function makeFactionPick(id, selected, onPick) {
+  const f = FACTIONS[id];
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `faction-pick${selected ? ' selected' : ''}`;
+  btn.setAttribute('role', 'radio');
+  btn.setAttribute('aria-checked', selected ? 'true' : 'false');
+  btn.style.setProperty('--fp-color', FACTION_COLORS[id]);
+  btn.innerHTML = `<span class="fp-icon">${f.icon}</span><span class="fp-name">${f.name}</span><span class="fp-role">${f.tag}</span>`;
+  btn.addEventListener('click', onPick);
+  return btn;
+}
+
+// 한글 마지막 글자의 받침 여부 (조사 '와/과' 선택용)
+function hasBatchim(word) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return code >= 0 && code <= 11171 && code % 28 !== 0;
+}
+
+function renderFactionPickers() {
+  dom.myFactionGrid.innerHTML = '';
+  for (const id of FACTION_ORDER) {
+    dom.myFactionGrid.appendChild(makeFactionPick(id, id === myFaction, () => selectMyFaction(id)));
+  }
+  dom.oppFactionGrid.innerHTML = '';
+  const opps = VALID_OPPONENTS[myFaction];
+  for (const id of opps) {
+    dom.oppFactionGrid.appendChild(makeFactionPick(id, id === oppFaction, () => selectOppFaction(id)));
+  }
+  const myName = FACTIONS[myFaction].name;
+  dom.oppNote.textContent = `${FACTIONS[myFaction].icon} ${myName}${hasBatchim(myName) ? '과' : '와'} 맞붙을 수 있는 진영 ${opps.length}개`;
+}
+
+function selectMyFaction(id) {
+  const prevMatchup = matchup;
+  myFaction = id;
+  applyFactionSelection();
+  updateTitleSelectionUI();
+  if (matchup !== prevMatchup) resetPreviewEngine();
+}
+
+function selectOppFaction(id) {
+  const prevMatchup = matchup;
+  oppFaction = id;
+  applyFactionSelection();
+  updateTitleSelectionUI();
+  if (matchup !== prevMatchup) resetPreviewEngine();
+}
+
 dom.tabMode1P.addEventListener('click', () => { playMode = '1p'; updateTitleSelectionUI(); });
 dom.tabMode2P.addEventListener('click', () => { playMode = '2p'; updateTitleSelectionUI(); });
-dom.pickTetris.addEventListener('click', () => { selectedSide = 'tetris'; updateTitleSelectionUI(); });
-dom.pickAttacker.addEventListener('click', () => { selectedSide = 'attacker'; updateTitleSelectionUI(); });
 dom.diffBtns.forEach((btn) => btn.addEventListener('click', () => { selectedDiff = btn.dataset.diff; updateTitleSelectionUI(); }));
 
 dom.btnStartGame.addEventListener('click', startNewMatch);
@@ -566,7 +660,8 @@ dom.btnPlayAgain.addEventListener('click', startNewMatch);
 dom.btnSwitchSide.addEventListener('click', () => {
   if (playMode === '2p') openTitleMenu();
   else {
-    selectedSide = selectedSide === 'tetris' ? 'attacker' : 'tetris';
+    [myFaction, oppFaction] = [oppFaction, myFaction];
+    applyFactionSelection();
     updateTitleSelectionUI();
     startNewMatch();
   }
@@ -690,7 +785,7 @@ window.addEventListener('keydown', (e) => {
   const atkSide = getAttackerSide();
 
   if (playMode === '2p') {
-    // 1P Builder (Tetris only; Typing uses input box)
+    // 좌측 Builder (Tetris; Typing uses input box)
     if (bldSide === 'tetris') {
       if (e.code === 'KeyA') { engine.movePiece(-1); dasDir = -1; dasTimer = 0.14; arrTimer = 0; }
       else if (e.code === 'KeyD') { engine.movePiece(1); dasDir = 1; dasTimer = 0.14; arrTimer = 0; }
@@ -937,7 +1032,7 @@ function syncHud() {
   }
 
   // Tetris HUD
-  if (!isTyping && (playMode === '2p' || selectedSide === 'tetris')) {
+  if (bldSide === 'tetris' && (playMode === '2p' || selectedSide === 'tetris')) {
     dom.linesTotalText.textContent = `${engine.tetrisLinesTotal}줄 완성`;
     dom.chainDisplay.textContent = engine.tetrisChain > 0 ? `${engine.tetrisChain} CHAIN!` : '0 CHAIN';
     if (engine.holdPiece !== lastHoldRendered) {
@@ -1122,5 +1217,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+applyFactionSelection();
 updateTitleSelectionUI();
 requestAnimationFrame(frame);
