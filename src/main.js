@@ -735,7 +735,7 @@ function updateTitleSelectionUI() {
     dom.builderCardPerks.innerHTML =
       '<li>단어의 블록 개수·위치대로 낙하해 <b>아래 빈칸을 채움</b></li>' +
       '<li><b>입력할 때마다 상단 5줄 단어 전체 리셋</b> (연속 암기 너프)</li>' +
-      '<li>1~4줄 완성 시 비행슈팅(1배 체력)에 디버프 &amp; 벽돌 투하!</li>';
+      '<li>1~4줄 완성 시 비행슈팅(1.5배 체력)에 디버프 &amp; 벽돌 투하!</li>';
     dom.winSummaryBuilder.innerHTML =
       '⌨️ <b>쌓아쌓아(타자게임) 승</b>: 단어를 입력해 줄을 완성하고 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기';
     dom.twoPBuilderHint.innerHTML =
@@ -759,10 +759,9 @@ function updateTitleSelectionUI() {
   dom.pickAttacker.className = `faction-card ${cardTheme}${selectedSide === 'attacker' ? ' selected' : ''}`;
   if (isShooter) {
     dom.attackerCardTitle.textContent = '✈️ 비행슈팅';
-    dom.attackerCardTag.textContent = isTyping ? '라이덴 · 1배속/1배 체력' : '라이덴 · 1배속/4배 체력';
-    dom.attackerCardDesc.innerHTML = isTyping
-      ? '전투기로 <b>1배속</b> 탄막을 쏴 균형 요새(<b>1배 체력</b>) <b>Complete 벽돌을 0개</b>로 격파하면 승리!'
-      : '전투기로 <b>1배속</b> 탄막을 쏴 강화 요새(<b>4배 체력</b>) <b>Complete 벽돌을 0개</b>로 격파하면 승리!';
+    dom.attackerCardTag.textContent = '라이덴 · 1배속/1.5배 체력';
+    dom.attackerCardDesc.innerHTML =
+      '전투기로 <b>1배속</b> 탄막을 쏴 요새(<b>1.5배 체력</b>) <b>Complete 벽돌을 0개</b>로 격파하면 승리! (75초 서든데스부터 연사 강화)';
     dom.attackerCardPerks.innerHTML =
       '<li><b>색이 바뀌는 무기 크리스탈</b>: 🔴발칸 · 🔵레이저 · 🟣유도 플라즈마</li>' +
       '<li><b>🚀 호밍 미사일</b> 장착 &amp; 적 포대 탄막 회피 전투</li>' +

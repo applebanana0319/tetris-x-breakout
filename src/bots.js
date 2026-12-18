@@ -8,15 +8,15 @@
 import { COLS, ROWS, PADDLE_Y, TYPING_PLAY_ROWS, getPieceCells } from './engine.js';
 
 const TETRIS_DIFF = {
-  easy: { interval: 1.15, noise: 0.48, hardDrop: 0.22, useHold: false },
+  easy: { interval: 0.35, noise: 0.30, hardDrop: 0.22, useHold: false },
   normal: { interval: 0.24, noise: 0.10, hardDrop: 0.82, useHold: false },
-  hard: { interval: 0.135, noise: 0.0, hardDrop: 1.0, useHold: true },
+  hard: { interval: 0.20, noise: 0.0, hardDrop: 1.0, useHold: true },
 };
 
 const TYPING_DIFF = {
-  easy: { think: 1.75, charTime: 0.62, noise: 0.55 },
+  easy: { think: 1.2, charTime: 0.45, noise: 0.45 },
   normal: { think: 0.42, charTime: 0.22, noise: 0.14 },
-  hard: { think: 0.24, charTime: 0.14, noise: 0.03 },
+  hard: { think: 0.35, charTime: 0.20, noise: 0.03 },
 };
 
 const BREAKOUT_DIFF = {
@@ -28,16 +28,49 @@ const BREAKOUT_DIFF = {
 const SHOOTER_DIFF = {
   easy: { maxSpeed: 3.0, fireScale: 0.36, dodge: false, chaseDrops: false, bombHeight: 13, retarget: 0.75 },
   normal: { maxSpeed: 12.0, fireScale: 1.0, dodge: true, chaseDrops: true, bombHeight: 10, retarget: 0.14 },
-  hard: { maxSpeed: 17.5, fireScale: 1.18, dodge: true, chaseDrops: true, bombHeight: 8, retarget: 0.06 },
+  hard: { maxSpeed: 17.5, fireScale: 1.35, dodge: true, chaseDrops: true, bombHeight: 8, retarget: 0.06 },
 };
+
+// 대결 종목별 봇 난이도 보정 (봇 vs 봇 같은 난이도 시뮬레이션에서 승률이 50% 안팎이 되도록 조정)
+// 예: BOT_MATCHUP_DIFF.tetris.breakout.easy = { interval: 0.4 } → 벽돌깨기전 쉬움 테트리스 봇만 덮어씀
+export const BOT_MATCHUP_DIFF = {
+  tetris: {
+    breakout: { easy: { interval: 0.24, noise: 0.13 }, hard: { interval: 0.235 } },
+    shooter: { hard: { interval: 0.23 } },
+  },
+  typing: {},
+  breakout: {},
+  shooter: {
+    shooter: { hard: { fireScale: 1.5 } },
+  },
+  anipang: {
+    anipang: { normal: { interval: 0.56 }, hard: { interval: 0.33 } },
+    anipang_td: { easy: { interval: 0.95, smartRate: 0.5 } },
+  },
+};
+
+// 기본 난이도 표에 종목별 보정을 덮어쓴 설정을 돌려줍니다 (조합마다 한 번만 만들어 캐시)
+const cfgCache = new Map();
+function botCfg(kind, table, diff, matchup) {
+  const key = `${kind}|${diff}|${matchup}`;
+  let cfg = cfgCache.get(key);
+  if (!cfg) {
+    const base = table[diff] || table.normal;
+    const over = BOT_MATCHUP_DIFF[kind]?.[matchup]?.[diff];
+    cfg = over ? { ...base, ...over } : base;
+    cfgCache.set(key, cfg);
+  }
+  return cfg;
+}
 
 export class TetrisBot {
   constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
-  setDifficulty(diff) { this.cfg = TETRIS_DIFF[diff] || TETRIS_DIFF.normal; }
+  setDifficulty(diff) { this.diff = TETRIS_DIFF[diff] ? diff : 'normal'; this.cfg = TETRIS_DIFF[this.diff]; }
   reset() { this.lastPieceRef = null; this.plan = null; this.timer = 0.25; }
 
   update(engine, dt) {
     if (engine.status !== 'playing' || engine.builderSide !== 'tetris' || !engine.activePiece) return;
+    this.cfg = botCfg('tetris', TETRIS_DIFF, this.diff, engine.matchup);
     if (engine.activePiece !== this.lastPieceRef) {
       this.lastPieceRef = engine.activePiece;
       this.plan = this._computePlan(engine);
@@ -135,11 +168,12 @@ export class TetrisBot {
 
 export class BreakoutBot {
   constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
-  setDifficulty(diff) { this.cfg = BREAKOUT_DIFF[diff] || BREAKOUT_DIFF.normal; }
+  setDifficulty(diff) { this.diff = BREAKOUT_DIFF[diff] ? diff : 'normal'; this.cfg = BREAKOUT_DIFF[this.diff]; }
   reset() { this.targetX = COLS / 2; this.retargetTimer = 0; this.fusionWait = 0; }
 
   update(engine, dt) {
     if (engine.status !== 'playing') return;
+    this.cfg = botCfg('breakout', BREAKOUT_DIFF, this.diff, engine.matchup);
     if (engine.elementSlots.length >= 2) {
       this.fusionWait += dt;
       if (this.fusionWait >= this.cfg.fusionDelay) { this.fusionWait = 0; engine.triggerFusion(); }
@@ -184,11 +218,12 @@ export class BreakoutBot {
 
 export class ShooterBot {
   constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
-  setDifficulty(diff) { this.cfg = SHOOTER_DIFF[diff] || SHOOTER_DIFF.normal; }
+  setDifficulty(diff) { this.diff = SHOOTER_DIFF[diff] ? diff : 'normal'; this.cfg = SHOOTER_DIFF[this.diff]; }
   reset() { this.targetX = COLS / 2; this.targetY = 19.4; this.retargetTimer = 0; this.bombCooldown = 2.0; }
 
   update(engine, dt) {
     if (engine.status !== 'playing' || engine.attackerSide !== 'shooter') return;
+    this.cfg = botCfg('shooter', SHOOTER_DIFF, this.diff, engine.matchup);
     engine.fireRateScale = this.cfg.fireScale;
 
     this.bombCooldown = Math.max(0, this.bombCooldown - dt);
@@ -261,11 +296,12 @@ const ANIPANG_DIFF = {
 
 export class AnipangBot {
   constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
-  setDifficulty(diff) { this.cfg = ANIPANG_DIFF[diff] || ANIPANG_DIFF.normal; }
+  setDifficulty(diff) { this.diff = ANIPANG_DIFF[diff] ? diff : 'normal'; this.cfg = ANIPANG_DIFF[this.diff]; }
   reset() { this.timer = 0.65; }
 
   update(engine, dt) {
     if (engine.status !== 'playing' || engine.attackerSide !== 'anipang') return;
+    this.cfg = botCfg('anipang', ANIPANG_DIFF, this.diff, engine.matchup);
     if (engine.anipangResolveTimer > 0 || engine.anipangSwapCd > 0) return;
 
     const stats = engine.getCompleteStats();
@@ -305,7 +341,7 @@ export class AnipangBot {
 
 export class TypingBot {
   constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
-  setDifficulty(diff) { this.cfg = TYPING_DIFF[diff] || TYPING_DIFF.normal; }
+  setDifficulty(diff) { this.diff = TYPING_DIFF[diff] ? diff : 'normal'; this.cfg = TYPING_DIFF[this.diff]; }
   reset() {
     this.lastRowsRef = null;
     this.target = null;
@@ -315,6 +351,7 @@ export class TypingBot {
 
   update(engine, dt) {
     if (engine.status !== 'playing' || engine.builderSide !== 'typing') return;
+    this.cfg = botCfg('typing', TYPING_DIFF, this.diff, engine.matchup);
     if (engine.typingWordRows.length === 0) return;
 
     if (this.lastRowsRef !== engine.typingWordRows || !this.target) {
