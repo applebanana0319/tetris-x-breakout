@@ -396,7 +396,7 @@ export class GameEngine {
     this.actionFeed = []; // recent cross-board interaction banners
 
     if (this.builderSide === 'tetris') this._spawnNextPiece();
-    else this._generateTypingWords();
+    else if (this.builderSide === 'typing') this._generateTypingWords();
 
     if (this.attackerSide === 'breakout') {
       this._spawnMainBall(false, -0.25);
@@ -411,7 +411,17 @@ export class GameEngine {
         : (this.attackerSide === 'anipang'
           ? '⚔ 전투 개시! 테트리스 15줄 돌파 vs 애니팡 0개 격파'
           : '⚔ 전투 개시! 테트리스 15줄 돌파 vs 벽돌깨기 0개 파괴'));
-    this._pushFeed(startBanner, '#facc15');
+    this._pushFeed(this._getStartBanner(startBanner), '#facc15');
+  }
+
+  // 하위 클래스(예: 타워디펜스)가 시작 배너를 바꿀 수 있는 훅
+  _getStartBanner(defaultBanner) {
+    return defaultBanner;
+  }
+
+  // 애니팡 피버 충전 배율 (타워디펜스전은 하위 클래스에서 낮춤)
+  _getAnipangFeverScale() {
+    return 1.0;
   }
 
   _pushFeed(text, color = '#e2e8f0') {
@@ -1518,7 +1528,11 @@ export class GameEngine {
       this._spawnPopup(COLS / 2, stats.height + 0.8, '전선 돌파!', '#38bdf8', 'pit', 1.1);
     }
 
-    // Update FX
+    this._stepFx(dt);
+  }
+
+  // 파티클·팝업·번개·충격파 등 시각 효과 갱신 (모든 대결 모드 공용)
+  _stepFx(dt) {
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
       pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
@@ -1926,7 +1940,7 @@ export class GameEngine {
 
   // bonusDur > 0: ballSlow 디버프 종료와 상관없이 지정 시간 동안 유지되는 독립 빙결
   _freezeAnipangTiles(count, bonusDur = 0) {
-    if (this.matchup !== 'anipang' || this.anipangGrid.length === 0) return;
+    if (this.attackerSide !== 'anipang' || this.anipangGrid.length === 0) return;
     const { rows, cols } = ANIPANG_BOARD;
     let frozenNow = 0;
     const candidates = [];
@@ -1959,7 +1973,7 @@ export class GameEngine {
   }
 
   selectOrSwapAnipang(c, r) {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     const { rows, cols } = ANIPANG_BOARD;
     if (r < 0 || r >= rows || c < 0 || c >= cols) return false;
     this.anipangCursor = { r, c };
@@ -2000,7 +2014,7 @@ export class GameEngine {
   }
 
   moveAnipangCursor(dc, dr) {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     const { rows, cols } = ANIPANG_BOARD;
     if (this.anipangSelected) {
       const { r, c } = this.anipangSelected;
@@ -2018,12 +2032,12 @@ export class GameEngine {
   }
 
   pressAnipangAction() {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     return this.selectOrSwapAnipang(this.anipangCursor.c, this.anipangCursor.r);
   }
 
   activateAnipangSpecial(r, c) {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     if (this.anipangSwapCd > 0 || this.anipangResolveTimer > 0) return false;
     const tile = this.anipangGrid[r]?.[c];
     if (!tile || !tile.special || tile.frozen > 0) return false;
@@ -2037,7 +2051,7 @@ export class GameEngine {
   }
 
   tryAnipangSwap(r1, c1, r2, c2) {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     const { rows, cols } = ANIPANG_BOARD;
     if (r1 < 0 || r1 >= rows || c1 < 0 || c1 >= cols || r2 < 0 || r2 >= rows || c2 < 0 || c2 >= cols) return false;
     if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return false;
@@ -2275,19 +2289,14 @@ export class GameEngine {
     }
 
     // Launch Animal Star Projectiles upward into Tetris Complete Bricks!
+    // (타워디펜스 모드는 _emitAnipangAttack을 재정의해 별탄 대신 소환 건물을 만듭니다)
     const shrinkCut = this.effects.shrink > 0 ? 1 : 0;
     const comboBonus = Math.min(3, Math.max(0, this.anipangCombo - 1));
     const baseStars = Math.max(3, Math.min(15, Math.ceil(clearedList.length * 1.45) - shrinkCut)) + comboBonus * 2;
-
-    for (let i = 0; i < baseStars; i++) {
-      const src = clearedList[i % clearedList.length];
-      const pos = this.anipangCellToBoard(src.c, src.r);
-      const aInfo = ANIPANG_ANIMALS[src.tile.animal % ANIPANG_ANIMALS.length];
-      this._launchAnipangStar(pos.x, pos.y, aInfo.color, 1, i * 0.03);
-    }
+    const attackLabel = this._emitAnipangAttack(clearedList, baseStars, comboBonus, isSpecialBurst);
 
     // Charge Fever gauge!
-    const feverGain = clearedList.length * 3.0 + comboBonus * 3.0 + (isSpecialBurst ? 5 : 0);
+    const feverGain = (clearedList.length * 3.0 + comboBonus * 3.0 + (isSpecialBurst ? 5 : 0)) * this._getAnipangFeverScale();
     const prevReady = this.anipangFever >= 100;
     this.anipangFever = Math.min(100, this.anipangFever + feverGain);
     if (!prevReady && this.anipangFever >= 100) {
@@ -2299,8 +2308,8 @@ export class GameEngine {
     if (this.anipangCombo >= 2) {
       this._spawnPopup(popPos.x, popPos.y - 0.6, `${this.anipangCombo} COMBO! 🐾`, '#ff7aa2', 'pit', 1.05 + Math.min(0.35, this.anipangCombo * 0.08));
     } else if (isSpecialBurst) {
-      this._spawnPopup(popPos.x, popPos.y - 0.6, `💥 스페셜 팡! (+${baseStars}타)`, '#facc15', 'pit', 1.18);
-      this._pushFeed(`🐾 애니팡 특수 팡 발동! 별 ${baseStars}발 발사`, '#f472b6');
+      this._spawnPopup(popPos.x, popPos.y - 0.6, `💥 스페셜 팡! (${attackLabel})`, '#facc15', 'pit', 1.18);
+      this._pushFeed(`🐾 애니팡 특수 팡 발동! ${attackLabel}`, '#f472b6');
     }
 
     this.onEvent({ type: 'anipang_pop', combo: this.anipangCombo, count: clearedList.length });
@@ -2328,6 +2337,17 @@ export class GameEngine {
     }
 
     this.anipangResolveTimer = 0.26;
+  }
+
+  // 매치 결과로 상대에게 가하는 공격 (기본: 벽돌을 향한 별탄 발사). 팝업용 짧은 설명을 반환합니다.
+  _emitAnipangAttack(clearedList, baseStars) {
+    for (let i = 0; i < baseStars; i++) {
+      const src = clearedList[i % clearedList.length];
+      const pos = this.anipangCellToBoard(src.c, src.r);
+      const aInfo = ANIPANG_ANIMALS[src.tile.animal % ANIPANG_ANIMALS.length];
+      this._launchAnipangStar(pos.x, pos.y, aInfo.color, 1, i * 0.03);
+    }
+    return `별 ${baseStars}발`;
   }
 
   _launchAnipangStar(x, y, color, dmg = 1, delay = 0) {
@@ -2359,7 +2379,7 @@ export class GameEngine {
   }
 
   triggerAnipangFever() {
-    if (this.status !== 'playing' || this.matchup !== 'anipang') return false;
+    if (this.status !== 'playing' || this.attackerSide !== 'anipang') return false;
     if (this.anipangFever < 100) return false;
     this.anipangFever = 0;
     this.anipangFeversUsed++;
@@ -2391,7 +2411,7 @@ export class GameEngine {
   }
 
   findAnipangMoves() {
-    if (this.matchup !== 'anipang' || this.anipangGrid.length === 0) return [];
+    if (this.attackerSide !== 'anipang' || this.anipangGrid.length === 0) return [];
     const { rows, cols } = ANIPANG_BOARD;
     const moves = [];
 

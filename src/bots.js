@@ -265,11 +265,15 @@ export class AnipangBot {
   reset() { this.timer = 0.65; }
 
   update(engine, dt) {
-    if (engine.status !== 'playing' || engine.matchup !== 'anipang') return;
+    if (engine.status !== 'playing' || engine.attackerSide !== 'anipang') return;
     if (engine.anipangResolveTimer > 0 || engine.anipangSwapCd > 0) return;
 
     const stats = engine.getCompleteStats();
-    if (engine.anipangFever >= 100 && stats.height >= this.cfg.feverHeight) {
+    // 타워디펜스전: 소환 건물이 충분히 쌓였을 때 피버 러시 / 기존 모드: 벽돌 전선이 내려왔을 때 피버
+    const feverReady = engine.builderSide === 'towerdefense'
+      ? engine.countBuildings() >= Math.max(3, 13 - this.cfg.feverHeight)
+      : stats.height >= this.cfg.feverHeight;
+    if (engine.anipangFever >= 100 && feverReady) {
       engine.triggerAnipangFever();
       this.timer = this.cfg.interval * 0.8;
       return;
@@ -277,7 +281,9 @@ export class AnipangBot {
 
     this.timer -= dt;
     if (this.timer > 0) return;
-    this.timer = this.cfg.interval * (0.85 + Math.random() * 0.3);
+    // 타워디펜스전에서는 매치 하나가 건물 하나가 되므로 봇의 매치 속도를 1.5배 느리게 둡니다
+    const pace = engine.builderSide === 'towerdefense' ? 1.5 : 1.0;
+    this.timer = this.cfg.interval * pace * (0.85 + Math.random() * 0.3);
 
     const moves = engine.findAnipangMoves();
     if (moves.length === 0) return;
