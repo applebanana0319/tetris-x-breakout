@@ -39,11 +39,11 @@ new Function(bundledJs);
 
 const singleHtml = html
   .replace(
-    /<link\s+rel="stylesheet"\s+href="\.\/style\.css"\s*\/>/,
+    /<link\s+rel="stylesheet"\s+href="\.\/style\.css(?:\?v=[\w.-]+)?"\s*\/>/,
     `<style>\n${css}\n  </style>`
   )
   .replace(
-    /<script\s+type="module"\s+src="\.\/src\/main\.js"><\/script>/,
+    /<script\s+type="module"\s+src="\.\/src\/main\.js(?:\?v=[\w.-]+)?"><\/script>/,
     `<script>\n${bundledJs}\n  </script>`
   );
 
