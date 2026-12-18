@@ -145,8 +145,8 @@ export const SUMMON_GRID = { x: 0.25, y: 4.35, w: 9.5, h: 9.6 };
 
 export const TD_RULES = {
   baseHp: 25,
-  startGold: 100,
-  goldPerSec: 3.0,
+  startGold: 140,
+  goldPerSec: 5.3,
   gaugePerSec: 0.22,
   gaugePerKill: 0.38,    // × 몬스터 레벨
   meteorPerSec: 0.55,
@@ -816,7 +816,7 @@ export class TowerDefenseEngine extends GameEngine {
 const TD_BOT_DIFF = {
   easy: { interval: 2.6, noise: 0.6, mergeBias: 0.2, meteorMin: 7, dmgScale: 0.6 },
   normal: { interval: 0.9, noise: 0.15, mergeBias: 1.0, meteorMin: 4, dmgScale: 0.75 },
-  hard: { interval: 0.4, noise: 0.0, mergeBias: 1.4, meteorMin: 3, dmgScale: 1.05 },
+  hard: { interval: 0.4, noise: 0.0, mergeBias: 1.4, meteorMin: 3, dmgScale: 1.1 },
 };
 const TD_BOT_MIX = { archer: 0.38, cannon: 0.24, frost: 0.16, tesla: 0.22 };
 

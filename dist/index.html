@@ -1778,6 +1778,18 @@ const BASE_PADDLE_W = 2.45;
 const BALL_RADIUS = 0.27;
 
 // Typing Game geometry (top 5 rows: word boxes, bottom 17 rows: falling blocks)
+// ===== 대결 종목별 밸런스 수치 (봇 vs 봇 시뮬레이션으로 조정) =====
+// brickHp: Complete 벽돌 체력 배율 (줄 완성 벽돌·연쇄 수복 벽돌, initHp가 없으면 초기 벽돌도)
+// initHp: 시작 4줄 벽돌 체력 배율 · ballSpeed: 벽돌깨기 공 속도 배율 · fireRate: 비행슈팅 연사 배율
+// 서든데스(75초~, 30초마다 1~3단계) — 장기전 교착을 끝냅니다:
+//   suddenHp: 단계마다 새 벽돌 체력 +배율 · suddenHoles: 단계마다 새 벽돌 줄의 빈칸 수 · suddenFire: 단계마다 연사 +배율
+const MATCHUP_BALANCE = {
+  breakout: { brickHp: 2.0, ballSpeed: 0.8 },
+  shooter: { brickHp: 1.5, suddenHoles: 2, suddenFire: 0.3 },
+  anipang: { brickHp: 0.75, initHp: 1.0 },
+  typing_shooter: { brickHp: 1.5, fireRate: 0.8, suddenHoles: 2, suddenFire: 0.6 },
+};
+
 const TYPING_WORD_ROWS = 5;
 const TYPING_PLAY_ROWS = ROWS - TYPING_WORD_ROWS; // 17
 
@@ -2017,15 +2029,14 @@ class GameEngine {
     this.winReason = '';
 
     const isShooterAtk = this.attackerSide === 'shooter';
-    const shooterHpMult = (isShooterAtk && this.builderSide === 'tetris') ? 4 : 1;
 
     // Initial 4 Complete rows in pitGrid
     for (let r = 0; r < INITIAL_COMPLETE_ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const isTurret = isShooterAtk && r === INITIAL_COMPLETE_ROWS - 1 && (c === 2 || c === 7);
-        const initHp = isShooterAtk
-          ? (isTurret ? 3 : 2) * shooterHpMult
-          : (this.attackerSide === 'anipang' ? 4 : 1);
+        const initHp = this._brickHp(isShooterAtk
+          ? (isTurret ? 3 : 2)
+          : (this.attackerSide === 'anipang' ? 4 : 1), false, true);
         this.pitGrid[r][c] = {
           state: 'complete',
           colorId: (r * 2 + Math.floor(c / 2)) % 8,
@@ -2171,6 +2182,15 @@ class GameEngine {
           ? '⚔ 전투 개시! 테트리스 15줄 돌파 vs 애니팡 0개 격파'
           : '⚔ 전투 개시! 테트리스 15줄 돌파 vs 벽돌깨기 0개 파괴'));
     this._pushFeed(this._getStartBanner(startBanner), '#facc15');
+  }
+
+  // 종목별 벽돌 체력 배율 적용
+  _brickHp(base, sudden = false, initial = false) {
+    const bal = MATCHUP_BALANCE[this.matchup];
+    if (!bal) return base;
+    const scale = initial && bal.initHp != null ? bal.initHp : bal.brickHp;
+    const mult = scale * (sudden ? 1 + (bal.suddenHp || 0) * this.suddenDeathLevel : 1);
+    return Math.max(1, Math.round(base * mult));
   }
 
   // 하위 클래스(예: 타워디펜스)가 시작 배너를 바꿀 수 있는 훅
@@ -2468,34 +2488,34 @@ class GameEngine {
 
     const isShooter = this.attackerSide === 'shooter';
     const isAnipang = this.attackerSide === 'anipang';
-    const shooterHpMult = (isShooter && this.builderSide === 'tetris') ? 4 : 1;
     for (let i = 0; i < k; i++) {
       const colors = clearedColorRows[i];
       for (let c = 0; c < COLS; c++) {
         // 종목별 벽돌 체력 밸런싱 (테트리스 vs 슈터 4배, 타자 vs 슈터 1배, 애니팡 다회 타격)
-        let hp = isShooter ? 3 * shooterHpMult : (isAnipang ? 4 : 1);
+        let hp = isShooter ? 3 : (isAnipang ? 4 : 1);
         let isTurret = false;
         if (k === 2) {
           hp = isShooter
-            ? ((c + i) % 2 === 0 ? 4 : 3) * shooterHpMult
+            ? ((c + i) % 2 === 0 ? 4 : 3)
             : (isAnipang ? ((c + i) % 2 === 0 ? 5 : 4) : ((c + i) % 3 === 0 ? 2 : 1));
           if (isShooter && (c === 2 || c === 7)) isTurret = true;
         } else if (k === 3) {
           hp = isShooter
-            ? ((c + i) % 2 === 0 ? 5 : 4) * shooterHpMult
+            ? ((c + i) % 2 === 0 ? 5 : 4)
             : (isAnipang ? ((c + i) % 2 === 0 ? 6 : 5) : ((c + i) % 2 === 0 ? 2 : 1));
           if (isShooter && c % 3 === 1) isTurret = true;
         } else if (k >= 4) {
           hp = isShooter
-            ? (i === 0 ? 6 : 5) * shooterHpMult
+            ? (i === 0 ? 6 : 5)
             : (isAnipang ? (i === 0 ? 7 : 6) : (i === 0 ? 3 : 2));
           if (isShooter && c % 2 === 0) isTurret = true;
         } else if (isShooter && c === Math.floor(Math.random() * COLS)) {
           isTurret = true;
         }
         if (this.tetrisChain >= 3 && (c + i) % 3 === 0) {
-          hp += isShooter ? 2 * shooterHpMult : 1;
+          hp += isShooter ? 2 : 1;
         }
+        hp = this._brickHp(hp, true);
 
         nextPit[i][c] = {
           state: 'complete',
@@ -2509,6 +2529,18 @@ class GameEngine {
           isTurret,
           fireCd: 1.4 + Math.random() * 2.2,
         };
+      }
+    }
+    // 서든데스: 새로 밀려오는 벽돌 줄에 단계마다 빈칸이 생겨 장기전 교착을 끝냅니다
+    const holeBal = MATCHUP_BALANCE[this.matchup];
+    const holesPerRow = holeBal ? Math.round((holeBal.suddenHoles || 0) * this.suddenDeathLevel) : 0;
+    if (holesPerRow > 0) {
+      for (let i = 0; i < k; i++) {
+        const cols = [...Array(COLS).keys()];
+        for (let h = 0; h < Math.min(holesPerRow, COLS - 1); h++) {
+          const pick = cols.splice(Math.floor(Math.random() * cols.length), 1)[0];
+          nextPit[i][pick] = null;
+        }
       }
     }
     this.pitGrid = nextPit;
@@ -2593,8 +2625,7 @@ class GameEngine {
       }
     }
     const isShooter = this.attackerSide === 'shooter';
-    const shooterHpMult = (isShooter && this.builderSide === 'tetris') ? 4 : 1;
-    const baseHp = isShooter ? 2 * shooterHpMult : (this.attackerSide === 'anipang' ? 3 : 1);
+    const baseHp = this._brickHp(isShooter ? 2 : (this.attackerSide === 'anipang' ? 3 : 1));
     for (let i = 0; i < count && holes.length > 0; i++) {
       const idx = Math.floor(Math.random() * holes.length);
       const [r, c] = holes.splice(idx, 1)[0];
@@ -3382,7 +3413,8 @@ class GameEngine {
     let ballSpeedFactor = 1.0;
     if (this.effects.haste > 0) ballSpeedFactor *= 1.38;
     if (this.effects.ballSlow > 0) ballSpeedFactor *= 0.55;
-    const targetSpeed = 15.0 * speedMult * ballSpeedFactor;
+    const ballBal = (MATCHUP_BALANCE[this.matchup] && MATCHUP_BALANCE[this.matchup].ballSpeed) || 1;
+    const targetSpeed = 15.0 * speedMult * ballSpeedFactor * ballBal;
     const globalPierce = this.effects.pierce > 0;
 
     for (let i = this.balls.length - 1; i >= 0; i--) {
@@ -3521,7 +3553,9 @@ class GameEngine {
     // 1) Auto-fire main weapon & homing missiles (deliberate Raiden cadence!)
     const slowMult = this.effects.ballSlow > 0 ? 1.65 : 1.0;
     const baseInterval = f.weapon === 'laser' ? 0.48 : (f.weapon === 'plasma' ? 0.50 : 0.40);
-    const effInterval = (baseInterval * slowMult) / Math.max(0.25, this.fireRateScale);
+    const bal = MATCHUP_BALANCE[this.matchup];
+    const fireBal = bal ? (bal.fireRate || 1) * (1 + (bal.suddenFire || 0) * this.suddenDeathLevel) : 1;
+    const effInterval = (baseInterval * slowMult) / (Math.max(0.25, this.fireRateScale) * fireBal);
     f.fireTimer -= dt;
     if (f.fireTimer <= 0) {
       f.fireTimer = effInterval;
@@ -4639,8 +4673,8 @@ const SUMMON_GRID = { x: 0.25, y: 4.35, w: 9.5, h: 9.6 };
 
 const TD_RULES = {
   baseHp: 25,
-  startGold: 100,
-  goldPerSec: 3.0,
+  startGold: 140,
+  goldPerSec: 5.3,
   gaugePerSec: 0.22,
   gaugePerKill: 0.38,    // × 몬스터 레벨
   meteorPerSec: 0.55,
@@ -5310,7 +5344,7 @@ class TowerDefenseEngine extends GameEngine {
 const TD_BOT_DIFF = {
   easy: { interval: 2.6, noise: 0.6, mergeBias: 0.2, meteorMin: 7, dmgScale: 0.6 },
   normal: { interval: 0.9, noise: 0.15, mergeBias: 1.0, meteorMin: 4, dmgScale: 0.75 },
-  hard: { interval: 0.4, noise: 0.0, mergeBias: 1.4, meteorMin: 3, dmgScale: 1.05 },
+  hard: { interval: 0.4, noise: 0.0, mergeBias: 1.4, meteorMin: 3, dmgScale: 1.1 },
 };
 const TD_BOT_MIX = { archer: 0.38, cannon: 0.24, frost: 0.16, tesla: 0.22 };
 
@@ -8590,15 +8624,15 @@ class DualRenderer {
 // - AnipangBot: Match-3 AI
 
 const TETRIS_DIFF = {
-  easy: { interval: 1.15, noise: 0.48, hardDrop: 0.22, useHold: false },
+  easy: { interval: 0.35, noise: 0.30, hardDrop: 0.22, useHold: false },
   normal: { interval: 0.24, noise: 0.10, hardDrop: 0.82, useHold: false },
-  hard: { interval: 0.135, noise: 0.0, hardDrop: 1.0, useHold: true },
+  hard: { interval: 0.20, noise: 0.0, hardDrop: 1.0, useHold: true },
 };
 
 const TYPING_DIFF = {
-  easy: { think: 1.75, charTime: 0.62, noise: 0.55 },
+  easy: { think: 1.2, charTime: 0.45, noise: 0.45 },
   normal: { think: 0.42, charTime: 0.22, noise: 0.14 },
-  hard: { think: 0.24, charTime: 0.14, noise: 0.03 },
+  hard: { think: 0.35, charTime: 0.20, noise: 0.03 },
 };
 
 const BREAKOUT_DIFF = {
@@ -8610,16 +8644,49 @@ const BREAKOUT_DIFF = {
 const SHOOTER_DIFF = {
   easy: { maxSpeed: 3.0, fireScale: 0.36, dodge: false, chaseDrops: false, bombHeight: 13, retarget: 0.75 },
   normal: { maxSpeed: 12.0, fireScale: 1.0, dodge: true, chaseDrops: true, bombHeight: 10, retarget: 0.14 },
-  hard: { maxSpeed: 17.5, fireScale: 1.18, dodge: true, chaseDrops: true, bombHeight: 8, retarget: 0.06 },
+  hard: { maxSpeed: 17.5, fireScale: 1.35, dodge: true, chaseDrops: true, bombHeight: 8, retarget: 0.06 },
 };
+
+// 대결 종목별 봇 난이도 보정 (봇 vs 봇 같은 난이도 시뮬레이션에서 승률이 50% 안팎이 되도록 조정)
+// 예: BOT_MATCHUP_DIFF.tetris.breakout.easy = { interval: 0.4 } → 벽돌깨기전 쉬움 테트리스 봇만 덮어씀
+const BOT_MATCHUP_DIFF = {
+  tetris: {
+    breakout: { easy: { interval: 0.24, noise: 0.13 }, hard: { interval: 0.235 } },
+    shooter: { hard: { interval: 0.23 } },
+  },
+  typing: {},
+  breakout: {},
+  shooter: {
+    shooter: { hard: { fireScale: 1.5 } },
+  },
+  anipang: {
+    anipang: { normal: { interval: 0.56 }, hard: { interval: 0.33 } },
+    anipang_td: { easy: { interval: 0.95, smartRate: 0.5 } },
+  },
+};
+
+// 기본 난이도 표에 종목별 보정을 덮어쓴 설정을 돌려줍니다 (조합마다 한 번만 만들어 캐시)
+const cfgCache = new Map();
+function botCfg(kind, table, diff, matchup) {
+  const key = `${kind}|${diff}|${matchup}`;
+  let cfg = cfgCache.get(key);
+  if (!cfg) {
+    const base = table[diff] || table.normal;
+    const over = BOT_MATCHUP_DIFF[kind]?.[matchup]?.[diff];
+    cfg = over ? { ...base, ...over } : base;
+    cfgCache.set(key, cfg);
+  }
+  return cfg;
+}
 
 class TetrisBot {
   constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
-  setDifficulty(diff) { this.cfg = TETRIS_DIFF[diff] || TETRIS_DIFF.normal; }
+  setDifficulty(diff) { this.diff = TETRIS_DIFF[diff] ? diff : 'normal'; this.cfg = TETRIS_DIFF[this.diff]; }
   reset() { this.lastPieceRef = null; this.plan = null; this.timer = 0.25; }
 
   update(engine, dt) {
     if (engine.status !== 'playing' || engine.builderSide !== 'tetris' || !engine.activePiece) return;
+    this.cfg = botCfg('tetris', TETRIS_DIFF, this.diff, engine.matchup);
     if (engine.activePiece !== this.lastPieceRef) {
       this.lastPieceRef = engine.activePiece;
       this.plan = this._computePlan(engine);
@@ -8717,11 +8784,12 @@ class TetrisBot {
 
 class BreakoutBot {
   constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
-  setDifficulty(diff) { this.cfg = BREAKOUT_DIFF[diff] || BREAKOUT_DIFF.normal; }
+  setDifficulty(diff) { this.diff = BREAKOUT_DIFF[diff] ? diff : 'normal'; this.cfg = BREAKOUT_DIFF[this.diff]; }
   reset() { this.targetX = COLS / 2; this.retargetTimer = 0; this.fusionWait = 0; }
 
   update(engine, dt) {
     if (engine.status !== 'playing') return;
+    this.cfg = botCfg('breakout', BREAKOUT_DIFF, this.diff, engine.matchup);
     if (engine.elementSlots.length >= 2) {
       this.fusionWait += dt;
       if (this.fusionWait >= this.cfg.fusionDelay) { this.fusionWait = 0; engine.triggerFusion(); }
@@ -8766,11 +8834,12 @@ class BreakoutBot {
 
 class ShooterBot {
   constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
-  setDifficulty(diff) { this.cfg = SHOOTER_DIFF[diff] || SHOOTER_DIFF.normal; }
+  setDifficulty(diff) { this.diff = SHOOTER_DIFF[diff] ? diff : 'normal'; this.cfg = SHOOTER_DIFF[this.diff]; }
   reset() { this.targetX = COLS / 2; this.targetY = 19.4; this.retargetTimer = 0; this.bombCooldown = 2.0; }
 
   update(engine, dt) {
     if (engine.status !== 'playing' || engine.attackerSide !== 'shooter') return;
+    this.cfg = botCfg('shooter', SHOOTER_DIFF, this.diff, engine.matchup);
     engine.fireRateScale = this.cfg.fireScale;
 
     this.bombCooldown = Math.max(0, this.bombCooldown - dt);
@@ -8843,11 +8912,12 @@ const ANIPANG_DIFF = {
 
 class AnipangBot {
   constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
-  setDifficulty(diff) { this.cfg = ANIPANG_DIFF[diff] || ANIPANG_DIFF.normal; }
+  setDifficulty(diff) { this.diff = ANIPANG_DIFF[diff] ? diff : 'normal'; this.cfg = ANIPANG_DIFF[this.diff]; }
   reset() { this.timer = 0.65; }
 
   update(engine, dt) {
     if (engine.status !== 'playing' || engine.attackerSide !== 'anipang') return;
+    this.cfg = botCfg('anipang', ANIPANG_DIFF, this.diff, engine.matchup);
     if (engine.anipangResolveTimer > 0 || engine.anipangSwapCd > 0) return;
 
     const stats = engine.getCompleteStats();
@@ -8887,7 +8957,7 @@ class AnipangBot {
 
 class TypingBot {
   constructor(difficulty = 'normal') { this.setDifficulty(difficulty); this.reset(); }
-  setDifficulty(diff) { this.cfg = TYPING_DIFF[diff] || TYPING_DIFF.normal; }
+  setDifficulty(diff) { this.diff = TYPING_DIFF[diff] ? diff : 'normal'; this.cfg = TYPING_DIFF[this.diff]; }
   reset() {
     this.lastRowsRef = null;
     this.target = null;
@@ -8897,6 +8967,7 @@ class TypingBot {
 
   update(engine, dt) {
     if (engine.status !== 'playing' || engine.builderSide !== 'typing') return;
+    this.cfg = botCfg('typing', TYPING_DIFF, this.diff, engine.matchup);
     if (engine.typingWordRows.length === 0) return;
 
     if (this.lastRowsRef !== engine.typingWordRows || !this.target) {
@@ -9708,7 +9779,7 @@ function updateTitleSelectionUI() {
     dom.builderCardPerks.innerHTML =
       '<li>단어의 블록 개수·위치대로 낙하해 <b>아래 빈칸을 채움</b></li>' +
       '<li><b>입력할 때마다 상단 5줄 단어 전체 리셋</b> (연속 암기 너프)</li>' +
-      '<li>1~4줄 완성 시 비행슈팅(1배 체력)에 디버프 &amp; 벽돌 투하!</li>';
+      '<li>1~4줄 완성 시 비행슈팅(1.5배 체력)에 디버프 &amp; 벽돌 투하!</li>';
     dom.winSummaryBuilder.innerHTML =
       '⌨️ <b>쌓아쌓아(타자게임) 승</b>: 단어를 입력해 줄을 완성하고 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기';
     dom.twoPBuilderHint.innerHTML =
@@ -9732,10 +9803,9 @@ function updateTitleSelectionUI() {
   dom.pickAttacker.className = `faction-card ${cardTheme}${selectedSide === 'attacker' ? ' selected' : ''}`;
   if (isShooter) {
     dom.attackerCardTitle.textContent = '✈️ 비행슈팅';
-    dom.attackerCardTag.textContent = isTyping ? '라이덴 · 1배속/1배 체력' : '라이덴 · 1배속/4배 체력';
-    dom.attackerCardDesc.innerHTML = isTyping
-      ? '전투기로 <b>1배속</b> 탄막을 쏴 균형 요새(<b>1배 체력</b>) <b>Complete 벽돌을 0개</b>로 격파하면 승리!'
-      : '전투기로 <b>1배속</b> 탄막을 쏴 강화 요새(<b>4배 체력</b>) <b>Complete 벽돌을 0개</b>로 격파하면 승리!';
+    dom.attackerCardTag.textContent = '라이덴 · 1배속/1.5배 체력';
+    dom.attackerCardDesc.innerHTML =
+      '전투기로 <b>1배속</b> 탄막을 쏴 요새(<b>1.5배 체력</b>) <b>Complete 벽돌을 0개</b>로 격파하면 승리! (75초 서든데스부터 연사 강화)';
     dom.attackerCardPerks.innerHTML =
       '<li><b>색이 바뀌는 무기 크리스탈</b>: 🔴발칸 · 🔵레이저 · 🟣유도 플라즈마</li>' +
       '<li><b>🚀 호밍 미사일</b> 장착 &amp; 적 포대 탄막 회피 전투</li>' +

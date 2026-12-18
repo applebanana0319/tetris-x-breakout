@@ -23,6 +23,18 @@ export const BASE_PADDLE_W = 2.45;
 export const BALL_RADIUS = 0.27;
 
 // Typing Game geometry (top 5 rows: word boxes, bottom 17 rows: falling blocks)
+// ===== 대결 종목별 밸런스 수치 (봇 vs 봇 시뮬레이션으로 조정) =====
+// brickHp: Complete 벽돌 체력 배율 (줄 완성 벽돌·연쇄 수복 벽돌, initHp가 없으면 초기 벽돌도)
+// initHp: 시작 4줄 벽돌 체력 배율 · ballSpeed: 벽돌깨기 공 속도 배율 · fireRate: 비행슈팅 연사 배율
+// 서든데스(75초~, 30초마다 1~3단계) — 장기전 교착을 끝냅니다:
+//   suddenHp: 단계마다 새 벽돌 체력 +배율 · suddenHoles: 단계마다 새 벽돌 줄의 빈칸 수 · suddenFire: 단계마다 연사 +배율
+export const MATCHUP_BALANCE = {
+  breakout: { brickHp: 2.0, ballSpeed: 0.8 },
+  shooter: { brickHp: 1.5, suddenHoles: 2, suddenFire: 0.3 },
+  anipang: { brickHp: 0.75, initHp: 1.0 },
+  typing_shooter: { brickHp: 1.5, fireRate: 0.8, suddenHoles: 2, suddenFire: 0.6 },
+};
+
 export const TYPING_WORD_ROWS = 5;
 export const TYPING_PLAY_ROWS = ROWS - TYPING_WORD_ROWS; // 17
 
@@ -262,15 +274,14 @@ export class GameEngine {
     this.winReason = '';
 
     const isShooterAtk = this.attackerSide === 'shooter';
-    const shooterHpMult = (isShooterAtk && this.builderSide === 'tetris') ? 4 : 1;
 
     // Initial 4 Complete rows in pitGrid
     for (let r = 0; r < INITIAL_COMPLETE_ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const isTurret = isShooterAtk && r === INITIAL_COMPLETE_ROWS - 1 && (c === 2 || c === 7);
-        const initHp = isShooterAtk
-          ? (isTurret ? 3 : 2) * shooterHpMult
-          : (this.attackerSide === 'anipang' ? 4 : 1);
+        const initHp = this._brickHp(isShooterAtk
+          ? (isTurret ? 3 : 2)
+          : (this.attackerSide === 'anipang' ? 4 : 1), false, true);
         this.pitGrid[r][c] = {
           state: 'complete',
           colorId: (r * 2 + Math.floor(c / 2)) % 8,
@@ -416,6 +427,15 @@ export class GameEngine {
           ? '⚔ 전투 개시! 테트리스 15줄 돌파 vs 애니팡 0개 격파'
           : '⚔ 전투 개시! 테트리스 15줄 돌파 vs 벽돌깨기 0개 파괴'));
     this._pushFeed(this._getStartBanner(startBanner), '#facc15');
+  }
+
+  // 종목별 벽돌 체력 배율 적용
+  _brickHp(base, sudden = false, initial = false) {
+    const bal = MATCHUP_BALANCE[this.matchup];
+    if (!bal) return base;
+    const scale = initial && bal.initHp != null ? bal.initHp : bal.brickHp;
+    const mult = scale * (sudden ? 1 + (bal.suddenHp || 0) * this.suddenDeathLevel : 1);
+    return Math.max(1, Math.round(base * mult));
   }
 
   // 하위 클래스(예: 타워디펜스)가 시작 배너를 바꿀 수 있는 훅
@@ -713,34 +733,34 @@ export class GameEngine {
 
     const isShooter = this.attackerSide === 'shooter';
     const isAnipang = this.attackerSide === 'anipang';
-    const shooterHpMult = (isShooter && this.builderSide === 'tetris') ? 4 : 1;
     for (let i = 0; i < k; i++) {
       const colors = clearedColorRows[i];
       for (let c = 0; c < COLS; c++) {
         // 종목별 벽돌 체력 밸런싱 (테트리스 vs 슈터 4배, 타자 vs 슈터 1배, 애니팡 다회 타격)
-        let hp = isShooter ? 3 * shooterHpMult : (isAnipang ? 4 : 1);
+        let hp = isShooter ? 3 : (isAnipang ? 4 : 1);
         let isTurret = false;
         if (k === 2) {
           hp = isShooter
-            ? ((c + i) % 2 === 0 ? 4 : 3) * shooterHpMult
+            ? ((c + i) % 2 === 0 ? 4 : 3)
             : (isAnipang ? ((c + i) % 2 === 0 ? 5 : 4) : ((c + i) % 3 === 0 ? 2 : 1));
           if (isShooter && (c === 2 || c === 7)) isTurret = true;
         } else if (k === 3) {
           hp = isShooter
-            ? ((c + i) % 2 === 0 ? 5 : 4) * shooterHpMult
+            ? ((c + i) % 2 === 0 ? 5 : 4)
             : (isAnipang ? ((c + i) % 2 === 0 ? 6 : 5) : ((c + i) % 2 === 0 ? 2 : 1));
           if (isShooter && c % 3 === 1) isTurret = true;
         } else if (k >= 4) {
           hp = isShooter
-            ? (i === 0 ? 6 : 5) * shooterHpMult
+            ? (i === 0 ? 6 : 5)
             : (isAnipang ? (i === 0 ? 7 : 6) : (i === 0 ? 3 : 2));
           if (isShooter && c % 2 === 0) isTurret = true;
         } else if (isShooter && c === Math.floor(Math.random() * COLS)) {
           isTurret = true;
         }
         if (this.tetrisChain >= 3 && (c + i) % 3 === 0) {
-          hp += isShooter ? 2 * shooterHpMult : 1;
+          hp += isShooter ? 2 : 1;
         }
+        hp = this._brickHp(hp, true);
 
         nextPit[i][c] = {
           state: 'complete',
@@ -754,6 +774,18 @@ export class GameEngine {
           isTurret,
           fireCd: 1.4 + Math.random() * 2.2,
         };
+      }
+    }
+    // 서든데스: 새로 밀려오는 벽돌 줄에 단계마다 빈칸이 생겨 장기전 교착을 끝냅니다
+    const holeBal = MATCHUP_BALANCE[this.matchup];
+    const holesPerRow = holeBal ? Math.round((holeBal.suddenHoles || 0) * this.suddenDeathLevel) : 0;
+    if (holesPerRow > 0) {
+      for (let i = 0; i < k; i++) {
+        const cols = [...Array(COLS).keys()];
+        for (let h = 0; h < Math.min(holesPerRow, COLS - 1); h++) {
+          const pick = cols.splice(Math.floor(Math.random() * cols.length), 1)[0];
+          nextPit[i][pick] = null;
+        }
       }
     }
     this.pitGrid = nextPit;
@@ -838,8 +870,7 @@ export class GameEngine {
       }
     }
     const isShooter = this.attackerSide === 'shooter';
-    const shooterHpMult = (isShooter && this.builderSide === 'tetris') ? 4 : 1;
-    const baseHp = isShooter ? 2 * shooterHpMult : (this.attackerSide === 'anipang' ? 3 : 1);
+    const baseHp = this._brickHp(isShooter ? 2 : (this.attackerSide === 'anipang' ? 3 : 1));
     for (let i = 0; i < count && holes.length > 0; i++) {
       const idx = Math.floor(Math.random() * holes.length);
       const [r, c] = holes.splice(idx, 1)[0];
@@ -1627,7 +1658,8 @@ export class GameEngine {
     let ballSpeedFactor = 1.0;
     if (this.effects.haste > 0) ballSpeedFactor *= 1.38;
     if (this.effects.ballSlow > 0) ballSpeedFactor *= 0.55;
-    const targetSpeed = 15.0 * speedMult * ballSpeedFactor;
+    const ballBal = (MATCHUP_BALANCE[this.matchup] && MATCHUP_BALANCE[this.matchup].ballSpeed) || 1;
+    const targetSpeed = 15.0 * speedMult * ballSpeedFactor * ballBal;
     const globalPierce = this.effects.pierce > 0;
 
     for (let i = this.balls.length - 1; i >= 0; i--) {
@@ -1766,7 +1798,9 @@ export class GameEngine {
     // 1) Auto-fire main weapon & homing missiles (deliberate Raiden cadence!)
     const slowMult = this.effects.ballSlow > 0 ? 1.65 : 1.0;
     const baseInterval = f.weapon === 'laser' ? 0.48 : (f.weapon === 'plasma' ? 0.50 : 0.40);
-    const effInterval = (baseInterval * slowMult) / Math.max(0.25, this.fireRateScale);
+    const bal = MATCHUP_BALANCE[this.matchup];
+    const fireBal = bal ? (bal.fireRate || 1) * (1 + (bal.suddenFire || 0) * this.suddenDeathLevel) : 1;
+    const effInterval = (baseInterval * slowMult) / (Math.max(0.25, this.fireRateScale) * fireBal);
     f.fireTimer -= dt;
     if (f.fireTimer <= 0) {
       f.fireTimer = effInterval;
