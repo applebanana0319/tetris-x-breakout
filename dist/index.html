@@ -1307,28 +1307,15 @@ canvas#rightCanvas {
   margin-top: 6px;
 }
 
-.auto-btn {
-  flex: 1;
-  padding: 8px 6px;
-  border-radius: 8px;
-  border: 1px solid #6d28d9;
-  background: linear-gradient(135deg, #312e81, #4c1d95);
-  color: #ede9fe;
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: filter 0.15s ease, transform 0.1s ease;
-}
-
-.auto-btn:hover { filter: brightness(1.15); }
-.auto-btn:active { transform: scale(0.97); }
+/* 자동 플레이 버튼: 다른 버튼(.icon-btn)과 같은 모양, 켜졌을 때만 초록 강조 */
+.auto-btn { flex: 1; }
 
 .auto-btn.on {
   border-color: #22c55e;
-  background: linear-gradient(135deg, #15803d, #16a34a);
-  color: #ffffff;
+  background: #14532d;
+  color: #dcfce7;
 }
+.auto-btn.on:hover { background: #166534; }
 
 .speed-btn { flex: 0 0 auto; min-width: 70px; }
 
@@ -1577,7 +1564,7 @@ canvas#rightCanvas {
             <button id="btnMenu" class="icon-btn" type="button" title="메뉴">⚙ 메뉴</button>
           </div>
           <div class="auto-row">
-            <button id="btnAuto" class="auto-btn" type="button" title="자동 플레이 (O): 내 쪽을 봇에게 맡기고 관전">🤖 자동 플레이 (O)</button>
+            <button id="btnAuto" class="icon-btn auto-btn" type="button" title="자동 플레이 (O): 내 쪽을 봇에게 맡기고 관전">🤖 자동 플레이 (O)</button>
             <button id="btnSpeed" class="icon-btn speed-btn" type="button" title="관전 배속" style="display: none;">⏩ 1배속</button>
           </div>
         </div>
@@ -8794,7 +8781,7 @@ function toggleAutoPlay() {
 function syncAutoPlayUi() {
   const active = !inMenu && autoPlay;
   dom.btnAuto.classList.toggle('on', active);
-  dom.btnAuto.textContent = active ? '🎮 다시 조작하기 (O)' : '🤖 자동 플레이 (O)';
+  dom.btnAuto.textContent = active ? '🎮 직접 조작 (O)' : '🤖 자동 플레이 (O)';
   dom.btnSpeed.style.display = active ? 'inline-block' : 'none';
   dom.btnSpeed.textContent = `⏩ ${spectateSpeed}배속`;
   dom.spectateBadge.style.display = active ? 'block' : 'none';

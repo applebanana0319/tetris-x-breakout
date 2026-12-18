@@ -1298,28 +1298,15 @@ canvas#rightCanvas {
   margin-top: 6px;
 }
 
-.auto-btn {
-  flex: 1;
-  padding: 8px 6px;
-  border-radius: 8px;
-  border: 1px solid #6d28d9;
-  background: linear-gradient(135deg, #312e81, #4c1d95);
-  color: #ede9fe;
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: filter 0.15s ease, transform 0.1s ease;
-}
-
-.auto-btn:hover { filter: brightness(1.15); }
-.auto-btn:active { transform: scale(0.97); }
+/* 자동 플레이 버튼: 다른 버튼(.icon-btn)과 같은 모양, 켜졌을 때만 초록 강조 */
+.auto-btn { flex: 1; }
 
 .auto-btn.on {
   border-color: #22c55e;
-  background: linear-gradient(135deg, #15803d, #16a34a);
-  color: #ffffff;
+  background: #14532d;
+  color: #dcfce7;
 }
+.auto-btn.on:hover { background: #166534; }
 
 .speed-btn { flex: 0 0 auto; min-width: 70px; }
 

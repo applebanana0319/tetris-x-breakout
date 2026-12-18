@@ -384,7 +384,7 @@ function toggleAutoPlay() {
 function syncAutoPlayUi() {
   const active = !inMenu && autoPlay;
   dom.btnAuto.classList.toggle('on', active);
-  dom.btnAuto.textContent = active ? '🎮 다시 조작하기 (O)' : '🤖 자동 플레이 (O)';
+  dom.btnAuto.textContent = active ? '🎮 직접 조작 (O)' : '🤖 자동 플레이 (O)';
   dom.btnSpeed.style.display = active ? 'inline-block' : 'none';
   dom.btnSpeed.textContent = `⏩ ${spectateSpeed}배속`;
   dom.spectateBadge.style.display = active ? 'block' : 'none';
