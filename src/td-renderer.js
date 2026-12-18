@@ -73,8 +73,6 @@ const TD_TOWER_SKIN = {
   frost: { light: '#e0f2fe', main: '#38bdf8', dark: '#0369a1' },
   tesla: { light: '#ede9fe', main: '#a78bfa', dark: '#6d28d9' },
 };
-// 레벨별 받침 테두리 색 (Lv.1 돌 · Lv.2 은 · Lv.3 금 · Lv.4 핑크 다이아)
-const TD_LEVEL_RIM = ['#64748b', '#e2e8f0', '#facc15', '#f472b6'];
 
 // 좌표 기반 고정 난수 (배경 장식이 프레임마다 흔들리지 않도록)
 function tdHash(a, b, salt = 0) {
@@ -88,17 +86,6 @@ function tdMix(a, b, k) {
   const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
   const ch = (sh) => Math.round(((pa >> sh) & 255) * (1 - k) + ((pb >> sh) & 255) * k);
   return `rgb(${ch(16)}, ${ch(8)}, ${ch(0)})`;
-}
-
-function tdStarPath(ctx, cx, cy, outer, inner) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const rad = i % 2 === 0 ? outer : inner;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
 }
 
 function tdCoin(ctx, cx, cy, rad) {
@@ -677,191 +664,38 @@ function drawCastle(ctx, engine, cw, ch, t) {
   ctx.restore();
 }
 
-// 타워 한 채 그리기 (전장 · 미리보기 · 팔레트 공용)
+// 타워 한 채 그리기 (전장 · 미리보기 · 팔레트 공용) — 시안성을 위해 기존 아이콘형 디자인 유지
 function drawTowerAt(ctx, type, lv, cx, cy, s, aim, t, flash) {
-  const skin = TD_TOWER_SKIN[type];
-  const R = s * 0.4;
+  const info = TD_TOWER_INFO[type];
   ctx.save();
-
-  // 그림자
-  ctx.fillStyle = 'rgba(10, 30, 15, 0.32)';
-  ctx.beginPath();
-  ctx.ellipse(cx + s * 0.03, cy + R * 0.82, R * 0.95, R * 0.34, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Lv.4 오라
-  if (lv >= TD_MAX_LEVEL) {
-    ctx.strokeStyle = 'rgba(244, 114, 182, 0.75)';
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([3, 3]);
-    ctx.lineDashOffset = -t * 10;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
   if (flash > 0) {
     ctx.shadowColor = '#facc15';
-    ctx.shadowBlur = 14 * Math.min(1, flash);
+    ctx.shadowBlur = 12 * Math.min(1, flash);
   }
-  // 돌 받침
-  const sg = ctx.createLinearGradient(cx, cy - R, cx, cy + R);
-  sg.addColorStop(0, '#f1f5f9');
-  sg.addColorStop(1, '#64748b');
-  ctx.beginPath();
-  ctx.arc(cx, cy, R, 0, Math.PI * 2);
-  ctx.fillStyle = sg;
+  tdRoundRect(ctx, cx - s * 0.42, cy - s * 0.42, s * 0.84, s * 0.84, s * 0.2);
+  ctx.fillStyle = '#1e293b';
   ctx.fill();
+  ctx.lineWidth = lv >= 3 ? 2.4 : 1.6;
+  ctx.strokeStyle = info.color;
+  ctx.stroke();
   ctx.shadowBlur = 0;
-  ctx.shadowColor = 'transparent';
-  ctx.lineWidth = lv >= 2 ? Math.max(1.6, s * 0.075) : 1;
-  ctx.strokeStyle = TD_LEVEL_RIM[lv - 1] || TD_LEVEL_RIM[0];
-  ctx.stroke();
-  if (lv < 2) {
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(30, 41, 59, 0.7)';
-    ctx.stroke();
-  }
-
-  // 색 원판
-  const ig = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R * 0.74);
-  ig.addColorStop(0, skin.light);
-  ig.addColorStop(0.6, skin.main);
-  ig.addColorStop(1, skin.dark);
+  // 포신 방향 표시
+  ctx.strokeStyle = info.color;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(cx, cy, R * 0.74, 0, Math.PI * 2);
-  ctx.fillStyle = ig;
-  ctx.fill();
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.4)';
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(aim || 0) * s * 0.4, cy + Math.sin(aim || 0) * s * 0.4);
   ctx.stroke();
-
-  // 포탑
-  ctx.translate(cx, cy);
-  if (type === 'archer') {
-    ctx.rotate(aim);
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = Math.max(1.6, s * 0.075);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(-s * 0.02, 0, s * 0.21, -1.15, 1.15);
-    ctx.stroke();
-    const ex = -s * 0.02 + Math.cos(1.15) * s * 0.21, ey = Math.sin(1.15) * s * 0.21;
-    ctx.strokeStyle = '#fef3c7';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(ex, -ey);
-    ctx.lineTo(-s * 0.08, 0);
-    ctx.lineTo(ex, ey);
-    ctx.stroke();
-    ctx.strokeStyle = '#fef3c7';
-    ctx.lineWidth = Math.max(1, s * 0.04);
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.1, 0);
-    ctx.lineTo(s * 0.26, 0);
-    ctx.stroke();
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.moveTo(s * 0.32, 0);
-    ctx.lineTo(s * 0.22, -s * 0.06);
-    ctx.lineTo(s * 0.22, s * 0.06);
-    ctx.fill();
-  } else if (type === 'cannon') {
-    ctx.rotate(aim);
-    ctx.fillStyle = '#1f2937';
-    tdRoundRect(ctx, 0, -s * 0.085, s * 0.36, s * 0.17, s * 0.04);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(s * 0.04, -s * 0.07, s * 0.28, s * 0.04);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(s * 0.31, -s * 0.105, s * 0.07, s * 0.21);
-    const bg = ctx.createRadialGradient(-s * 0.05, -s * 0.05, 1, 0, 0, s * 0.17);
-    bg.addColorStop(0, '#64748b');
-    bg.addColorStop(1, '#111827');
-    ctx.fillStyle = bg;
-    ctx.beginPath();
-    ctx.arc(0, 0, s * 0.16, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (type === 'frost') {
-    ctx.rotate(t * 0.8);
-    const cr = s * 0.2;
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3;
-      const x = Math.cos(a) * cr, y = Math.sin(a) * cr;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fillStyle = '#f0f9ff';
-    ctx.fill();
-    ctx.strokeStyle = '#0284c7';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = Math.max(1, s * 0.045);
-    ctx.beginPath();
-    for (let i = 0; i < 3; i++) {
-      const a = (i * Math.PI) / 3;
-      ctx.moveTo(Math.cos(a) * cr * 0.85, Math.sin(a) * cr * 0.85);
-      ctx.lineTo(-Math.cos(a) * cr * 0.85, -Math.sin(a) * cr * 0.85);
-    }
-    ctx.stroke();
-  } else if (type === 'tesla') {
-    const pulse = 0.5 + 0.5 * Math.sin(t * 7);
-    ctx.strokeStyle = '#4c1d95';
-    ctx.lineWidth = Math.max(1, s * 0.045);
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.arc(0, 0, s * (0.12 + i * 0.045), 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.shadowColor = '#c4b5fd';
-    ctx.shadowBlur = 6 + pulse * 8;
-    const og = ctx.createRadialGradient(-s * 0.03, -s * 0.03, 0.5, 0, 0, s * 0.13);
-    og.addColorStop(0, '#ffffff');
-    og.addColorStop(0.5, '#ddd6fe');
-    og.addColorStop(1, '#7c3aed');
-    ctx.fillStyle = og;
-    ctx.beginPath();
-    ctx.arc(0, 0, s * 0.12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#f5f3ff';
-    for (let i = 0; i < 3; i++) {
-      const a = t * 3 + (i * Math.PI * 2) / 3;
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * s * 0.25, Math.sin(a) * s * 0.25, s * 0.025 + pulse * 0.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  ctx.restore();
-
-  // 레벨 별 배지
-  if (lv >= 1) drawStarBadge(ctx, cx, cy + R * 0.98, lv, s);
-}
-
-function drawStarBadge(ctx, cx, cy, lv, s) {
-  const sr = s * 0.075;
-  const gap = sr * 2.2;
-  const w = gap * lv + sr * 1.2;
-  const h = sr * 2.6;
-  ctx.save();
-  tdRoundRect(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-  ctx.fill();
-  const col = lv >= TD_MAX_LEVEL ? '#f472b6' : '#facc15';
-  ctx.fillStyle = col;
-  for (let i = 0; i < lv; i++) {
-    const sx = cx - (gap * (lv - 1)) / 2 + i * gap;
-    tdStarPath(ctx, sx, cy + 0.2, sr * 1.05, sr * 0.45);
-    ctx.fill();
-  }
+  ctx.font = `${Math.round(s * 0.46)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(info.icon, cx, cy - s * 0.02);
+  tdStars(ctx, cx, cy + s * 0.33, lv, s * 0.22);
   ctx.restore();
 }
 
 function drawTower(r, ctx, tw, c, rr, cw, ch, t) {
-  drawTowerAt(ctx, tw.type, tw.lv, (c + 0.5) * cw, (rr + 0.5) * ch, Math.min(cw, ch), tw.aim ?? -Math.PI / 2, t, tw.flash || 0);
+  drawTowerAt(ctx, tw.type, tw.lv, (c + 0.5) * cw, (rr + 0.5) * ch, Math.min(cw, ch), tw.aim || 0, t, tw.flash || 0);
 }
 
 function drawMonster(r, ctx, m, cw, ch, t, rush) {
@@ -1021,7 +855,10 @@ function drawPalette(ctx, engine, width, height, cw, ch, t) {
     ctx.restore();
 
     ctx.globalAlpha = ok ? 1 : 0.42;
-    drawTowerAt(ctx, type, 1, bx + bw / 2, y + bh * 0.34, cw * 0.98, -Math.PI / 2, t, 0);
+    ctx.font = `${Math.round(cw * 0.62)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(info.icon, bx + bw / 2, y + bh * 0.35);
     ctx.globalAlpha = ok ? 1 : 0.6;
     tdText(ctx, info.name, bx + bw / 2, y + bh * 0.67, Math.max(9, cw * 0.31), '#f1f5f9', 'center', null);
     ctx.globalAlpha = 1;

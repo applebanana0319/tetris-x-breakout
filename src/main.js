@@ -8,6 +8,7 @@ import {
   RAIDEN_WEAPON_INFO,
   getFusionRecipe,
   GameEngine,
+  TETRIS_ICON_HTML,
 } from './engine.js';
 import { DualRenderer } from './renderer.js';
 import { TetrisBot, TypingBot, BreakoutBot, ShooterBot, AnipangBot } from './bots.js';
@@ -162,19 +163,10 @@ const nextCtxs = dom.nextCanvases.map((c) => c.getContext('2d'));
 const renderer = new DualRenderer();
 const audio = new AudioSynth();
 
-// 진영 선택 화면의 테트리스 대표 이미지: 게임 속 L 블록(주황)과 같은 색의 ㄴ자 블록
-const TETRIS_L_ICON =
-  '<svg class="fp-svg" viewBox="0 0 22 32" aria-hidden="true">' +
-  [[1, 1], [1, 11], [1, 21], [11, 21]]
-    .map(([x, y]) => `<rect x="${x}" y="${y}" width="9.4" height="9.4" rx="2.2" fill="#ff7f11" stroke="#c2410c" stroke-width="1.2"/>` +
-      `<rect x="${x + 2}" y="${y + 1.8}" width="5.4" height="2" rx="1" fill="#fed7aa" opacity="0.85"/>`)
-    .join('') +
-  '</svg>';
-
 // ===== 진영 선택 모델 (① 내 진영 → ② 상대 진영 → ③ 봇/2P) =====
 // role: 'builder' = 좌측(2P 기준) 쌓기/방어 진영, 'attacker' = 우측 파괴/공격 진영
 const FACTIONS = {
-  tetris: { icon: '🟢', name: '테트리스', role: 'builder', tag: '쌓기', iconHtml: TETRIS_L_ICON },
+  tetris: { icon: TETRIS_ICON_HTML, name: '테트리스', role: 'builder', tag: '쌓기' },
   typing: { icon: '⌨️', name: '타자게임', role: 'builder', tag: '타자 쌓기' },
   towerdefense: { icon: '🏰', name: '타워디펜스', role: 'builder', tag: '방어 · 건설' },
   breakout: { icon: '🔥', name: '벽돌깨기', role: 'attacker', tag: '파괴' },
@@ -434,9 +426,9 @@ function applyCabinetThemes() {
   dom.tugLeftLabel.textContent = isTd
     ? '🐾 기지 HP 0 (애니팡 승)'
     : (isShooter ? '✈️ 0개 (비행슈팅 승)' : (isAnipang ? '🐾 0개 (애니팡 승)' : '🔥 0개 (벽돌깨기 승)'));
-  dom.tugRightLabel.textContent = isTd
+  dom.tugRightLabel.innerHTML = isTd
     ? '🏰 방어 100% (타워디펜스 승)'
-    : (isTyping ? '⌨️ 15줄 (타자게임 승)' : '🟢 15줄 (테트리스 승)');
+    : (isTyping ? '⌨️ 15줄 (타자게임 승)' : `${TETRIS_ICON_HTML} 15줄 (테트리스 승)`);
   dom.tugTitle.textContent = isTd ? '방어 게이지' : '승리 전선 게이지';
   dom.bricksCountLbl.textContent = isTd ? '타워디펜스 기지 HP' : '남은 Complete 벽돌';
   dom.secondaryCountLbl.textContent = isTd
@@ -450,8 +442,8 @@ function applyCabinetThemes() {
   dom.leftCabinet.className = `board-cabinet ${leftIsBuilder ? bldTheme : attTheme}`;
   dom.rightCabinet.className = `board-cabinet ${leftIsBuilder ? attTheme : bldTheme}`;
 
-  dom.leftFactionTitle.textContent = leftIsBuilder ? bldBadge : attBadge;
-  dom.rightFactionTitle.textContent = leftIsBuilder ? attBadge : bldBadge;
+  dom.leftFactionTitle.innerHTML = leftIsBuilder ? bldBadge : attBadge;
+  dom.rightFactionTitle.innerHTML = leftIsBuilder ? attBadge : bldBadge;
 
   const builderGoal = isTd ? '🎯 목표: 타워로 막아내며 방어 게이지 100%!' : '🎯 목표: 줄 완성으로 상대 보드 15줄 돌파!';
   const attackerGoal = isTd ? '🎯 목표: 몬스터를 소환해 적 기지 HP 0으로!' : '🎯 목표: 내려오는 벽돌을 0개로 전멸!';
@@ -643,7 +635,7 @@ function showResultModal(winner, reason) {
   const attColor = getAttackerAccentColor();
   if (playMode === '2p') {
     const labels = getSideLabels();
-    dom.resultHeading.textContent = winner === bldSide ? `${labels.left} ${bldBadge} 승리!` : `${labels.right} ${attBadge} 승리!`;
+    dom.resultHeading.innerHTML = winner === bldSide ? `${labels.left} ${bldBadge} 승리!` : `${labels.right} ${attBadge} 승리!`;
     dom.resultHeading.style.color = winner === bldSide ? bldColor : attColor;
     dom.btnSwitchSide.textContent = '⚙ 메뉴로';
   } else {
@@ -749,7 +741,7 @@ function updateTitleSelectionUI() {
     dom.twoPBuilderHint.innerHTML =
       `<b>⌨️ ${labels.left} 타자게임 (좌측 보드)</b>: <b>입력창에 상단 단어 타이핑</b> 후 <b>Enter / Space</b> (입력마다 5줄 리셋)`;
   } else {
-    dom.builderCardTitle.textContent = '🟢 테트리스';
+    dom.builderCardTitle.innerHTML = `${TETRIS_ICON_HTML} 테트리스`;
     dom.builderCardTag.textContent = '쌓기 · 전선 압박';
     dom.builderCardDesc.innerHTML = '블록(<b>2칸 블록 포함</b>)으로 줄을 완성할 때마다 <b>상대 보드에 벽돌 줄이 추가</b>됩니다!';
     dom.builderCardPerks.innerHTML =
@@ -757,9 +749,9 @@ function updateTitleSelectionUI() {
       '<li>4줄 완성 시 강화 철갑 줄 + 강력한 특수 공격</li>' +
       '<li>연속 완성(CHAIN) 시 적 보드 구멍 자동 수복</li>';
     dom.winSummaryBuilder.innerHTML =
-      '🟢 <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기';
+      `${TETRIS_ICON_HTML} <b>쌓아쌓아(테트리스) 승</b>: 줄을 완성해 상대 벽돌 전선을 <b>15줄(붉은 선)</b>까지 밀기`;
     dom.twoPBuilderHint.innerHTML =
-      `<b>🟢 ${labels.left} 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드`;
+      `<b>${TETRIS_ICON_HTML} ${labels.left} 테트리스 (좌측 보드)</b>: <b>A / D</b> 이동 · <b>W / E</b> 시계회전 · <b>Q</b> 반시계 · <b>S</b> 드롭 · <b>Space</b> 하드드롭 · <b>좌Shift / C</b> 홀드`;
   }
 
   // Update Attacker Faction Card dynamically for Breakout / Raiden Shooter / Anipang
@@ -823,7 +815,7 @@ function makeFactionPick(id, selected, onPick) {
   btn.setAttribute('role', 'radio');
   btn.setAttribute('aria-checked', selected ? 'true' : 'false');
   btn.style.setProperty('--fp-color', FACTION_COLORS[id]);
-  btn.innerHTML = `<span class="fp-icon">${f.iconHtml || f.icon}</span><span class="fp-name">${f.name}</span><span class="fp-role">${f.tag}</span>`;
+  btn.innerHTML = `<span class="fp-icon">${f.icon}</span><span class="fp-name">${f.name}</span><span class="fp-role">${f.tag}</span>`;
   btn.addEventListener('click', onPick);
   return btn;
 }
@@ -845,7 +837,7 @@ function renderFactionPickers() {
     dom.oppFactionGrid.appendChild(makeFactionPick(id, id === oppFaction, () => selectOppFaction(id)));
   }
   const myName = FACTIONS[myFaction].name;
-  dom.oppNote.textContent = `${FACTIONS[myFaction].icon} ${myName}${hasBatchim(myName) ? '과' : '와'} 맞붙을 수 있는 진영 ${opps.length}개`;
+  dom.oppNote.innerHTML = `${FACTIONS[myFaction].icon} ${myName}${hasBatchim(myName) ? '과' : '와'} 맞붙을 수 있는 진영 ${opps.length}개`;
 }
 
 function selectMyFaction(id) {
